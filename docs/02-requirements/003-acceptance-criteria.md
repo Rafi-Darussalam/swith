@@ -193,9 +193,10 @@ Setiap bagian di bawah berisi acceptance criteria untuk satu user story, diurutk
 ### US-408: Notifikasi status pesanan
 - Pemasok menerima notifikasi di dalam aplikasi saat ada pesanan masuk ("Menunggu pembayaran") dan saat status pesanan berubah menjadi "Dibayar", "Dibatalkan", "Dilaporkan", "Selesai", atau "Dikembalikan".
 - Peminta menerima notifikasi di dalam aplikasi setiap kali status pesanannya berubah (termasuk "Dibayar", "Dibatalkan", "Dilaporkan", "Selesai", dan "Dikembalikan") serta saat proses pengembalian dana berhasil.
-- Pengulangan pemicu perubahan status yang sama tidak menghasilkan notifikasi duplikat.
-- Setiap notifikasi memiliki status baca (belum dibaca / sudah dibaca); daftar notifikasi dan perubahan status baca hanya dapat diakses oleh pengguna pemilik notifikasi tersebut, dan akses milik pengguna lain ditolak.
-- Isi notifikasi tidak menampilkan informasi sensitif pembayaran (seperti token transaksi atau detail instrumen bayar).
+- Pengulangan pemicu perubahan status yang sama tidak menghasilkan notifikasi duplikat (SR-402-04).
+- Setiap notifikasi memiliki status baca (belum dibaca / sudah dibaca); daftar notifikasi dan perubahan status baca hanya dapat diakses oleh pengguna pemilik notifikasi tersebut, dan akses milik pengguna lain ditolak (SR-402-01).
+- Isi notifikasi tidak menampilkan informasi sensitif pembayaran (seperti token transaksi atau detail instrumen bayar) (SR-404-01).
+- Permintaan yang mengubah data (menandai status baca notifikasi) hanya diterima dari aplikasi ini sendiri, bukan dari situs lain (SR-035).
 
 ---
 
