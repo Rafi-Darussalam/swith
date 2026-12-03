@@ -44,6 +44,8 @@ Target angka akan ditentukan kemudian.
 
 - **Jenis lomba:** Web app.
 - **Tema yang dipilih:** UMKM (dari 3 tema yang tersedia).
+- **SDG yang berlaku: SDG 8 – Decent Work and Economic Growth (Pekerjaan Layak dan Pertumbuhan Ekonomi).**
+- **Fokus SDG pada project:** Swith berfokus pada dukungan terhadap pertumbuhan dan produktivitas UMKM melalui akses bahan baku yang lebih terjangkau serta peluang pendapatan tambahan bagi pemilik bahan sisa produksi dan barang surplus.
 - **Kriteria penilaian (babak penyisihan, oleh dewan juri):**
 
 | No | Kriteria | Indikator | Bobot |
