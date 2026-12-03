@@ -26,15 +26,15 @@ Status story: To Do, In Progress, Done. Semua story awalnya **To Do**.
 
 ### US-103: Profil usaha
 - **As a:** Pengguna
-- **I want:** Mengisi profil usaha
-- **So that:** Admin dapat memverifikasi identitas saya
+- **I want:** Mengisi profil saya
+- **So that:** Pemasok dapat diverifikasi Admin dan Peminta dikenali Pemasok
 - **Priority:** Must
 - **Status:** To Do
 
 ### US-104: Verifikasi oleh Admin
 - **As a:** Admin
-- **I want:** Menyetujui atau menolak pengguna
-- **So that:** Hanya pengguna yang jelas identitasnya yang bisa bertransaksi
+- **I want:** Menyetujui atau menolak Pemasok
+- **So that:** Hanya Pemasok yang jelas identitasnya yang dapat memposting barang dan menerima dana
 - **Priority:** Must
 - **Status:** To Do
 
@@ -116,7 +116,7 @@ Status story: To Do, In Progress, Done. Semua story awalnya **To Do**.
 **Status pesanan:** Menunggu pembayaran → Dibayar (dana tertahan) → Selesai (dana dilepas). Cabang: **Dibatalkan** (hanya sebelum dibayar atau pembayaran kedaluwarsa) dan **Dilaporkan** (diputuskan Admin).
 
 ### US-401: Membuat pesanan
-- **As a:** Peminta terverifikasi
+- **As a:** Peminta dengan profil lengkap
 - **I want:** Memesan barang berbayar sejumlah tertentu
 - **So that:** Barang itu tersedia untuk saya
 - **Priority:** Must
@@ -176,7 +176,7 @@ Status story: To Do, In Progress, Done. Semua story awalnya **To Do**.
 ## Epic E5: Barang Gratis
 
 ### US-501: Ajukan permintaan barang gratis
-- **As a:** Peminta terverifikasi
+- **As a:** Peminta dengan profil lengkap
 - **I want:** Meminta barang gratis
 - **So that:** Pemasok tahu saya membutuhkannya
 - **Priority:** Must

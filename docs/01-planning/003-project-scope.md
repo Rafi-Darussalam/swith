@@ -35,7 +35,7 @@ Tahap awal difokuskan di **Bandung dan sekitarnya (Jawa Barat)**.
 
 ## 5. Prinsip Kepercayaan
 
-Platform membangun kepercayaan dasar antar pengguna, misalnya identitas pengguna/usaha yang terverifikasi, deskripsi barang yang jelas, dan pembayaran escrow untuk barang berbayar. Mekanisme detailnya dibahas di dokumen lain.
+Platform membangun kepercayaan dasar antar pengguna: identitas Pemasok terverifikasi Admin (ditandai lencana), deskripsi barang yang jelas, pembayaran escrow untuk barang berbayar, dan profil dasar Peminta yang dikenali Pemasok. Peminta tidak diverifikasi identitasnya, karena risiko transaksinya ditanggung escrow dan pembatasan perilaku. Mekanisme detailnya dibahas di dokumen lain.
 
 ## 6. Di Dalam Cakupan (In-Scope)
 

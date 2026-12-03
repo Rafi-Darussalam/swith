@@ -19,12 +19,12 @@
 |---|---|
 | **Pemasok** | Pabrik, toko, bengkel/usaha pemilik surplus |
 | **Peminta** | UMKM, pengrajin, pengepul yang membutuhkan barang |
-| **Admin** | Memverifikasi pengguna/usaha dan memutuskan laporan masalah |
+| **Admin** | Memverifikasi Pemasok dan memutuskan laporan masalah |
 
 ### Aturan Lintas Epic
 
 - Siapa pun tanpa login dapat mencari dan melihat detail barang.
-- Posting barang, memesan, dan mengajukan permintaan hanya untuk pengguna yang sudah **terverifikasi Admin**.
+- Posting barang hanya untuk Pemasok yang sudah **terverifikasi Admin**. Memesan dan mengajukan permintaan hanya untuk Peminta dengan **profil lengkap** (tanpa verifikasi Admin).
 - Pembayaran memakai **sandbox** penyedia pembayaran berlisensi. Platform tidak memegang uang sendiri.
 - Harga tetap per satuan, pemesanan sesuai stok, tanpa tawar-menawar.
 - Tidak ada chat di dalam aplikasi. Notifikasi hanya di dalam aplikasi.
@@ -48,12 +48,12 @@ Tidak ada prioritas Could, karena waktu pengerjaan hanya 14 hari.
 
 | ID | Epic | Must (SP) | Should (SP) | Total SP |
 |---|---|---|---|---|
-| E1 | Akun & Verifikasi | 11 | 2 | 13 |
+| E1 | Akun & Verifikasi | 11 | 5 | 16 |
 | E2 | Pengelolaan Barang | 12 | 0 | 12 |
 | E3 | Pencarian & Penemuan | 12 | 0 | 12 |
 | E4 | Transaksi Berbayar (Escrow) | 21 | 13 | 34 |
 | E5 | Barang Gratis | 10 | 2 | 12 |
-| | **Total** | **66** | **17** | **83** |
+| | **Total** | **66** | **20** | **86** |
 
 ---
 
@@ -67,7 +67,7 @@ Diurutkan per epic, Must lebih dulu. Rincian story ada di `user-story.md`, accep
 | 2 | US-102 | E1 | Login dan logout | Must | K2 | 2 |
 | 3 | US-103 | E1 | Profil usaha | Must | K1, K2 | 3 |
 | 4 | US-104 | E1 | Verifikasi oleh Admin | Must | K1, K2 | 3 |
-| 5 | US-105 | E1 | Edit profil | Should | K3 | 2 |
+| 5 | US-105 | E1 | Edit profil | Should | K3 | 5 |
 | 6 | US-201 | E2 | Posting barang | Must | K1, K2 | 5 |
 | 7 | US-202 | E2 | Daftar postingan saya | Must | K2 | 2 |
 | 8 | US-203 | E2 | Edit postingan | Must | K2 | 3 |
