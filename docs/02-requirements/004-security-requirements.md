@@ -12,14 +12,17 @@ Dokumen ini memuat syarat keamanan teknis lintas story. Acceptance criteria teta
 
 - Rujukan utama: OWASP ASVS 5.0.0. Format rujukan: `v5.0.0-<bab>.<bagian>.<butir>`.
 - Dasar: butir **Level 1**. Butir Level 2 atau 3 hanya dimasukkan bila sudah gratis lewat default Better Auth atau murah dikerjakan, dan selalu diberi label level.
-- Dokumen ini **bukan klaim kepatuhan ASVS Level 1 penuh**. Cakupannya baru US-102. Story lain ditambahkan satu per satu.
+- Dokumen ini **bukan klaim kepatuhan ASVS Level 1 penuh**. Cakupannya baru US-101, US-102, US-103, dan logging lintas story. Story lain ditambahkan satu per satu.
+- Logging (bab V16 ASVS) tidak punya butir Level 1. Semua entri logging di bagian 3.4 berlabel L2 dan masuk karena murah dikerjakan.
 - Threat modeling belum dimulai. Celah yang ditemukan di sana menambah entri baru di sini.
 
 ## 2. Aturan Dokumen
 
 - Setiap entri memuat: ID, requirement, story terkait, rujukan ASVS, level, dan cara verifikasi.
 - Acceptance criteria merujuk ID SR, tidak menyalin isinya.
+- Angka batas ditulis hanya di acceptance criteria (dalam kurung siku bila masih sementara). SR merujuk ke AC dan tidak mengulang angkanya.
 - Hanya butir yang terkait story yang sudah ada yang dimasukkan.
+- Entri lintas story (misalnya logging) tidak diacu dari AC, karena bukan perilaku yang dites pengguna.
 
 ---
 
@@ -32,7 +35,15 @@ Dokumen ini memuat syarat keamanan teknis lintas story. Acceptance criteria teta
 | SR-001 | Percobaan login gagal dibatasi, cara konfigurasinya didokumentasikan, dan akun tidak terkunci permanen | US-102 | v5.0.0-6.3.1 | L1 | Kirim [6] percobaan gagal beruntun dari klien yang sama: ditolak sementara. Setelah jendela waktu berlalu, login valid berhasil. |
 | SR-002 | Logout dan expiry membuat sesi tidak dapat dipakai lagi (invalidasi di server) | US-102 | v5.0.0-7.4.1 | L1 | Simpan token sebelum logout, pakai lagi setelah logout: ditolak. |
 | SR-003 | Login membuat sesi baru dan mengakhiri sesi sebelumnya | US-102 | v5.0.0-7.2.4 | L1 | Bandingkan token sebelum dan sesudah login: berbeda, dan token lama tidak terautentikasi. |
-| SR-004 | Cookie sesi memakai atribut `Secure` | US-102 | v5.0.0-3.3.1 | L1 | Periksa header `Set-Cookie` sesi: memuat `Secure`. |
+| SR-004 | Cookie sesi memakai atribut `Secure`, dan nama cookie memakai prefix `__Host-` atau `__Secure-` | US-102 | v5.0.0-3.3.1 | L1 | Periksa header `Set-Cookie` sesi: memuat `Secure`, dan nama cookie berawalan `__Host-` atau `__Secure-`. |
+| SR-010 | Semua akses klien ke aplikasi lewat HTTPS, tanpa fallback ke koneksi tidak terenkripsi | US-102 | v5.0.0-12.2.1 | L1 | Akses lewat HTTP dialihkan ke HTTPS atau tidak dilayani. |
+| SR-011 | Kata sandi diverifikasi persis seperti diterima, tanpa pemotongan atau perubahan huruf | US-101, US-102 | v5.0.0-6.2.8 | L1 | Daftar dengan kata sandi 64 sampai 128 karakter berisi unicode dan spasi, lalu login dengan kata sandi yang sama persis: berhasil. Login dengan variasi huruf besar/kecil atau versi terpotong: gagal. |
+| SR-013 | Input kata sandi bertipe `password` dan mengizinkan paste serta pengelola kata sandi | US-101 | v5.0.0-6.2.6, 6.2.7 | L1 | Periksa kolom: bertipe `password`, paste berfungsi, dan pengelola kata sandi dapat mengisi otomatis. |
+| SR-014 | Tidak ada akun default (misalnya "admin") dengan kredensial bawaan | US-101 | v5.0.0-6.3.2 | L1 | Periksa seed dan basis data pada deployment: tidak ada akun Admin berkredensial bawaan. Login dengan kredensial tebakan umum: gagal. Akun Admin pertama hanya dibuat lewat proses yang didokumentasikan. |
+| SR-025 | Unggahan berkas dibatasi sesuai AC US-103: ukuran dan jenis berkas dibatasi, ekstensi harus cocok dengan isi file (bukan hanya nama), path dan nama file di server dibuat sistem (bukan dari nama berkas pengguna), berkas tidak pernah dieksekusi, dan berkas disajikan sebagai unduhan (`Content-Disposition: attachment`) | US-103 | v5.0.0-5.2.1, 5.2.2, 5.3.1, 5.3.2, 3.2.1 | L1 | Unggah berkas melebihi batas ukuran: ditolak. Unggah file `.exe` yang diganti nama menjadi `.jpg`: ditolak. Unggah berkas bernama `../../x.pdf`: tersimpan dengan nama buatan sistem. Buka berkas lewat alamatnya: terunduh, tidak dirender di halaman. |
+| SR-026 | Akses ke profil dan berkas identitas dicek di server per data: hanya pemilik dan Admin. Pengguna lain ditolak walaupun sudah login dan tahu alamatnya. | US-103 | v5.0.0-8.2.1, 8.2.2, 8.3.1 | L1 | Login sebagai pengguna B, buka alamat profil dan berkas milik pengguna A: ditolak. Buka berkas tanpa login: ditolak. Akses sebagai Admin: berhasil. |
+| SR-028 | Semua kolom profil divalidasi di server dengan daftar putih nilai, pola, dan batas panjang. Validasi di klien tidak diandalkan. | US-103 | v5.0.0-2.2.1, 2.2.2 | L1 | Kirim permintaan langsung ke server (tanpa formulir) dengan nilai di luar daftar, nomor WhatsApp tidak valid, nama usaha lebih panjang dari batas, atau kolom kosong: ditolak. |
+| SR-029 | Isi profil yang dikirim pengguna ditampilkan sebagai teks dan di-encode sesuai konteks, tidak dirender sebagai HTML atau skrip | US-103 | v5.0.0-1.2.1, 3.2.2 | L1 | Isi nama usaha dengan `<script>alert(1)</script>` atau `<img src=x onerror=alert(1)>`: tampil sebagai teks di halaman publik dan di antrean Admin, tidak dijalankan. |
 
 ### 3.2 Di atas Level 1 (diberi label)
 
@@ -41,39 +52,72 @@ Dokumen ini memuat syarat keamanan teknis lintas story. Acceptance criteria teta
 | SR-005 | Respons login gagal (isi pesan dan status HTTP) identik untuk semua penyebab. Berlaku untuk login, bukan registrasi. | US-102 | v5.0.0-6.3.8 | L3 | Murah dikerjakan | Bandingkan respons untuk email tidak terdaftar dan kata sandi salah: identik. |
 | SR-006 | Sesi berakhir setelah [7] hari tanpa aktivitas. Batas absolut tidak ditetapkan di MVP. | US-102 | v5.0.0-7.3.1 | L2 | Default Better Auth | Sesi yang tidak aktif lebih dari [7] hari ditolak. |
 | SR-007 | Cookie sesi memakai atribut `HttpOnly` dan `SameSite=Lax` | US-102 | v5.0.0-3.3.2, 3.3.4 | L2 | Default Better Auth | Periksa `Set-Cookie`: memuat `HttpOnly` dan `SameSite=Lax`. Cookie sesi tidak terbaca lewat `document.cookie`. |
-| SR-008 | Login berhasil dan gagal dicatat (waktu, akun yang dicoba, asal klien, hasil). Kata sandi tidak pernah muncul di log. | US-102 | v5.0.0-16.3.1 | L2 | Disetujui sebagai kebutuhan proyek | Lakukan login berhasil dan gagal: ada entri log, dan log tidak memuat kata sandi. |
+| SR-012 | Kata sandi hanya disimpan sebagai hash dengan fungsi hashing kata sandi yang berbiaya komputasi tinggi, tidak pernah dalam bentuk asli | US-101 | v5.0.0-11.4.2 | L2 | Default Better Auth (scrypt, perlu verifikasi di docs) | Periksa basis data: kolom kata sandi berisi hash, bukan teks asli. |
+| SR-027 | Halaman publik hanya menyerahkan field profil yang ada di daftar putih (nama usaha, jenis usaha, kota/kecamatan, lencana). WhatsApp dan berkas tidak pernah ikut terkirim ke klien publik, termasuk di respons API. | US-103, US-302 | v5.0.0-8.2.3 | L2 | Murah lewat daftar putih field pada respons | Buka halaman detail barang dan periksa respons yang diterima klien tanpa login: tidak memuat WhatsApp atau alamat berkas. |
+| SR-031 | Unggahan berkas dibatasi lajunya per klien dan jumlah berkas per profil dibatasi sesuai AC US-103 | US-103 | v5.0.0-2.4.1 (L2), 5.2.4 (L3) | L2 | Murah, sejalan dengan SR-016 | Kirim unggahan beruntun dari klien yang sama melebihi batas: ditolak sementara. Unggah berkas melebihi jumlah maksimal per profil: ditolak. |
 
 ### 3.3 Keputusan proyek (di luar ASVS)
 
 | ID | Requirement | Story | Rujukan | Cara verifikasi |
 |---|---|---|---|---|
 | SR-009 | Redirect setelah login hanya ke jalur internal. Kecocokan peran dengan halaman tujuan dicek di server. Kembali ke halaman tidak menjalankan aksi otomatis (misalnya "Pesan"). | US-102 | Tidak ada rujukan ASVS yang ditemukan (inferensi) | Login dengan parameter tujuan berupa alamat eksternal: diabaikan. Login dengan tujuan yang tidak boleh diakses perannya: ke halaman default. Tujuan berupa aksi tidak dijalankan. |
+| SR-015 | Peran dan status awal akun ditentukan server. Pendaftaran hanya menerima peran Pemasok atau Peminta, dan nilai dari klien untuk peran lain (Admin) atau status ditolak atau diabaikan. | US-101 | Tidak ada rujukan ASVS yang diverifikasi (inferensi) | Kirim permintaan pendaftaran dengan peran Admin: ditolak. Kirim dengan status "terverifikasi": akun tetap "menunggu verifikasi". |
+| SR-016 | Pendaftaran dibatasi lajunya per klien. Angka ditentukan di ADR. | US-101 | Perluasan v5.0.0-6.3.1 (bukan bunyi butirnya) | Kirim pendaftaran beruntun dari klien yang sama melebihi batas: ditolak sementara. Setelah jendela waktu berlalu, pendaftaran berhasil lagi. |
+| SR-017 | Email dinormalisasi (huruf besar/kecil disamakan, spasi tepi dibuang) dan divalidasi formatnya sebelum dicek keunikan | US-101 | Tidak ada rujukan ASVS yang diverifikasi (inferensi) | Daftar `a@x.com`, lalu daftar `  A@X.com `: ditolak sebagai duplikat. Email berformat tidak valid ditolak. |
+| SR-030 | Alur pengiriman profil ditegakkan di server: hanya peran Pemasok dan Peminta yang dapat mengirim, profil hanya dapat dikirim jika belum pernah dikirim atau setelah ditolak, profil terkunci selama menunggu verifikasi, dan pengiriman profil tidak dapat mengubah status verifikasi | US-103 | Terkait v5.0.0-2.3.1 (L1) untuk urutan langkah, selebihnya inferensi | Kirim profil sebagai Admin: ditolak. Kirim ulang saat status menunggu: ditolak. Sertakan status "terverifikasi" pada permintaan pengiriman: diabaikan atau ditolak, status tetap. Setelah ditolak, kirim ulang: berhasil dan masuk antrean. |
 
-### 3.4 Rujukan ASVS, level belum terkonfirmasi
+### 3.4 Logging (lintas story, ASVS V16, semua L2)
 
-| ID | Requirement | Story | Rujukan | Cara verifikasi |
-|---|---|---|---|---|
-| SR-010 | Semua akses klien ke aplikasi lewat HTTPS, tanpa fallback ke koneksi tidak terenkripsi | US-102 | v5.0.0-12.2.1 | Akses lewat HTTP dialihkan ke HTTPS atau tidak dilayani. |
+Bab V16 tidak punya butir Level 1, sehingga semua entri di bagian ini berlabel L2 dan masuk karena murah dikerjakan.
+
+| ID | Requirement | Story | Rujukan | Level | Alasan masuk | Cara verifikasi |
+|---|---|---|---|---|---|---|
+| SR-008 | Semua operasi autentikasi, berhasil dan gagal, dicatat | Lintas story | v5.0.0-16.3.1 | L2 | Disetujui sebagai kebutuhan proyek | Lakukan login berhasil dan gagal: ada entri log untuk masing-masing. |
+| SR-018 | Setiap entri log memuat waktu (UTC), komponen, pelaku (id pengguna atau klien), kejadian, dan hasil | Lintas story | v5.0.0-16.2.1, 16.2.2 | L2 | Murah, cukup logger berformat JSON | Periksa entri log: semua kolom terisi, waktu dalam UTC atau berzona waktu eksplisit. |
+| SR-019 | Otorisasi gagal dicatat (akses halaman atau aksi yang tidak sesuai peran, termasuk akses ke profil atau berkas milik pengguna lain) | Lintas story | v5.0.0-16.3.2 | L2 | Murah, sejalan dengan SR-009 dan SR-026 | Akses halaman Admin sebagai Peminta, atau berkas milik pengguna lain: ditolak dan ada entri log. |
+| SR-020 | Percobaan melewati kontrol keamanan dicatat: kena rate limit, pendaftaran dengan peran atau status terlarang, redirect eksternal ditolak, unggahan berkas ditolak (jenis, ukuran, atau isi tidak sesuai) | Lintas story | v5.0.0-16.3.3 | L2 | Murah, kejadiannya sudah ada di SR-001, 009, 015, 016, 025, 031 | Picu masing-masing kejadian: ada entri log. |
+| SR-021 | Error tak terduga dan kegagalan kontrol keamanan dicatat | Lintas story | v5.0.0-16.3.4 | L2 | Murah | Picu error tak terduga di lingkungan uji: ada entri log dengan detail error. |
+| SR-022 | Kata sandi tidak pernah masuk log. Token sesi hanya muncul dalam bentuk hash atau masking. | Lintas story | v5.0.0-16.2.5 | L2 | Murah, tapi mudah terlewat | Lakukan registrasi dan login, lalu cari kata sandi dan token sesi di semua log: tidak ditemukan utuh. |
+| SR-023 | Data yang masuk log di-encode untuk mencegah log injection | Lintas story | v5.0.0-16.4.1 | L2 | Murah lewat logger terstruktur (JSON) | Kirim input berisi baris baru atau karakter kontrol: tercatat sebagai satu entri, tidak memecah log. |
+| SR-024 | Klien hanya menerima pesan error generik, tanpa stack trace, query, atau rahasia | Lintas story | v5.0.0-16.5.1 | L2 | Murah | Picu error tak terduga: respons ke klien generik, detail hanya ada di log. |
 
 ---
 
 ## 4. Deviasi Sadar
 
-- **Registrasi dan respons generik.** v5.0.0-6.3.8 meminta registrasi dan lupa password juga tidak membocorkan keberadaan akun. US-101 menolak email yang sudah terdaftar, jadi registrasi dikecualikan dari SR-005. Pembatasan sign-up yang ketat diputuskan di ADR.
+- **Registrasi dan respons generik.** v5.0.0-6.3.8 meminta registrasi dan lupa password juga tidak membocorkan keberadaan akun. US-101 menolak email yang sudah terdaftar, jadi registrasi dikecualikan dari SR-005. Mitigasi parsialnya adalah SR-016 (pembatasan laju pendaftaran).
 - **Waktu respons.** v5.0.0-6.3.8 juga mencakup waktu respons. SR-005 hanya mencakup isi pesan dan status HTTP, dan waktu respons tidak diuji.
 - **Batas absolut masa sesi.** v5.0.0-7.3.2 (L2) tidak diterapkan di MVP.
+- **Daftar kata sandi umum.** v5.0.0-6.2.4 (L1) tidak diterapkan. Kata sandi seperti "password123" lolos selama memenuhi panjang minimum. Alasan: batas waktu MVP (14 hari) dan butuh kerja tambahan (daftar kata sandi dan hook pengecekan). Risiko yang diterima: akun dengan kata sandi lemah masih bisa ditebak di bawah batas SR-001. Ditinjau ulang jika ada waktu tersisa.
+- **Kepemilikan email.** US-101 tidak membuktikan kepemilikan email, sehingga siapa pun bisa mendaftar dengan email orang lain. Mitigasi di MVP hanya lewat verifikasi Admin (US-104).
+- **Pemindaian antivirus pada unggahan.** v5.0.0-5.4.3 (L2) tidak diterapkan di MVP, karena butuh layanan tambahan dan waktu. Risiko yang diterima: Admin membuka berkas dari pihak asing yang belum dipindai. Mitigasi parsial: SR-025 (jenis berkas dibatasi, isi dicek, berkas disajikan sebagai unduhan).
+- **Metadata berkas.** v5.0.0-14.2.8 (L3) tidak diterapkan. Metadata foto, misalnya lokasi GPS, tidak dibuang. Dampak dibatasi oleh SR-026 (hanya pemilik dan Admin yang dapat membuka berkas).
+- **Retensi dan klasifikasi data sensitif.** v5.0.0-14.1.1, 14.1.2 (L2), dan 14.2.7 (L3) tidak diterapkan. Lama penyimpanan dan penghapusan berkas identitas belum ditetapkan. Risiko yang diterima: data sensitif menumpuk dan memperbesar dampak kebocoran. Dapat diterima untuk MVP lomba dengan data demo.
+- **Pengelolaan dan perlindungan log.** Butir v5.0.0-16.1.1 (inventaris log termasuk retensi), 16.2.3 (log hanya ke tujuan yang terdokumentasi), 16.4.2 (log tidak bisa diubah dan dilindungi dari akses tanpa izin), dan 16.4.3 (log dikirim ke sistem terpisah) tidak diterapkan di MVP. Alasan: batas waktu dan bergantung pada hosting. Risiko yang diterima: jika aplikasi dibobol, log bisa ikut diubah.
+- **Penanganan error lanjutan.** v5.0.0-16.5.2 sampai 16.5.4 tidak diterapkan di MVP. Butir 16.5.3 (jangan fail-open) ditinjau ulang saat mengerjakan Epic E4 (escrow).
 
 ## 5. Diserahkan ke ADR
 
 - Dasar rate limit (IP atau per akun), penanganan header IP di balik proxy, dan penyimpanan data rate limit.
-- Angka final: jumlah percobaan dan jendela waktu (SR-001), masa sesi (SR-006).
-- Konfigurasi Better Auth untuk SR-003, SR-004, SR-007.
-- Mekanisme logging untuk SR-008.
-- Pembatasan sign-up (lihat deviasi registrasi).
+- Angka final: jumlah percobaan dan jendela waktu (SR-001), masa sesi (SR-006), batas laju pendaftaran (SR-016), batas ukuran berkas dan laju unggahan (SR-025, SR-031, angka sementara ada di AC US-103). Batas ukuran berkas perlu dicek terhadap batas body request pada hosting yang dipilih.
+- Konfigurasi Better Auth untuk SR-003, SR-004 (termasuk prefix nama cookie), SR-007, SR-012.
+- Cara membuat akun Admin pertama (SR-014).
+- Cara memastikan peran dan status tidak bisa diisi klien, misalnya opsi `input: false` pada field tambahan Better Auth (SR-015, SR-030, perlu diverifikasi di docs).
+- Mekanisme normalisasi email (SR-017).
+- Penyimpanan berkas (SR-025, SR-026): lokasi penyimpanan yang tidak dapat diakses publik, cara berkas disajikan hanya lewat pemeriksaan akses di server, dan cara memeriksa isi file (magic bytes atau menulis ulang gambar).
+- Sumber data daftar wilayah (kota/kabupaten dan kecamatan) yang dipakai bersama di US-103, US-201, dan US-304 (SR-028).
+- Mekanisme daftar putih field pada respons publik (SR-027).
+- Mekanisme logging (pustaka logger, format JSON, tujuan penyimpanan) untuk SR-008 dan SR-018 sampai SR-023.
+- Penanganan email pada log login gagal (SR-008): pengguna kadang salah mengetik kata sandi di kolom email, jadi email mentah bisa memuat kata sandi. Putuskan apakah email di-mask, di-hash, atau dicatat utuh, selaras dengan SR-022.
+- Retensi log.
 
 ## 6. Catatan Verifikasi Sumber
 
-- Teks dan level butir 7.2.4, 7.3.1, 7.4.1, 3.3.1, 3.3.2, 3.3.4, 16.3.1, dan 6.3.8 dicek ke sumber OWASP (berkas di repositori ASVS atau taksonomi Cornucopia).
-- Level L1 untuk butir 6.3.1 berasal dari sumber pihak ketiga, bukan dari berkas resmi. Perlu dicek ke daftar resmi (CSV ASVS 5.0.0).
-- Level butir 12.2.1 belum terkonfirmasi.
+- Teks dan level semua butir ASVS yang dirujuk di dokumen ini dicek ke berkas resmi ASVS 5.0.0 (JSON di repositori OWASP/ASVS): 1.2.1, 2.2.1, 2.2.2, 2.3.1, 2.4.1, 3.2.1, 3.2.2, 3.3.1, 3.3.2, 3.3.4, 5.2.1, 5.2.2, 5.2.4, 5.3.1, 5.3.2, 5.4.3, 6.2.4 sampai 6.2.9, 6.3.1, 6.3.2, 6.3.8, 7.2.4, 7.3.1, 7.3.2, 7.4.1, 8.2.1, 8.2.2, 8.2.3, 8.3.1, 11.4.2, 12.2.1, 14.1.1, 14.1.2, 14.2.7, 14.2.8, dan seluruh butir V16.
+- V16 tidak memiliki butir Level 1. Tidak ada butir L1 di bab lain yang menyebut logging.
+- 5.2.2 (L1) berlaku pada file yang dipakai untuk keputusan bisnis atau keamanan. Berkas identitas dipakai Admin untuk memverifikasi, sehingga masuk. Untuk L2 ke atas butir ini berlaku untuk semua file.
+- Perilaku bawaan Better Auth (scrypt, prefix cookie, opsi `input: false`, hook sebelum sign-up, rate limit `/sign-up`) berasal dari docs dan satu sumber pihak ketiga, dan perlu diverifikasi sebelum dijadikan asumsi di ADR.
+- Batas ukuran body request pada hosting belum dicek. Angka [5 MB] di AC US-103 adalah angka awal.
+- Metadata gambar ikut terbuang saat gambar ditulis ulang belum dicek pada pustaka yang akan dipakai.
+- Rujukan sumber lain untuk logging (misalnya OWASP Logging Cheat Sheet) belum dibuka.
 - Perilaku tombol back pada AC US-102 berasal dari ASVS 4.0.3 butir 3.3.1, bukan dari 5.0.
