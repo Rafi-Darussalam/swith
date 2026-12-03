@@ -164,10 +164,10 @@ Setiap bagian di bawah berisi acceptance criteria untuk satu user story, diurutk
 - Permintaan yang mengubah data hanya diterima dari aplikasi ini sendiri, bukan dari situs lain (SR-035).
 
 ### US-404: Pesanan masuk (Pemasok)
-- Pemasok hanya dapat melihat daftar dan detail pesanan untuk barang miliknya sendiri; akses terhadap pesanan milik Pemasok lain ditolak.
-- Pesanan tampil di daftar pesanan masuk Pemasok sejak berstatus "Menunggu pembayaran" dengan informasi barang, jumlah, total harga, status pesanan, dan nama usaha Peminta.
-- Kontak (WhatsApp) Peminta dan Pemasok disembunyikan selama pesanan berstatus "Menunggu pembayaran" dan tetap tersembunyi jika pesanan menjadi "Dibatalkan".
-- Kontak kedua pihak hanya ditampilkan setelah status pesanan mencapai "Dibayar" dan tetap terlihat hingga transaksi berakhir ("Selesai" atau "Dikembalikan"), agar pengambilan barang dapat dikoordinasikan.
+- Pemasok hanya dapat melihat daftar dan detail pesanan untuk barang miliknya sendiri; akses terhadap pesanan milik Pemasok lain ditolak (SR-402-01).
+- Pesanan tampil di daftar pesanan masuk Pemasok sejak berstatus "Menunggu pembayaran" dengan informasi barang, jumlah, total harga, status pesanan, dan nama usaha Peminta, tanpa informasi sensitif pembayaran (SR-404-01).
+- Kontak (WhatsApp) Peminta dan Pemasok disembunyikan (tidak dikirimkan ke halaman pengguna) selama pesanan berstatus "Menunggu pembayaran" dan tetap tersembunyi jika pesanan menjadi "Dibatalkan" (SR-404-01, SR-404-02).
+- Kontak kedua pihak hanya ditampilkan setelah status pesanan mencapai "Dibayar" dan tetap terlihat hingga transaksi berakhir ("Selesai" atau "Dikembalikan"), dibaca dari profil aktif masing-masing pihak, agar pengambilan barang dapat dikoordinasikan (SR-404-02, SR-040).
 
 ### US-405: Laporkan masalah
 - Hanya Peminta pemilik pesanan yang dapat mengirim laporan, dan hanya pada pesanan berstatus "Dibayar". Pengajuan dari pihak lain, pada status selain "Dibayar", atau laporan ganda untuk pesanan yang sama ditolak.
