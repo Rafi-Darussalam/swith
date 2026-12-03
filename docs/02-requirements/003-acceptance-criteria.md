@@ -170,14 +170,15 @@ Setiap bagian di bawah berisi acceptance criteria untuk satu user story, diurutk
 - Kontak kedua pihak hanya ditampilkan setelah status pesanan mencapai "Dibayar" dan tetap terlihat hingga transaksi berakhir ("Selesai" atau "Dikembalikan"), dibaca dari profil aktif masing-masing pihak, agar pengambilan barang dapat dikoordinasikan (SR-404-02, SR-040).
 
 ### US-405: Laporkan masalah
-- Hanya Peminta pemilik pesanan yang dapat mengirim laporan, dan hanya pada pesanan berstatus "Dibayar". Pengajuan dari pihak lain, pada status selain "Dibayar", atau laporan ganda untuk pesanan yang sama ditolak.
-- Alasan tertulis wajib diisi (tidak kosong atau hanya berisi spasi) dengan batas panjang sesuai ketentuan (`[N]`–`[M]` karakter); tanpa kewajiban melampirkan foto.
-- Setelah laporan dikirim, status pesanan menjadi "Dilaporkan", dana tetap tertahan, dan penghitungan konfirmasi otomatis berhenti.
-- Hanya Admin yang dapat melihat daftar seluruh laporan dan menetapkan keputusan: melepas dana ke Pemasok atau mengembalikan dana ke Peminta, dengan catatan keputusan bersifat opsional. Permintaan keputusan dari non-Admin ditolak.
-- Keputusan Admin bersifat satu kali dan final; pengajuan keputusan ulang pada laporan yang sudah diputus ditolak sehingga dana tidak dapat dilepas sekaligus dikembalikan atau diproses ganda.
-- Status pesanan berubah menjadi "Selesai" setelah pelepasan dana ke Pemasok terkonfirmasi berhasil, atau menjadi "Dikembalikan" setelah pengembalian dana ke Peminta terkonfirmasi berhasil; apabila proses di penyedia pembayaran gagal atau tertunda, status pesanan dan pelacakan pelepasan/pengembalian dana mengikuti kondisi aktual agar dapat dicoba ulang tanpa proses ganda.
-- Pada pesanan yang berakhir "Dikembalikan", stok barang tidak dikembalikan secara otomatis.
-- Hasil keputusan Admin (dan catatan jika diisi) hanya dapat dilihat oleh Peminta dan Pemasok yang terlibat pada pesanan tersebut serta Admin.
+- Hanya Peminta pemilik pesanan yang dapat mengirim laporan, dan hanya pada pesanan berstatus "Dibayar". Pengajuan dari pihak lain, pada status selain "Dibayar", atau laporan ganda untuk pesanan yang sama ditolak (SR-402-01, SR-402-02).
+- Alasan tertulis wajib diisi (tidak kosong atau hanya berisi spasi) dengan batas panjang sesuai ketentuan (`[N]`–`[M]` karakter), tanpa kewajiban melampirkan foto, dan ditampilkan sebagai teks bukan HTML atau skrip (SR-405-01, SR-029).
+- Setelah laporan dikirim, status pesanan menjadi "Dilaporkan", dana tetap tertahan, dan penghitungan konfirmasi otomatis berhenti (SR-402-02).
+- Hanya Admin yang dapat melihat daftar seluruh laporan dan menetapkan keputusan: melepas dana ke Pemasok atau mengembalikan dana ke Peminta, dengan catatan keputusan bersifat opsional (bila diisi ditampilkan sebagai teks, bukan HTML atau skrip). Permintaan daftar laporan maupun keputusan dari non-Admin ditolak (SR-405-01, SR-029).
+- Keputusan Admin bersifat satu kali dan final; pengajuan keputusan ulang pada laporan yang sudah diputus ditolak sehingga dana tidak dapat dilepas sekaligus dikembalikan atau diproses ganda (SR-402-02, SR-405-02, SR-401-04).
+- Status pesanan berubah menjadi "Selesai" setelah pelepasan dana ke Pemasok terkonfirmasi berhasil, atau menjadi "Dikembalikan" setelah pengembalian dana ke Peminta terkonfirmasi berhasil; apabila proses di penyedia pembayaran gagal atau tertunda, status pesanan dan pelacakan pelepasan/pengembalian dana mengikuti kondisi aktual agar dapat dicoba ulang tanpa proses ganda (SR-402-02, SR-402-03, SR-402-04, SR-402-05, SR-401-04).
+- Pada pesanan yang berakhir "Dikembalikan", stok barang tidak dikembalikan secara otomatis (SR-405-02).
+- Hasil keputusan Admin (dan catatan jika diisi) hanya dapat dilihat oleh Peminta dan Pemasok yang terlibat pada pesanan tersebut serta Admin (SR-402-01).
+- Permintaan yang mengubah data (kirim laporan dan penetapan keputusan Admin) hanya diterima dari aplikasi ini sendiri, bukan dari situs lain (SR-035).
 
 ### US-406: Konfirmasi otomatis
 - Pesanan yang tetap berstatus "Dibayar" selama `[7]` hari sejak waktu pembayaran berhasil dikonfirmasi, tanpa konfirmasi penerimaan maupun laporan masalah, otomatis memproses pelepasan dana ke Pemasok dan mengubah status pesanan menjadi "Selesai" setelah pelepasan dana berhasil dikonfirmasi.
