@@ -57,11 +57,18 @@ Setiap bagian di bawah berisi acceptance criteria untuk satu user story, diurutk
 - Setelah dikirim, profil masuk ke antrean verifikasi Admin. Akun yang belum mengirim profil tidak muncul di antrean, dan halaman status verifikasinya menampilkan "lengkapi profil".
 - Selama status "menunggu verifikasi" setelah profil dikirim, profil tidak dapat diubah.
 - Pengguna yang ditolak dapat memperbaiki profil dan mengirim ulang. Profil masuk antrean lagi, dan alasan penolakan sebelumnya tetap terlihat.
+- Permintaan yang mengubah data (misalnya kirim profil dan unggah berkas) hanya diterima dari aplikasi ini sendiri, bukan dari situs lain (SR-035).
 
 ### US-104: Verifikasi oleh Admin
-- Admin melihat daftar pengguna yang menunggu verifikasi beserta profilnya.
-- Admin dapat menyetujui, atau menolak dengan alasan.
-- Pengguna dapat melihat status verifikasinya (menunggu, terverifikasi, ditolak).
+- Antrean verifikasi dan aksi setuju atau tolak hanya dapat diakses Admin. Pemasok, Peminta, dan pengunjung yang membuka antrean atau mengirim keputusan ditolak (SR-032).
+- Admin melihat daftar pengguna yang profilnya sudah dikirim dan berstatus "menunggu verifikasi", diurutkan dari yang paling lama dikirim. Setiap baris menampilkan nama usaha, peran, jenis usaha, kota/kabupaten, dan tanggal kirim. Bila tidak ada, tampil pesan "Tidak ada pengguna yang menunggu verifikasi".
+- Admin dapat membuka profil lengkap beserta berkasnya (berkas dibuka sebagai unduhan, SR-025) dan riwayat keputusan sebelumnya pada profil itu.
+- Admin dapat menyetujui, atau menolak. Penolakan wajib disertai alasan sepanjang 10 sampai 500 karakter. Alasan ditampilkan kepada pengguna sebagai teks, bukan dijalankan sebagai HTML atau skrip (SR-028, SR-029).
+- Keputusan hanya dapat diberikan pada profil yang sudah dikirim dan berstatus "menunggu verifikasi". Keputusan kedua pada profil yang sama (oleh Admin lain atau karena tombol diklik dua kali) ditolak dengan pesan "sudah diputuskan", dan hasil pertama tidak berubah (SR-033).
+- Setiap keputusan tercatat beserta Admin, waktu, hasil, dan alasannya. Riwayat dapat dilihat Admin dan tidak dapat diubah atau dihapus lewat aplikasi. Pemilik profil hanya melihat hasil dan alasan (SR-036).
+- Pengguna dapat melihat status verifikasinya (menunggu, terverifikasi, ditolak). Bila ditolak, alasannya tampil.
+- Persetujuan, penolakan, dan kembalinya status ke "menunggu verifikasi" (US-105) berlaku pada permintaan berikutnya, tanpa perlu login ulang (SR-034).
+- Permintaan yang mengubah data hanya diterima dari aplikasi ini sendiri, bukan dari situs lain (SR-035).
 
 ### US-105: Edit profil
 - Pengguna dapat mengubah data profil dan perubahan tersimpan.
