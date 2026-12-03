@@ -181,9 +181,9 @@ Setiap bagian di bawah berisi acceptance criteria untuk satu user story, diurutk
 - Permintaan yang mengubah data (kirim laporan dan penetapan keputusan Admin) hanya diterima dari aplikasi ini sendiri, bukan dari situs lain (SR-035).
 
 ### US-406: Konfirmasi otomatis
-- Pesanan yang tetap berstatus "Dibayar" selama `[7]` hari sejak waktu pembayaran berhasil dikonfirmasi, tanpa konfirmasi penerimaan maupun laporan masalah, otomatis memproses pelepasan dana ke Pemasok dan mengubah status pesanan menjadi "Selesai" setelah pelepasan dana berhasil dikonfirmasi.
-- Konfirmasi otomatis tidak berjalan apabila pesanan sudah berstatus "Dilaporkan", "Selesai", atau "Dikembalikan", termasuk apabila konfirmasi manual atau laporan masalah masuk sebelum proses otomatis selesai.
-- Pengulangan proses konfirmasi otomatis pada pesanan yang sama tidak menyebabkan pelepasan dana lebih dari satu kali.
+- Pesanan yang tetap berstatus "Dibayar" selama `[7]` hari sejak waktu pembayaran berhasil dikonfirmasi, tanpa konfirmasi penerimaan maupun laporan masalah, otomatis memproses pelepasan dana ke Pemasok dan mengubah status pesanan menjadi "Selesai" setelah pelepasan dana berhasil dikonfirmasi (SR-402-02, SR-402-03, SR-402-05).
+- Konfirmasi otomatis tidak berjalan apabila pesanan sudah berstatus "Dilaporkan", "Selesai", atau "Dikembalikan", termasuk apabila konfirmasi manual atau laporan masalah masuk sebelum proses otomatis selesai (SR-402-02, SR-401-04).
+- Pengulangan proses konfirmasi otomatis pada pesanan yang sama tidak menyebabkan pelepasan dana lebih dari satu kali (SR-401-04, SR-402-04).
 
 ### US-407: Riwayat pesanan
 - Peminta hanya dapat melihat daftar dan detail riwayat pesanan miliknya sendiri; akses terhadap detail pesanan milik Peminta lain ditolak.
