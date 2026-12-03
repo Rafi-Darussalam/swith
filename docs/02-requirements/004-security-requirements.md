@@ -144,3 +144,63 @@ Bab V16 tidak punya butir Level 1, sehingga semua entri di bagian ini berlabel L
 - Rujukan sumber lain untuk logging (misalnya OWASP Logging Cheat Sheet) belum dibuka.
 - Perilaku tombol back pada AC US-102 berasal dari ASVS 4.0.3 butir 3.3.1, bukan dari 5.0.
 - Belum diverifikasi ke berkas resmi ASVS 5.0.0: butir 15.3.3 (SR-038) dan 7.5.1 (SR-042). Level dan bunyinya perlu dicek sebelum dokumen dianggap final.
+
+---
+
+## 7. Epic E4: Transaksi Berbayar (Escrow)
+
+Bagian ini menambahkan persyaratan keamanan khusus Epic E4 (`US-401` sampai `US-408`). Aturan lintas story yang sudah ada tetap dirujuk langsung tanpa duplikasi (`SR-029`, `SR-034`, `SR-035`, `SR-040`, serta logging `SR-018` sampai `SR-024`). Format ID `SR-4xx-nn` mengikuti usulan pembagian per-epic dan siap diselaraskan dengan format final tim sebelum PR.
+
+### 7.1 Inti (ASVS Level 1)
+
+| ID | Requirement | Story | Rujukan | Level | Cara verifikasi |
+|---|---|---|---|---|---|
+| SR-401-01 | Hanya akun dengan peran Peminta yang berstatus "terverifikasi" yang dapat membuat pesanan pada barang berbayar berstatus "aktif", ditegakkan di server | US-401 | v5.0.0-8.2.1, 8.3.1 | L1 | Kirim permintaan pesan tanpa login, sebagai Peminta berstatus menunggu/ditolak, sebagai Pemasok, dan pada barang gratis/ditutup/habis: semua ditolak di server. |
+| SR-401-02 | Jumlah pesanan dan status barang divalidasi di server sesuai aturan AC US-401. Total harga dihitung di server dari harga tersimpan saat pesanan dibuat × jumlah; harga atau total dari klien diabaikan | US-401 | v5.0.0-2.2.1, 2.2.2 | L1 | Kirim jumlah `0`, `-1`, desimal, melebihi stok, atau ubah nominal harga/total pada payload request: input tidak valid ditolak dan total mengikuti harga barang di server. |
+| SR-402-01 | Akses dan aksi atas data E4 dicek di server per objek: hanya Peminta pemilik pesanan (bayar, batal, konfirmasi, lapor, riwayat), Pemasok pemilik barang (pesanan masuk), Admin (daftar & putus laporan), Peminta/Pemasok terkait + Admin (hasil keputusan), dan penerima notifikasi (daftar & status baca). Tidak mengandalkan penyembunyian tombol UI | US-402, US-403, US-404, US-405, US-407, US-408 | v5.0.0-8.2.2, 8.3.1 | L1 | Login sebagai pengguna B dan akses/ubah pesanan, laporan, hasil keputusan, atau notifikasi milik pengguna A, serta panggil aksi Admin sebagai non-Admin: semua ditolak di server. |
+| SR-402-02 | Perubahan status pesanan hanya mengikuti urutan state machine di AC US-402 sampai US-406, tanpa melompati langkah atau memproses ulang status final | US-402, US-403, US-405, US-406 | v5.0.0-2.3.1 | L1 | Kirim konfirmasi/lapor pada status "Menunggu pembayaran", bayar ulang pada "Dibayar"/"Dibatalkan", lapor kedua pada "Dilaporkan", atau putus ulang laporan final: semua ditolak. |
+| SR-404-01 | Respons data pesanan dan notifikasi hanya mengembalikan field yang diperlukan sesuai peran dan status; kontak WhatsApp tidak ikut dikirim sebelum status "Dibayar" atau saat "Dibatalkan", dan notifikasi tidak memuat token transaksi atau detail instrumen pembayaran | US-404, US-408 | v5.0.0-15.3.1 | L1 | Periksa respons server untuk detail pesanan "Menunggu pembayaran"/"Dibatalkan" dan payload notifikasi: kontak WhatsApp tidak terkirim dan tidak ada token/data sensitif pembayaran. |
+| SR-405-01 | Alasan laporan tertulis divalidasi di server agar tidak kosong/hanya spasi dan sesuai batas panjang di AC US-405, serta daftar seluruh laporan dan keputusan sengketa dibatasi khusus peran Admin di server | US-405 | v5.0.0-2.2.1, 8.2.1, 8.3.1 | L1 | Kirim laporan dengan teks kosong/spasi atau melebihi batas panjang, dan akses antrean/keputusan laporan sebagai Peminta atau Pemasok: semua ditolak di server. |
+
+### 7.2 Di atas Level 1 (diberi label)
+
+| ID | Requirement | Story | Rujukan | Level | Alasan masuk | Cara verifikasi |
+|---|---|---|---|---|---|---|
+| SR-401-03 | Jumlah pesanan berstatus "Menunggu pembayaran" untuk barang yang sama oleh satu Peminta dibatasi sesuai batas di AC US-401 | US-401 | v5.0.0-2.3.2 | L2 | Murah (1 pengecekan sebelum membuat pesanan), mencegah penguncian stok tanpa bayar | Buat pesanan kedua untuk barang yang sama saat pesanan pertama masih "Menunggu pembayaran": ditolak. |
+| SR-401-04 | Pembuatan pesanan + pengurangan stok, pembatalan + pemulihan stok, serta penyelesaian/refund berjalan secara transaksi atomik dengan penguncian logika bisnis sehingga stok tidak pernah negatif dan pelepasan/pengembalian dana maupun pemulihan stok tidak terjadi lebih dari sekali | US-401, US-402, US-403, US-405, US-406 | v5.0.0-2.3.3, 2.3.4 | L2 | Murah lewat transaksi dan penguncian basis data; menutup risiko bug fatal K2 | Kirim dua permintaan pesan bersamaan pada stok tersisa 1 dan dua permintaan konfirmasi/keputusan/auto-confirm bersamaan: hanya satu berhasil, stok tidak negatif, dana hanya diproses satu kali. |
+| SR-404-02 | Pembatasan akses tingkat field (kontak WhatsApp) ditegakkan di server berdasarkan status pesanan sesuai AC US-404 | US-404 | v5.0.0-8.2.3 | L2 | Murah (proyeksi field bersyarat di server), sejalan dengan SR-027 | Ambil respons pesanan pada status "Menunggu pembayaran" dan "Dibatalkan": field WhatsApp tidak dikembalikan oleh server. |
+| SR-402-05 | Validasi konfirmasi penyedia pembayaran dan proses pelepasan/pengembalian dana tidak fail-open: bila verifikasi signature/status atau permintaan ke penyedia pembayaran gagal atau error, status pesanan/refund/pelepasan dana tidak berubah menjadi berhasil | US-402, US-403, US-405, US-406 | v5.0.0-16.5.3 | L2 | Ditinjau khusus untuk Epic E4 sesuai catatan deviasi penanganan error (bagian 4) | Simulasikan error verifikasi signature atau kegagalan/timeout penyedia pembayaran saat pelepasan/pengembalian dana: status pesanan tidak berubah ke "Dibayar"/"Selesai"/"Dikembalikan". |
+
+### 7.3 Keputusan proyek (di luar ASVS)
+
+| ID | Requirement | Story | Rujukan | Cara verifikasi |
+|---|---|---|---|---|
+| SR-402-03 | Status "Dibayar", hasil refund, dan hasil pelepasan dana hanya berubah berdasarkan verifikasi server-to-server atau tanda tangan sah penyedia pembayaran berlisensi, bukan dari parameter redirect browser. Pembayaran terlambat setelah "Dibatalkan" dicatat dan memicu refund tanpa mengaktifkan kembali pesanan | US-402, US-403, US-405 | Tidak ada butir ASVS L1 khusus verifikasi webhook/status gateway (keputusan proyek; bila memakai HMAC/signature, fungsi hash mengikuti v5.0.0-11.4.1 L1) | Ubah parameter URL redirect di browser tanpa verifikasi sah gateway: status tetap "Menunggu pembayaran". Kirim konfirmasi bayar untuk pesanan "Dibatalkan": status tetap "Dibatalkan" dan proses refund tercatat. |
+| SR-402-04 | Penanganan callback pembayaran/pembatalan berulang, retry refund/pelepasan dana saat gagal/tertunda, dan pemicu notifikasi perubahan status bersifat idempoten sehingga tidak memulihkan stok ganda, tidak memproses dana ganda, dan tidak membuat notifikasi duplikat | US-402, US-403, US-405, US-406, US-408 | Tidak ada butir ASVS L1 khusus idempotency webhook/notifikasi (keputusan proyek, komplementer dengan v5.0.0-2.3.4 L2) | Kirim payload callback yang sama dua kali, jalankan retry refund/payout dan auto-confirm berulang: stok hanya kembali 1×, dana diproses 1×, notifikasi dibuat 1×. |
+| SR-405-02 | Keputusan Admin pada sengketa bersifat satu kali dan final; pada pesanan berakhir "Dikembalikan", stok barang tidak dikembalikan secara otomatis | US-405 | Tidak ada rujukan ASVS (keputusan logika bisnis proyek, komplementer dengan v5.0.0-2.3.1 L1) | Putuskan laporan satu kali lalu kirim keputusan kedua: ditolak. Cek stok barang setelah status "Dikembalikan": stok tidak bertambah. |
+
+### 7.4 Deviasi Sadar (Epic E4)
+
+- **Persetujuan multi-pihak untuk transaksi bernilai tinggi (`v5.0.0-2.3.5`, L3):** Pelepasan atau pengembalian dana sengketa diputus oleh satu Admin tanpa persetujuan dua Admin, konsisten dengan deviasi autentikasi Admin di bagian 4 karena batas waktu MVP.
+- **Anti-otomasi khusus pembuatan pesanan (`v5.0.0-2.4.1`, L2):** Pembatasan laju (*rate limiting*) khusus pada pembuatan pesanan tidak ditambahkan di level E4 karena sudah ada pembatasan maksimal 1 pesanan `Menunggu pembayaran` per barang (`SR-401-03`) dan kewajiban akun Peminta terverifikasi (`SR-401-01`). Dapat ditinjau ulang di ADR/threat modeling bila diperlukan.
+
+### 7.5 Diserahkan ke ADR (Epic E4)
+
+- Pemilihan penyedia pembayaran berlisensi (sandbox) serta mekanisme penahanan/pelepasan dana (disbursement/payout) dan pengembalian dana (refund).
+- Mekanisme verifikasi keaslian callback/webhook penyedia pembayaran (verifikasi HMAC/signature sesuai `v5.0.0-11.4.1` dan/atau verifikasi status ke API penyedia pembayaran).
+- Angka final batas waktu kedaluwarsa pembayaran (`US-402`), rentang panjang karakter alasan laporan (`US-405`), dan konfirmasi durasi `[7]` hari (`US-406`).
+- Mekanisme penguncian atomik stok dan status pesanan (misalnya transaksi basis data dengan *row locking* atau pembaruan bersyarat `stok >= jumlah`) serta penyimpanan *idempotency key* untuk callback, retry payout/refund, dan notifikasi (`SR-401-04`, `SR-402-04`).
+- Mekanisme penjadwalan (*scheduler/cron*) konfirmasi otomatis `US-406` dan antrean retry untuk status `FAILED`/`PENDING` pada payout/refund.
+- Penambahan kejadian audit khusus E4 (pembayaran masuk, kegagalan verifikasi webhook, sengketa, keputusan Admin, pelepasan/pengembalian dana) ke daftar logging lintas story `SR-018`–`SR-023` (diajukan ke pemilik bagian lintas story).
+
+### 7.6 Catatan Threat Modeling (Epic E4)
+
+- **Kolusi Peminta–Pemasok:** Skenario dua akun bersekongkol untuk mengeksploitasi fitur sengketa atau refund sandbox belum dianalisis menyeluruh.
+- **Penyaluran dana gagal berulang:** Dampak bila layanan payout penyedia pembayaran tidak tersedia melewati batas waktu tertentu perlu ditinjau pada tahap threat modeling.
+- **Pembatalan massal lintas barang:** Meski `SR-401-03` membatasi 1 pesanan aktif per barang, satu Peminta masih berpotensi menahan stok di banyak barang berbeda sekaligus; pembatasan global perlu dievaluasi bila menjadi ancaman.
+
+### 7.7 Catatan Verifikasi Sumber (Epic E4)
+
+- Teks dan level seluruh butir ASVS yang dirujuk di bagian 7 dicek langsung ke berkas resmi `OWASP/ASVS` tag `v5.0.0` (`5.0/en/0x11-V2-Validation-and-Business-Logic.md`, `0x17-V8-Authorization.md`, `0x20-V11-Cryptography.md`, `0x24-V15-Secure-Coding-and-Architecture.md`, dan `0x25-V16-Security-Logging-and-Error-Handling.md`): `2.2.1`, `2.2.2`, `2.3.1`, `2.3.2`, `2.3.3`, `2.3.4`, `2.3.5`, `2.4.1`, `8.2.1`, `8.2.2`, `8.2.3`, `8.3.1`, `11.4.1`, `15.3.1`, dan `16.5.3`.
+- Catatan cakupan `v5.0.0-2.3.1` (L1): teks asli menyebut *"for the same user"*; penerapannya di `SR-402-02` diperluas ke transisi status lintas aktor (Peminta, Admin, dan sistem/callback) sebagai aturan state machine pesanan.
+- Aturan lintas story yang dirujuk ulang di AC Epic E4 (`SR-029`, `SR-034`, `SR-035`, `SR-040`) sudah diverifikasi pada bagian 3.1–3.3 dokumen ini.
