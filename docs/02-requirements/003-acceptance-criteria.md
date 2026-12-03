@@ -157,10 +157,11 @@ Setiap bagian di bawah berisi acceptance criteria untuk satu user story, diurutk
 - Permintaan pengguna yang mengubah data (memulai pembayaran dan membatalkan pesanan) hanya diterima dari aplikasi ini sendiri, bukan dari situs lain (SR-035).
 
 ### US-403: Konfirmasi barang diterima
-- Hanya Peminta pemilik pesanan yang dapat mengonfirmasi penerimaan barang, dan hanya ketika pesanan berstatus "Dibayar". Permintaan dari pihak lain (termasuk Pemasok atau Peminta lain) maupun pada status selain "Dibayar" ditolak tanpa mengubah status pesanan atau melepas dana.
+- Hanya Peminta pemilik pesanan yang dapat mengonfirmasi penerimaan barang, dan hanya ketika pesanan berstatus "Dibayar". Permintaan dari pihak lain (termasuk Pemasok atau Peminta lain) maupun pada status selain "Dibayar" ditolak tanpa mengubah status pesanan atau melepas dana (SR-402-01, SR-402-02).
 - Setelah dikonfirmasi, sistem memproses pelepasan dana ke Pemasok melalui penyedia pembayaran; status pelepasan dana dilacak terpisah sesuai kondisi aktual (Menunggu, Diproses, Gagal, Berhasil).
-- Status pesanan berubah menjadi "Selesai" hanya setelah pelepasan dana terkonfirmasi berhasil oleh penyedia pembayaran; apabila proses pelepasan dana gagal atau tertunda, status pesanan tetap "Dibayar" agar dapat dicoba ulang secara aman.
-- Pengiriman konfirmasi yang berulang atau bersamaan untuk pesanan yang sama tidak pernah menyebabkan pelepasan dana lebih dari satu kali.
+- Status pesanan berubah menjadi "Selesai" hanya setelah pelepasan dana terkonfirmasi berhasil oleh penyedia pembayaran; apabila proses pelepasan dana gagal atau tertunda, status pesanan tetap "Dibayar" agar dapat dicoba ulang secara aman (SR-402-02, SR-402-03, SR-402-05).
+- Pengiriman konfirmasi yang berulang atau bersamaan untuk pesanan yang sama tidak pernah menyebabkan pelepasan dana lebih dari satu kali (SR-401-04, SR-402-04).
+- Permintaan yang mengubah data hanya diterima dari aplikasi ini sendiri, bukan dari situs lain (SR-035).
 
 ### US-404: Pesanan masuk (Pemasok)
 - Pemasok hanya dapat melihat daftar dan detail pesanan untuk barang miliknya sendiri; akses terhadap pesanan milik Pemasok lain ditolak.
