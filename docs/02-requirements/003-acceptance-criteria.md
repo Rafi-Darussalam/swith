@@ -94,40 +94,62 @@ Setiap bagian di bawah berisi acceptance criteria untuk satu user story, diurutk
 ## Epic E4: Transaksi Berbayar (Escrow)
 
 ### US-401: Membuat pesanan
-- Jumlah pesanan tidak boleh melebihi stok tersisa.
-- Total harga dihitung otomatis (harga per satuan × jumlah).
-- Pesanan dibuat dengan status "Menunggu pembayaran" dan stok berkurang.
-- Hanya Peminta terverifikasi yang dapat memesan.
+- Hanya pengguna dengan peran Peminta yang berstatus "terverifikasi" yang dapat membuat pesanan. Pengguna belum login, belum terverifikasi atau ditolak, maupun berperan Pemasok ditolak.
+- Pesanan hanya dapat dibuat untuk barang berbayar yang berstatus "aktif" (bukan barang gratis, "ditutup", atau "habis").
+- Jumlah pesanan harus berupa bilangan bulat minimal 1 dan tidak melebihi stok tersisa. Permintaan dengan jumlah kurang dari 1, bukan bilangan bulat, atau melebihi stok tersisa ditolak dengan keterangan penyebabnya tanpa membuat pesanan.
+- Satu Peminta hanya dapat memiliki maksimal 1 pesanan berstatus "Menunggu pembayaran" untuk barang yang sama pada satu waktu; upaya membuat pesanan baru untuk barang tersebut saat pesanan sebelumnya masih "Menunggu pembayaran" ditolak.
+- Total harga dihitung oleh sistem berdasarkan harga per satuan barang saat pesanan dibuat × jumlah pesanan; nilai harga atau total yang dikirim dari halaman pengguna diabaikan.
+- Ketika dua Peminta memesan stok terakhir pada saat bersamaan, hanya pesanan yang stoknya mencukupi yang berhasil dibuat dan pesanan lainnya ditolak karena stok tidak mencukupi; stok tersisa tidak pernah menjadi negatif.
+- Pesanan yang berhasil dibuat berstatus "Menunggu pembayaran", stok barang langsung berkurang sejumlah pesanan, dan jika stok tersisa menjadi 0, status barang otomatis berubah menjadi "habis".
 
 ### US-402: Pembayaran escrow (sandbox)
-- Peminta diarahkan ke pembayaran lewat penyedia pembayaran berlisensi (sandbox).
-- Pembayaran berhasil mengubah status menjadi "Dibayar" dan dana tertahan.
-- Pembayaran gagal atau kedaluwarsa mengubah status menjadi "Dibatalkan" dan stok dikembalikan.
+- Hanya Peminta pemilik pesanan yang dapat memulai pembayaran atau membatalkan pesanan, dan hanya ketika pesanan berstatus "Menunggu pembayaran". Permintaan dari pengguna lain atau pada status selain "Menunggu pembayaran" ditolak tanpa mengubah status pesanan.
+- Saat memulai pembayaran, Peminta diarahkan ke halaman pembayaran penyedia pembayaran berlisensi (sandbox) dengan nominal sesuai total pesanan.
+- Status pesanan hanya berubah menjadi "Dibayar" (dengan dana tertahan) setelah konfirmasi keberhasilan diterima secara sah dari penyedia pembayaran, bukan dari perubahan alamat atau parameter di browser pengguna.
+- Peminta dapat membatalkan pesanan secara manual selama status masih "Menunggu pembayaran".
+- Pembatalan manual oleh Peminta, pembayaran gagal, atau pembayaran yang melewati batas waktu kedaluwarsa (`[X]` menit/jam) mengubah status pesanan menjadi "Dibatalkan", mengembalikan stok sejumlah pesanan, dan mengembalikan status barang dari "habis" menjadi "aktif" kecuali barang tersebut sudah ditutup oleh Pemasok.
+- Pemberitahuan pembayaran atau pembatalan yang diterima lebih dari sekali untuk pesanan yang sama hanya diproses satu kali (tidak mengubah status ulang dan tidak mengembalikan stok lebih dari satu kali).
+- Jika konfirmasi pembayaran berhasil diterima setelah pesanan berstatus "Dibatalkan", status pesanan tetap "Dibatalkan" (tidak diaktifkan kembali), pembayaran tersebut dicatat sebagai pembayaran terlambat, dan proses pengembalian dana dibuat.
+- Proses pengembalian dana memiliki status pelacakan terpisah (Menunggu, Diproses, Gagal, Berhasil) sesuai kondisi aktual di penyedia pembayaran; status pengembalian dana hanya menjadi "Berhasil" setelah dikonfirmasi penyedia pembayaran, dan percobaan ulang saat gagal atau tertunda tidak menyebabkan pengembalian dana lebih dari satu kali.
 
 ### US-403: Konfirmasi barang diterima
-- Tombol konfirmasi hanya tersedia untuk pesanan berstatus "Dibayar".
-- Setelah konfirmasi, status menjadi "Selesai" dan dana dilepas ke Pemasok.
+- Hanya Peminta pemilik pesanan yang dapat mengonfirmasi penerimaan barang, dan hanya ketika pesanan berstatus "Dibayar". Permintaan dari pihak lain (termasuk Pemasok atau Peminta lain) maupun pada status selain "Dibayar" ditolak tanpa mengubah status pesanan atau melepas dana.
+- Setelah dikonfirmasi, sistem memproses pelepasan dana ke Pemasok melalui penyedia pembayaran; status pelepasan dana dilacak terpisah sesuai kondisi aktual (Menunggu, Diproses, Gagal, Berhasil).
+- Status pesanan berubah menjadi "Selesai" hanya setelah pelepasan dana terkonfirmasi berhasil oleh penyedia pembayaran; apabila proses pelepasan dana gagal atau tertunda, status pesanan tetap "Dibayar" agar dapat dicoba ulang secara aman.
+- Pengiriman konfirmasi yang berulang atau bersamaan untuk pesanan yang sama tidak pernah menyebabkan pelepasan dana lebih dari satu kali.
 
 ### US-404: Pesanan masuk (Pemasok)
-- Pemasok melihat daftar pesanan beserta detail, jumlah, dan statusnya.
-- Setelah status "Dibayar", kontak Peminta terlihat oleh Pemasok (dan sebaliknya) agar pengambilan barang dapat diatur.
+- Pemasok hanya dapat melihat daftar dan detail pesanan untuk barang miliknya sendiri; akses terhadap pesanan milik Pemasok lain ditolak.
+- Pesanan tampil di daftar pesanan masuk Pemasok sejak berstatus "Menunggu pembayaran" dengan informasi barang, jumlah, total harga, status pesanan, dan nama usaha Peminta.
+- Kontak (WhatsApp) Peminta dan Pemasok disembunyikan selama pesanan berstatus "Menunggu pembayaran" dan tetap tersembunyi jika pesanan menjadi "Dibatalkan".
+- Kontak kedua pihak hanya ditampilkan setelah status pesanan mencapai "Dibayar" dan tetap terlihat hingga transaksi berakhir ("Selesai" atau "Dikembalikan"), agar pengambilan barang dapat dikoordinasikan.
 
 ### US-405: Laporkan masalah
-- Laporan dapat dibuat pada pesanan berstatus "Dibayar", dengan alasan tertulis.
-- Status menjadi "Dilaporkan", dana tetap tertahan, dan konfirmasi otomatis berhenti.
-- Admin melihat laporan dan memutuskan: dana dilepas ke Pemasok atau dikembalikan ke Peminta.
-- Kedua pihak dapat melihat hasil keputusan.
+- Hanya Peminta pemilik pesanan yang dapat mengirim laporan, dan hanya pada pesanan berstatus "Dibayar". Pengajuan dari pihak lain, pada status selain "Dibayar", atau laporan ganda untuk pesanan yang sama ditolak.
+- Alasan tertulis wajib diisi (tidak kosong atau hanya berisi spasi) dengan batas panjang sesuai ketentuan (`[N]`–`[M]` karakter); tanpa kewajiban melampirkan foto.
+- Setelah laporan dikirim, status pesanan menjadi "Dilaporkan", dana tetap tertahan, dan penghitungan konfirmasi otomatis berhenti.
+- Hanya Admin yang dapat melihat daftar seluruh laporan dan menetapkan keputusan: melepas dana ke Pemasok atau mengembalikan dana ke Peminta, dengan catatan keputusan bersifat opsional. Permintaan keputusan dari non-Admin ditolak.
+- Keputusan Admin bersifat satu kali dan final; pengajuan keputusan ulang pada laporan yang sudah diputus ditolak sehingga dana tidak dapat dilepas sekaligus dikembalikan atau diproses ganda.
+- Status pesanan berubah menjadi "Selesai" setelah pelepasan dana ke Pemasok terkonfirmasi berhasil, atau menjadi "Dikembalikan" setelah pengembalian dana ke Peminta terkonfirmasi berhasil; apabila proses di penyedia pembayaran gagal atau tertunda, status pesanan dan pelacakan pelepasan/pengembalian dana mengikuti kondisi aktual agar dapat dicoba ulang tanpa proses ganda.
+- Pada pesanan yang berakhir "Dikembalikan", stok barang tidak dikembalikan secara otomatis.
+- Hasil keputusan Admin (dan catatan jika diisi) hanya dapat dilihat oleh Peminta dan Pemasok yang terlibat pada pesanan tersebut serta Admin.
 
 ### US-406: Konfirmasi otomatis
-- Jika pesanan berstatus "Dibayar" selama 7 hari tanpa konfirmasi atau laporan, status menjadi "Selesai" dan dana dilepas ke Pemasok.
+- Pesanan yang tetap berstatus "Dibayar" selama `[7]` hari sejak waktu pembayaran berhasil dikonfirmasi, tanpa konfirmasi penerimaan maupun laporan masalah, otomatis memproses pelepasan dana ke Pemasok dan mengubah status pesanan menjadi "Selesai" setelah pelepasan dana berhasil dikonfirmasi.
+- Konfirmasi otomatis tidak berjalan apabila pesanan sudah berstatus "Dilaporkan", "Selesai", atau "Dikembalikan", termasuk apabila konfirmasi manual atau laporan masalah masuk sebelum proses otomatis selesai.
+- Pengulangan proses konfirmasi otomatis pada pesanan yang sama tidak menyebabkan pelepasan dana lebih dari satu kali.
 
 ### US-407: Riwayat pesanan
-- Daftar pesanan Peminta menampilkan barang, jumlah, total, dan status.
+- Peminta hanya dapat melihat daftar dan detail riwayat pesanan miliknya sendiri; akses terhadap detail pesanan milik Peminta lain ditolak.
+- Setiap entri menampilkan nama barang, jumlah, total harga, status pesanan, serta status pelepasan atau pengembalian dana jika ada.
+- Jika Peminta belum memiliki pesanan, ditampilkan keterangan bahwa belum ada riwayat pesanan.
 
 ### US-408: Notifikasi status pesanan
-- Pemasok mendapat notifikasi saat ada pesanan masuk dan saat pesanan dibayar.
-- Peminta mendapat notifikasi saat status pesanannya berubah.
-- Notifikasi tampil sebagai daftar di dalam aplikasi.
+- Pemasok menerima notifikasi di dalam aplikasi saat ada pesanan masuk ("Menunggu pembayaran") dan saat status pesanan berubah menjadi "Dibayar", "Dibatalkan", "Dilaporkan", "Selesai", atau "Dikembalikan".
+- Peminta menerima notifikasi di dalam aplikasi setiap kali status pesanannya berubah (termasuk "Dibayar", "Dibatalkan", "Dilaporkan", "Selesai", dan "Dikembalikan") serta saat proses pengembalian dana berhasil.
+- Pengulangan pemicu perubahan status yang sama tidak menghasilkan notifikasi duplikat.
+- Setiap notifikasi memiliki status baca (belum dibaca / sudah dibaca); daftar notifikasi dan perubahan status baca hanya dapat diakses oleh pengguna pemilik notifikasi tersebut, dan akses milik pengguna lain ditolak.
+- Isi notifikasi tidak menampilkan informasi sensitif pembayaran (seperti token transaksi atau detail instrumen bayar).
 
 ---
 
