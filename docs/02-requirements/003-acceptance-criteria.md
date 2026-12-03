@@ -2,7 +2,7 @@
 
 **Nama project:** Swith  
 **Status:** Draft  
-**Dokumen terkait:** `001-product-backlog.md`, `002-user-story.md`
+**Dokumen terkait:** `001-product-backlog.md`, `002-user-story.md`, `004-security-requirements.md`
 
 Setiap bagian di bawah berisi acceptance criteria untuk satu user story, diurutkan per epic.
 
@@ -11,12 +11,18 @@ Setiap bagian di bawah berisi acceptance criteria untuk satu user story, diurutk
 ## Epic E1: Akun & Verifikasi
 
 ### US-101: Registrasi
-- Pendaftaran memakai email dan kata sandi. Email harus unik.
-- Pengguna memilih satu peran: Pemasok atau Peminta.
-- Setelah mendaftar, status akun adalah "menunggu verifikasi".
+- Pendaftaran memakai email dan kata sandi.
+- Email dibandingkan tanpa membedakan huruf besar atau kecil, dan spasi di awal dan akhir diabaikan. Format email yang tidak valid ditolak. Email harus unik (SR-017).
+- Pengguna memilih satu peran: hanya Pemasok atau Peminta yang bisa dipilih. Permintaan pendaftaran yang menyertakan peran lain (misalnya Admin) ditolak (SR-015).
+- Status awal akun selalu "menunggu verifikasi", ditentukan oleh server. Permintaan pendaftaran yang menyertakan status lain ditolak atau diabaikan (SR-015).
 - Kata sandi minimal 8 karakter. Kata sandi yang lebih pendek ditolak dengan pesan yang jelas.
 - Kata sandi tidak dibatasi aturan komposisi (tidak wajib huruf besar, angka, atau simbol). Semua karakter, termasuk unicode dan spasi, boleh dipakai.
-- Kata sandi sepanjang 64 sampai 128 karakter diterima dan disimpan utuh (tidak dipotong). Kata sandi lebih dari 128 karakter ditolak dengan pesan yang jelas.
+- Kata sandi sepanjang 64 sampai 128 karakter diterima. Kata sandi lebih dari 128 karakter ditolak dengan pesan yang jelas.
+- Kata sandi tidak dipotong atau diubah (misalnya huruf besar/kecil) saat registrasi maupun login. Kata sandi yang sama persis dengan yang didaftarkan selalu berhasil login, termasuk yang 64 sampai 128 karakter dengan unicode dan spasi (SR-011).
+- Kata sandi tidak pernah disimpan dalam bentuk aslinya, hanya sebagai hash (SR-012).
+- Kolom kata sandi menyembunyikan karakter, mengizinkan paste, dan kompatibel dengan pengelola kata sandi (SR-013).
+- Pendaftaran berulang dalam waktu singkat dari klien yang sama ditolak sementara. Angka batas ditentukan di ADR (SR-016).
+- Tidak ada akun Admin dengan kredensial bawaan. Akun Admin pertama dibuat lewat proses terkontrol, bukan pendaftaran publik (SR-014).
 
 ### US-102: Login dan logout
 - Login dengan kredensial valid mengembalikan pengguna ke halaman yang tadi dia akses, selama halaman itu boleh diakses oleh perannya (SR-009).
@@ -27,6 +33,7 @@ Setiap bagian di bawah berisi acceptance criteria untuk satu user story, diurutk
 - Halaman tujuan hanya berupa halaman di dalam aplikasi. Alamat eksternal diabaikan (SR-009).
 - Akun berstatus menunggu atau ditolak tetap bisa login, tetapi hanya boleh mengakses halaman status verifikasi. Akses ke halaman lain dialihkan ke halaman itu.
 - Login yang gagal menampilkan pesan yang sama, apa pun penyebabnya (email tidak terdaftar atau kata sandi salah). Pesan tidak menyebut mana yang salah (SR-005).
+- Kata sandi yang sama persis dengan yang didaftarkan selalu berhasil login, tanpa pemotongan atau perubahan huruf (SR-011).
 - Lebih dari [5] login gagal dalam [15] menit dari klien yang sama ditolak sementara. Pesan penolakan tidak bergantung pada apakah email terdaftar. Login valid bisa dilakukan lagi setelah jendela waktu berlalu, dan akun tidak terkunci permanen (SR-001).
 - Setelah logout, sesi lama tidak bisa dipakai lagi, dan tombol back tidak memungkinkan aksi terautentikasi (SR-002).
 - Sesi berakhir setelah [7] hari tanpa aktivitas, lalu pengguna diarahkan ke login (SR-006).
