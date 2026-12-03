@@ -1,0 +1,154 @@
+# Acceptance Criteria
+
+**Nama project:** Swith  
+**Status:** Draft  
+**Dokumen terkait:** `001-product-backlog.md`, `002-user-story.md`
+
+Setiap bagian di bawah berisi acceptance criteria untuk satu user story, diurutkan per epic.
+
+---
+
+## Epic E1: Akun & Verifikasi
+
+### US-101: Registrasi
+- Pendaftaran memakai email dan kata sandi. Email harus unik.
+- Pengguna memilih satu peran: Pemasok atau Peminta.
+- Setelah mendaftar, status akun adalah "menunggu verifikasi".
+- Kata sandi minimal 8 karakter. Kata sandi yang lebih pendek ditolak dengan pesan yang jelas.
+- Kata sandi tidak dibatasi aturan komposisi (tidak wajib huruf besar, angka, atau simbol). Semua karakter, termasuk unicode dan spasi, boleh dipakai.
+- Kata sandi sepanjang 64 sampai 128 karakter diterima dan disimpan utuh (tidak dipotong). Kata sandi lebih dari 128 karakter ditolak dengan pesan yang jelas.
+
+### US-102: Login dan logout
+- Login dengan kredensial valid mengembalikan pengguna ke halaman yang tadi dia akses, selama halaman itu boleh diakses oleh perannya (SR-009).
+- Jika halaman tadi tidak boleh diakses oleh perannya, atau tidak ada halaman sebelumnya, pengguna diarahkan ke halaman default sesuai perannya:
+  - Pemasok ke daftar postingan saya.
+  - Peminta ke daftar barang publik.
+  - Admin ke antrean verifikasi.
+- Halaman tujuan hanya berupa halaman di dalam aplikasi. Alamat eksternal diabaikan (SR-009).
+- Akun berstatus menunggu atau ditolak tetap bisa login, tetapi hanya boleh mengakses halaman status verifikasi. Akses ke halaman lain dialihkan ke halaman itu.
+- Login yang gagal menampilkan pesan yang sama, apa pun penyebabnya (email tidak terdaftar atau kata sandi salah). Pesan tidak menyebut mana yang salah (SR-005).
+- Lebih dari [5] login gagal dalam [15] menit dari klien yang sama ditolak sementara. Pesan penolakan tidak bergantung pada apakah email terdaftar. Login valid bisa dilakukan lagi setelah jendela waktu berlalu, dan akun tidak terkunci permanen (SR-001).
+- Setelah logout, sesi lama tidak bisa dipakai lagi, dan tombol back tidak memungkinkan aksi terautentikasi (SR-002).
+- Sesi berakhir setelah [7] hari tanpa aktivitas, lalu pengguna diarahkan ke login (SR-006).
+- Aplikasi hanya dapat diakses lewat HTTPS (SR-010).
+- Sesi pengguna tidak dapat dibaca oleh skrip di halaman (SR-007).
+
+### US-103: Profil usaha
+- Profil memuat nama usaha, jenis usaha, kota/kecamatan, kontak (WhatsApp), dan berkas/foto pendukung identitas usaha.
+- Setelah dikirim, profil masuk ke antrean verifikasi Admin.
+
+### US-104: Verifikasi oleh Admin
+- Admin melihat daftar pengguna yang menunggu verifikasi beserta profilnya.
+- Admin dapat menyetujui, atau menolak dengan alasan.
+- Pengguna dapat melihat status verifikasinya (menunggu, terverifikasi, ditolak).
+
+### US-105: Edit profil
+- Pengguna dapat mengubah data profil dan perubahan tersimpan.
+- Perubahan pada data identitas usaha mengembalikan status menjadi "menunggu verifikasi".
+
+---
+
+## Epic E2: Pengelolaan Barang
+
+### US-201: Posting barang
+- Data barang: jenis (bahan sisa produksi, barang berlebih, atau barang bekas layak pakai), pilihan jual atau gratis, nama, deskripsi, foto (minimal satu), jumlah dan satuan, harga per satuan (jika dijual), dan lokasi (kota/kecamatan).
+- Hanya Pemasok terverifikasi yang dapat memposting.
+- Barang yang diposting muncul di daftar barang publik.
+
+### US-202: Daftar postingan saya
+- Daftar menampilkan setiap postingan beserta statusnya (aktif, ditutup, habis) dan sisa stok.
+
+### US-203: Edit postingan
+- Pemasok dapat mengubah semua data barang pada postingannya sendiri.
+- Perubahan tidak memengaruhi pesanan atau permintaan yang sudah berjalan.
+
+### US-204: Tutup postingan
+- Postingan yang ditutup tidak tampil di daftar publik.
+- Postingan yang stoknya habis otomatis berstatus "habis" dan tidak dapat dipesan.
+
+---
+
+## Epic E3: Pencarian & Penemuan
+
+### US-301: Daftar barang publik
+- Daftar menampilkan foto, nama, kategori, jual/gratis, harga, dan lokasi.
+- Hanya postingan aktif yang tampil.
+- Tampilan responsif di layar ponsel dan desktop.
+
+### US-302: Detail barang
+- Halaman memuat semua data barang dan informasi pemasok.
+- Tombol aksi menyesuaikan jenis barang ("Pesan" untuk berbayar, "Minta barang" untuk gratis).
+- Pengunjung yang belum login diarahkan ke login saat menekan tombol aksi.
+
+### US-303: Lencana terverifikasi
+- Lencana "terverifikasi" tampil pada pemasok di detail barang dan, jika memungkinkan, di daftar barang.
+- Lencana hanya tampil untuk pemasok yang sudah diverifikasi Admin.
+
+### US-304: Pencarian dan filter
+- Pencarian kata kunci pada nama dan deskripsi barang.
+- Filter: kategori (3 jenis), jual/gratis, dan kota/kecamatan. Semua filter dapat dikombinasikan.
+- Jika tidak ada hasil, tampil pesan "tidak ada barang yang sesuai".
+
+---
+
+## Epic E4: Transaksi Berbayar (Escrow)
+
+### US-401: Membuat pesanan
+- Jumlah pesanan tidak boleh melebihi stok tersisa.
+- Total harga dihitung otomatis (harga per satuan × jumlah).
+- Pesanan dibuat dengan status "Menunggu pembayaran" dan stok berkurang.
+- Hanya Peminta terverifikasi yang dapat memesan.
+
+### US-402: Pembayaran escrow (sandbox)
+- Peminta diarahkan ke pembayaran lewat penyedia pembayaran berlisensi (sandbox).
+- Pembayaran berhasil mengubah status menjadi "Dibayar" dan dana tertahan.
+- Pembayaran gagal atau kedaluwarsa mengubah status menjadi "Dibatalkan" dan stok dikembalikan.
+
+### US-403: Konfirmasi barang diterima
+- Tombol konfirmasi hanya tersedia untuk pesanan berstatus "Dibayar".
+- Setelah konfirmasi, status menjadi "Selesai" dan dana dilepas ke Pemasok.
+
+### US-404: Pesanan masuk (Pemasok)
+- Pemasok melihat daftar pesanan beserta detail, jumlah, dan statusnya.
+- Setelah status "Dibayar", kontak Peminta terlihat oleh Pemasok (dan sebaliknya) agar pengambilan barang dapat diatur.
+
+### US-405: Laporkan masalah
+- Laporan dapat dibuat pada pesanan berstatus "Dibayar", dengan alasan tertulis.
+- Status menjadi "Dilaporkan", dana tetap tertahan, dan konfirmasi otomatis berhenti.
+- Admin melihat laporan dan memutuskan: dana dilepas ke Pemasok atau dikembalikan ke Peminta.
+- Kedua pihak dapat melihat hasil keputusan.
+
+### US-406: Konfirmasi otomatis
+- Jika pesanan berstatus "Dibayar" selama 7 hari tanpa konfirmasi atau laporan, status menjadi "Selesai" dan dana dilepas ke Pemasok.
+
+### US-407: Riwayat pesanan
+- Daftar pesanan Peminta menampilkan barang, jumlah, total, dan status.
+
+### US-408: Notifikasi status pesanan
+- Pemasok mendapat notifikasi saat ada pesanan masuk dan saat pesanan dibayar.
+- Peminta mendapat notifikasi saat status pesanannya berubah.
+- Notifikasi tampil sebagai daftar di dalam aplikasi.
+
+---
+
+## Epic E5: Barang Gratis
+
+### US-501: Ajukan permintaan barang gratis
+- Peminta mengisi jumlah yang dibutuhkan dan catatan singkat.
+- Jumlah tidak boleh melebihi stok tersisa.
+- Permintaan dibuat dengan status "Menunggu".
+
+### US-502: Setujui atau tolak permintaan
+- Pemasok melihat daftar permintaan pada setiap barang gratis.
+- Pemasok dapat menyetujui (satu atau lebih, sesuai stok) atau menolak.
+- Persetujuan mengurangi stok.
+- Peminta dapat melihat status permintaannya (menunggu, disetujui, ditolak).
+
+### US-503: Kontak terbuka setelah disetujui
+- Kontak Pemasok (misalnya tautan WhatsApp) hanya tampil bagi Peminta yang permintaannya disetujui.
+- Pengambilan barang diatur sendiri di luar platform.
+
+### US-504: Notifikasi permintaan
+- Pemasok mendapat notifikasi saat ada permintaan masuk.
+- Peminta mendapat notifikasi saat permintaannya disetujui atau ditolak.
+- Notifikasi tampil di dalam aplikasi.
