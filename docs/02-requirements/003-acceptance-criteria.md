@@ -31,7 +31,7 @@ Setiap bagian di bawah berisi acceptance criteria untuk satu user story, diurutk
   - Peminta ke daftar barang publik.
   - Admin ke antrean verifikasi.
 - Halaman tujuan hanya berupa halaman di dalam aplikasi. Alamat eksternal diabaikan (SR-009).
-- Akun berstatus menunggu atau ditolak tetap bisa login, tetapi hanya boleh mengakses halaman status verifikasi. Akses ke halaman lain dialihkan ke halaman itu.
+- Akun berstatus menunggu atau ditolak tetap bisa login, tetapi hanya boleh mengakses halaman status verifikasi dan halaman profil usaha (US-103). Akses ke halaman lain dialihkan ke halaman status.
 - Login yang gagal menampilkan pesan yang sama, apa pun penyebabnya (email tidak terdaftar atau kata sandi salah). Pesan tidak menyebut mana yang salah (SR-005).
 - Kata sandi yang sama persis dengan yang didaftarkan selalu berhasil login, tanpa pemotongan atau perubahan huruf (SR-011).
 - Lebih dari [5] login gagal dalam [15] menit dari klien yang sama ditolak sementara. Pesan penolakan tidak bergantung pada apakah email terdaftar. Login valid bisa dilakukan lagi setelah jendela waktu berlalu, dan akun tidak terkunci permanen (SR-001).
@@ -41,8 +41,22 @@ Setiap bagian di bawah berisi acceptance criteria untuk satu user story, diurutk
 - Sesi pengguna tidak dapat dibaca oleh skrip di halaman (SR-007).
 
 ### US-103: Profil usaha
-- Profil memuat nama usaha, jenis usaha, kota/kecamatan, kontak (WhatsApp), dan berkas/foto pendukung identitas usaha.
-- Setelah dikirim, profil masuk ke antrean verifikasi Admin.
+- Profil diisi lewat formulir dengan field berikut, semuanya wajib: nama usaha, jenis usaha, kota/kabupaten dan kecamatan, kontak (WhatsApp), dan berkas pendukung identitas usaha.
+- Nama usaha berupa teks sepanjang 2 sampai 100 karakter.
+- Jenis usaha dipilih dari daftar, tidak diketik bebas. Untuk Pemasok: Pabrik, Toko, Bengkel, Lainnya. Untuk Peminta: UMKM, Pengrajin, Pengepul, Lainnya.
+- Kota/kabupaten dan kecamatan dipilih dari daftar wilayah cakupan (Bandung dan sekitarnya). Pilihan kecamatan mengikuti kota/kabupaten yang dipilih. Daftar wilayah yang sama dipakai di US-201 dan filter US-304.
+- Kontak berupa nomor WhatsApp Indonesia yang diawali 08, +62, atau 62. Spasi dan tanda hubung diabaikan, dan nomor disimpan dalam satu format seragam. Panjang nomor 10 sampai 14 digit, tidak termasuk spasi dan tanda hubung.
+- Semua kolom divalidasi di server. Kolom kosong, nilai di luar daftar, dan format yang tidak valid ditolak dengan pesan yang jelas (SR-028).
+- Isi profil yang berisi tag HTML atau skrip ditampilkan apa adanya sebagai teks dan tidak dijalankan (SR-029).
+- Berkas pendukung berjumlah 1 sampai 3 per profil, berupa foto tempat usaha atau dokumen usaha (misalnya NIB). Jenis berkas yang diterima hanya JPG, PNG, atau PDF, dengan ukuran maksimal [5 MB] per berkas. Formulir menjelaskan jenis berkas yang diterima dan bahwa KTP pribadi tidak diminta (SR-025).
+- Ekstensi berkas harus sesuai dengan isinya. Berkas yang tidak lolos ditolak dengan pesan yang jelas. Nama berkas di server dibuat oleh sistem, berkas tidak pernah dijalankan, dan berkas disajikan sebagai unduhan, bukan ditampilkan sebagai halaman (SR-025).
+- Unggahan berulang dari klien yang sama dalam waktu singkat ditolak sementara. Angka batas [10] unggahan dalam [10] menit ditentukan di ADR (SR-031).
+- Profil dan berkas hanya dapat dibuka oleh pemiliknya dan Admin. Pengguna lain, walaupun sudah login dan mengetahui alamatnya, ditolak (SR-026).
+- Di halaman publik hanya nama usaha, jenis usaha, kota/kecamatan, dan lencana terverifikasi yang dapat tampil. WhatsApp dan berkas tidak pernah tampil di sana (SR-027).
+- Hanya Pemasok dan Peminta yang dapat mengirim profil. Admin tidak memiliki profil usaha. Profil hanya dapat dikirim jika belum pernah dikirim atau setelah ditolak. Pengiriman profil tidak mengubah status verifikasi, yang ditentukan oleh server (SR-030).
+- Setelah dikirim, profil masuk ke antrean verifikasi Admin. Akun yang belum mengirim profil tidak muncul di antrean, dan halaman status verifikasinya menampilkan "lengkapi profil".
+- Selama status "menunggu verifikasi" setelah profil dikirim, profil tidak dapat diubah.
+- Pengguna yang ditolak dapat memperbaiki profil dan mengirim ulang. Profil masuk antrean lagi, dan alasan penolakan sebelumnya tetap terlihat.
 
 ### US-104: Verifikasi oleh Admin
 - Admin melihat daftar pengguna yang menunggu verifikasi beserta profilnya.
@@ -51,7 +65,8 @@ Setiap bagian di bawah berisi acceptance criteria untuk satu user story, diurutk
 
 ### US-105: Edit profil
 - Pengguna dapat mengubah data profil dan perubahan tersimpan.
-- Perubahan pada data identitas usaha mengembalikan status menjadi "menunggu verifikasi".
+- Perubahan memakai aturan isian, berkas, dan akses yang sama dengan US-103.
+- Perubahan pada data identitas usaha mengembalikan status menjadi "menunggu verifikasi", dan profil terkunci seperti di US-103 sampai Admin memutuskan.
 
 ---
 
@@ -84,6 +99,7 @@ Setiap bagian di bawah berisi acceptance criteria untuk satu user story, diurutk
 
 ### US-302: Detail barang
 - Halaman memuat semua data barang dan informasi pemasok.
+- Informasi pemasok hanya memuat nama usaha, jenis usaha, kota/kecamatan, dan lencana terverifikasi. WhatsApp dan berkas profil tidak tampil (SR-027).
 - Tombol aksi menyesuaikan jenis barang ("Pesan" untuk berbayar, "Minta barang" untuk gratis).
 - Pengunjung yang belum login diarahkan ke login saat menekan tombol aksi.
 
