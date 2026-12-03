@@ -136,13 +136,14 @@ Setiap bagian di bawah berisi acceptance criteria untuk satu user story, diurutk
 ## Epic E4: Transaksi Berbayar (Escrow)
 
 ### US-401: Membuat pesanan
-- Hanya pengguna dengan peran Peminta yang berstatus "terverifikasi" yang dapat membuat pesanan. Pengguna belum login, belum terverifikasi atau ditolak, maupun berperan Pemasok ditolak.
-- Pesanan hanya dapat dibuat untuk barang berbayar yang berstatus "aktif" (bukan barang gratis, "ditutup", atau "habis").
-- Jumlah pesanan harus berupa bilangan bulat minimal 1 dan tidak melebihi stok tersisa. Permintaan dengan jumlah kurang dari 1, bukan bilangan bulat, atau melebihi stok tersisa ditolak dengan keterangan penyebabnya tanpa membuat pesanan.
-- Satu Peminta hanya dapat memiliki maksimal 1 pesanan berstatus "Menunggu pembayaran" untuk barang yang sama pada satu waktu; upaya membuat pesanan baru untuk barang tersebut saat pesanan sebelumnya masih "Menunggu pembayaran" ditolak.
-- Total harga dihitung oleh sistem berdasarkan harga per satuan barang saat pesanan dibuat × jumlah pesanan; nilai harga atau total yang dikirim dari halaman pengguna diabaikan.
-- Ketika dua Peminta memesan stok terakhir pada saat bersamaan, hanya pesanan yang stoknya mencukupi yang berhasil dibuat dan pesanan lainnya ditolak karena stok tidak mencukupi; stok tersisa tidak pernah menjadi negatif.
-- Pesanan yang berhasil dibuat berstatus "Menunggu pembayaran", stok barang langsung berkurang sejumlah pesanan, dan jika stok tersisa menjadi 0, status barang otomatis berubah menjadi "habis".
+- Hanya pengguna dengan peran Peminta yang berstatus "terverifikasi" yang dapat membuat pesanan. Perubahan status verifikasi berlaku pada permintaan berikutnya tanpa perlu login ulang. Pengguna belum login, belum terverifikasi atau ditolak, maupun berperan Pemasok ditolak (SR-401-01, SR-034).
+- Pesanan hanya dapat dibuat untuk barang berbayar yang berstatus "aktif" (bukan barang gratis, "ditutup", atau "habis") (SR-401-01, SR-401-02).
+- Jumlah pesanan harus berupa bilangan bulat minimal 1 dan tidak melebihi stok tersisa. Permintaan dengan jumlah kurang dari 1, bukan bilangan bulat, atau melebihi stok tersisa ditolak dengan keterangan penyebabnya tanpa membuat pesanan (SR-401-02).
+- Satu Peminta hanya dapat memiliki maksimal 1 pesanan berstatus "Menunggu pembayaran" untuk barang yang sama pada satu waktu; upaya membuat pesanan baru untuk barang tersebut saat pesanan sebelumnya masih "Menunggu pembayaran" ditolak (SR-401-03).
+- Total harga dihitung oleh sistem berdasarkan harga per satuan barang saat pesanan dibuat × jumlah pesanan; nilai harga atau total yang dikirim dari halaman pengguna diabaikan (SR-401-02).
+- Ketika dua Peminta memesan stok terakhir pada saat bersamaan, hanya pesanan yang stoknya mencukupi yang berhasil dibuat dan pesanan lainnya ditolak karena stok tidak mencukupi; stok tersisa tidak pernah menjadi negatif (SR-401-04).
+- Pesanan yang berhasil dibuat berstatus "Menunggu pembayaran", stok barang langsung berkurang sejumlah pesanan dalam satu operasi utuh, dan jika stok tersisa menjadi 0, status barang otomatis berubah menjadi "habis" (SR-401-04).
+- Permintaan yang mengubah data hanya diterima dari aplikasi ini sendiri, bukan dari situs lain (SR-035).
 
 ### US-402: Pembayaran escrow (sandbox)
 - Hanya Peminta pemilik pesanan yang dapat memulai pembayaran atau membatalkan pesanan, dan hanya ketika pesanan berstatus "Menunggu pembayaran". Permintaan dari pengguna lain atau pada status selain "Menunggu pembayaran" ditolak tanpa mengubah status pesanan.
