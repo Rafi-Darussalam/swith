@@ -53,7 +53,7 @@ Setiap bagian di bawah berisi acceptance criteria untuk satu user story, diurutk
 - Unggahan berulang dari klien yang sama dalam waktu singkat ditolak sementara. Angka batas [10] unggahan dalam [10] menit ditentukan di ADR (SR-031).
 - Profil dan berkas hanya dapat dibuka oleh pemiliknya dan Admin. Pengguna lain, walaupun sudah login dan mengetahui alamatnya, ditolak (SR-026).
 - Di halaman publik hanya nama usaha, jenis usaha, kota/kecamatan, dan lencana terverifikasi yang dapat tampil. WhatsApp dan berkas tidak pernah tampil di sana (SR-027).
-- Hanya Pemasok dan Peminta yang dapat mengirim profil. Admin tidak memiliki profil usaha. Profil hanya dapat dikirim jika belum pernah dikirim atau setelah ditolak. Pengiriman profil tidak mengubah status verifikasi, yang ditentukan oleh server (SR-030).
+- Hanya Pemasok dan Peminta yang dapat mengirim profil. Admin tidak memiliki profil usaha. Profil hanya dapat dikirim jika belum pernah dikirim atau setelah ditolak. Pengguna yang sudah terverifikasi mengubah profil lewat revisi (US-105). Pengiriman profil tidak mengubah status verifikasi, yang ditentukan oleh server (SR-030).
 - Setelah dikirim, profil masuk ke antrean verifikasi Admin. Akun yang belum mengirim profil tidak muncul di antrean, dan halaman status verifikasinya menampilkan "lengkapi profil".
 - Selama status "menunggu verifikasi" setelah profil dikirim, profil tidak dapat diubah.
 - Pengguna yang ditolak dapat memperbaiki profil dan mengirim ulang. Profil masuk antrean lagi, dan alasan penolakan sebelumnya tetap terlihat.
@@ -61,19 +61,31 @@ Setiap bagian di bawah berisi acceptance criteria untuk satu user story, diurutk
 
 ### US-104: Verifikasi oleh Admin
 - Antrean verifikasi dan aksi setuju atau tolak hanya dapat diakses Admin. Pemasok, Peminta, dan pengunjung yang membuka antrean atau mengirim keputusan ditolak (SR-032).
-- Admin melihat daftar pengguna yang profilnya sudah dikirim dan berstatus "menunggu verifikasi", diurutkan dari yang paling lama dikirim. Setiap baris menampilkan nama usaha, peran, jenis usaha, kota/kabupaten, dan tanggal kirim. Bila tidak ada, tampil pesan "Tidak ada pengguna yang menunggu verifikasi".
-- Admin dapat membuka profil lengkap beserta berkasnya (berkas dibuka sebagai unduhan, SR-025) dan riwayat keputusan sebelumnya pada profil itu.
+- Admin melihat daftar pengiriman profil (pengajuan pertama atau revisi dari US-105) yang berstatus "menunggu verifikasi", diurutkan dari yang paling lama dikirim. Setiap baris menampilkan nama usaha, peran, jenis usaha, kota/kabupaten, tanggal kirim, dan penanda "pengajuan pertama" atau "revisi". Bila tidak ada, tampil pesan "Tidak ada pengguna yang menunggu verifikasi".
+- Admin dapat membuka profil lengkap beserta berkasnya (berkas dibuka sebagai unduhan, SR-025) dan riwayat keputusan sebelumnya pada profil itu. Untuk revisi, Admin juga melihat perbandingan nilai lama dan baru sebagai teks (SR-029).
 - Admin dapat menyetujui, atau menolak. Penolakan wajib disertai alasan sepanjang 10 sampai 500 karakter. Alasan ditampilkan kepada pengguna sebagai teks, bukan dijalankan sebagai HTML atau skrip (SR-028, SR-029).
-- Keputusan hanya dapat diberikan pada profil yang sudah dikirim dan berstatus "menunggu verifikasi". Keputusan kedua pada profil yang sama (oleh Admin lain atau karena tombol diklik dua kali) ditolak dengan pesan "sudah diputuskan", dan hasil pertama tidak berubah (SR-033).
+- Keputusan hanya dapat diberikan pada pengiriman yang berstatus "menunggu verifikasi" dan terikat ke ID pengiriman yang dibuka Admin. Keputusan kedua pada pengiriman yang sama (oleh Admin lain atau karena tombol diklik dua kali) ditolak dengan pesan "sudah diputuskan", dan hasil pertama tidak berubah (SR-033, SR-039).
 - Setiap keputusan tercatat beserta Admin, waktu, hasil, dan alasannya. Riwayat dapat dilihat Admin dan tidak dapat diubah atau dihapus lewat aplikasi. Pemilik profil hanya melihat hasil dan alasan (SR-036).
 - Pengguna dapat melihat status verifikasinya (menunggu, terverifikasi, ditolak). Bila ditolak, alasannya tampil.
-- Persetujuan, penolakan, dan kembalinya status ke "menunggu verifikasi" (US-105) berlaku pada permintaan berikutnya, tanpa perlu login ulang (SR-034).
+- Persetujuan dan penolakan, baik pengajuan pertama maupun revisi (US-105), berlaku pada permintaan berikutnya tanpa perlu login ulang (SR-034).
 - Permintaan yang mengubah data hanya diterima dari aplikasi ini sendiri, bukan dari situs lain (SR-035).
 
 ### US-105: Edit profil
-- Pengguna dapat mengubah data profil dan perubahan tersimpan.
-- Perubahan memakai aturan isian, berkas, dan akses yang sama dengan US-103.
-- Perubahan pada data identitas usaha mengembalikan status menjadi "menunggu verifikasi", dan profil terkunci seperti di US-103 sampai Admin memutuskan.
+- Edit profil hanya tersedia bagi pengguna yang sudah terverifikasi (punya profil aktif). Pengguna berstatus lain mengikuti US-103: belum kirim mengisi profil pertama, menunggu terkunci, ditolak mengirim ulang pengajuan pertama.
+- Edit tidak mengubah profil aktif. Edit membuat revisi berstatus "menunggu verifikasi". Selama revisi menunggu, lencana, halaman publik, postingan, dan pesanan tetap memakai profil aktif, dan status akun tetap "terverifikasi" (SR-040).
+- Semua field profil US-103 (nama usaha, jenis usaha, kota/kabupaten dan kecamatan, WhatsApp, berkas pendukung) dapat direvisi. Perubahan pada field mana pun membutuhkan persetujuan Admin. Revisi yang isinya sama persis dengan profil aktif ditolak dengan pesan "tidak ada perubahan".
+- Hanya satu revisi menunggu per profil. Selama revisi menunggu, revisi tidak dapat diubah dan revisi kedua ditolak. Dua revisi yang dikirim bersamaan (misalnya dari dua tab): satu berhasil, satu ditolak (SR-039).
+- Revisi memakai aturan isian, berkas, dan validasi yang sama dengan US-103 (SR-025, SR-028, SR-029, SR-031).
+- Hanya pemilik profil yang dapat mengirim revisi. Identitas pemilik ditentukan dari sesi, bukan dari data yang dikirim klien. Pengguna lain, walaupun sudah login dan mengetahui alamat atau ID-nya, ditolak (SR-037).
+- Permintaan edit hanya menerima field profil yang diizinkan. Peran, status, ID pengguna, ID profil, ID revisi, dan tanggal yang dikirim klien ditolak atau diabaikan (SR-038).
+- Berkas pada revisi harus milik pengguna yang sama, berjumlah 1 sampai 3. Berkas pada profil aktif tidak dihapus atau diganti sampai revisi disetujui (SR-025, SR-037).
+- Sebelum mengirim revisi, pengguna memasukkan ulang kata sandinya. Kata sandi yang salah membuat revisi ditolak (SR-042).
+- Formulir menjelaskan sebelum pengiriman bahwa perubahan menunggu persetujuan Admin dan profil lama tetap berlaku sampai saat itu.
+- Lebih dari [3] revisi dalam [24] jam dari akun yang sama ditolak sementara dengan pesan yang jelas. Setelah jendela waktu berlalu, revisi dapat dikirim lagi. Angka ditentukan di ADR (SR-041).
+- Admin melihat revisi di antrean dengan penanda "revisi" dan perbandingan nilai lama dan baru per field, ditampilkan sebagai teks (SR-029). Keputusan Admin terikat ke revisi yang dia buka. Bila revisi itu sudah diputuskan atau diganti, keputusan ditolak (SR-033, SR-039).
+- Revisi yang disetujui menggantikan profil aktif pada permintaan berikutnya, tanpa login ulang. Revisi yang ditolak membuat profil aktif tetap berlaku, dan alasan penolakan tampil kepada pemilik. Pemilik dapat memperbaiki lalu mengirim revisi baru (SR-034).
+- Pemilik melihat status revisinya (menunggu, disetujui, ditolak) terpisah dari status akunnya.
+- Permintaan yang mengubah data hanya diterima dari aplikasi ini sendiri, bukan dari situs lain (SR-035).
 
 ---
 
