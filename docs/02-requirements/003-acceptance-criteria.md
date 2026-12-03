@@ -186,8 +186,8 @@ Setiap bagian di bawah berisi acceptance criteria untuk satu user story, diurutk
 - Pengulangan proses konfirmasi otomatis pada pesanan yang sama tidak menyebabkan pelepasan dana lebih dari satu kali (SR-401-04, SR-402-04).
 
 ### US-407: Riwayat pesanan
-- Peminta hanya dapat melihat daftar dan detail riwayat pesanan miliknya sendiri; akses terhadap detail pesanan milik Peminta lain ditolak.
-- Setiap entri menampilkan nama barang, jumlah, total harga, status pesanan, serta status pelepasan atau pengembalian dana jika ada.
+- Peminta hanya dapat melihat daftar dan detail riwayat pesanan miliknya sendiri; akses terhadap detail pesanan milik Peminta lain ditolak (SR-402-01).
+- Setiap entri menampilkan nama barang, jumlah, total harga, status pesanan, serta status pelepasan atau pengembalian dana jika ada, tanpa informasi sensitif pembayaran dan hanya menampilkan kontak Pemasok sesuai aturan status pada US-404 (SR-404-01, SR-404-02).
 - Jika Peminta belum memiliki pesanan, ditampilkan keterangan bahwa belum ada riwayat pesanan.
 
 ### US-408: Notifikasi status pesanan
