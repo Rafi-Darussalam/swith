@@ -146,14 +146,15 @@ Setiap bagian di bawah berisi acceptance criteria untuk satu user story, diurutk
 - Permintaan yang mengubah data hanya diterima dari aplikasi ini sendiri, bukan dari situs lain (SR-035).
 
 ### US-402: Pembayaran escrow (sandbox)
-- Hanya Peminta pemilik pesanan yang dapat memulai pembayaran atau membatalkan pesanan, dan hanya ketika pesanan berstatus "Menunggu pembayaran". Permintaan dari pengguna lain atau pada status selain "Menunggu pembayaran" ditolak tanpa mengubah status pesanan.
+- Hanya Peminta pemilik pesanan yang dapat memulai pembayaran atau membatalkan pesanan, dan hanya ketika pesanan berstatus "Menunggu pembayaran". Permintaan dari pengguna lain atau pada status selain "Menunggu pembayaran" ditolak tanpa mengubah status pesanan (SR-402-01, SR-402-02).
 - Saat memulai pembayaran, Peminta diarahkan ke halaman pembayaran penyedia pembayaran berlisensi (sandbox) dengan nominal sesuai total pesanan.
-- Status pesanan hanya berubah menjadi "Dibayar" (dengan dana tertahan) setelah konfirmasi keberhasilan diterima secara sah dari penyedia pembayaran, bukan dari perubahan alamat atau parameter di browser pengguna.
+- Status pesanan hanya berubah menjadi "Dibayar" (dengan dana tertahan) setelah konfirmasi keberhasilan diterima secara sah dari penyedia pembayaran, bukan dari perubahan alamat atau parameter di browser pengguna; bila verifikasi konfirmasi gagal atau error, status tidak berubah (SR-402-03, SR-402-05).
 - Peminta dapat membatalkan pesanan secara manual selama status masih "Menunggu pembayaran".
-- Pembatalan manual oleh Peminta, pembayaran gagal, atau pembayaran yang melewati batas waktu kedaluwarsa (`[X]` menit/jam) mengubah status pesanan menjadi "Dibatalkan", mengembalikan stok sejumlah pesanan, dan mengembalikan status barang dari "habis" menjadi "aktif" kecuali barang tersebut sudah ditutup oleh Pemasok.
-- Pemberitahuan pembayaran atau pembatalan yang diterima lebih dari sekali untuk pesanan yang sama hanya diproses satu kali (tidak mengubah status ulang dan tidak mengembalikan stok lebih dari satu kali).
-- Jika konfirmasi pembayaran berhasil diterima setelah pesanan berstatus "Dibatalkan", status pesanan tetap "Dibatalkan" (tidak diaktifkan kembali), pembayaran tersebut dicatat sebagai pembayaran terlambat, dan proses pengembalian dana dibuat.
-- Proses pengembalian dana memiliki status pelacakan terpisah (Menunggu, Diproses, Gagal, Berhasil) sesuai kondisi aktual di penyedia pembayaran; status pengembalian dana hanya menjadi "Berhasil" setelah dikonfirmasi penyedia pembayaran, dan percobaan ulang saat gagal atau tertunda tidak menyebabkan pengembalian dana lebih dari satu kali.
+- Pembatalan manual oleh Peminta, pembayaran gagal, atau pembayaran yang melewati batas waktu kedaluwarsa (`[X]` menit/jam) mengubah status pesanan menjadi "Dibatalkan", mengembalikan stok sejumlah pesanan dalam satu operasi utuh, dan mengembalikan status barang dari "habis" menjadi "aktif" kecuali barang tersebut sudah ditutup oleh Pemasok (SR-402-02, SR-401-04).
+- Pemberitahuan pembayaran atau pembatalan yang diterima lebih dari sekali untuk pesanan yang sama hanya diproses satu kali (tidak mengubah status ulang dan tidak mengembalikan stok lebih dari satu kali) (SR-402-04).
+- Jika konfirmasi pembayaran berhasil diterima setelah pesanan berstatus "Dibatalkan", status pesanan tetap "Dibatalkan" (tidak diaktifkan kembali), pembayaran tersebut dicatat sebagai pembayaran terlambat, dan proses pengembalian dana dibuat (SR-402-02, SR-402-03).
+- Proses pengembalian dana memiliki status pelacakan terpisah (Menunggu, Diproses, Gagal, Berhasil) sesuai kondisi aktual di penyedia pembayaran; status pengembalian dana hanya menjadi "Berhasil" setelah dikonfirmasi penyedia pembayaran, dan percobaan ulang saat gagal atau tertunda tidak menyebabkan pengembalian dana lebih dari satu kali (SR-402-03, SR-402-04, SR-402-05, SR-401-04).
+- Permintaan pengguna yang mengubah data (memulai pembayaran dan membatalkan pesanan) hanya diterima dari aplikasi ini sendiri, bukan dari situs lain (SR-035).
 
 ### US-403: Konfirmasi barang diterima
 - Hanya Peminta pemilik pesanan yang dapat mengonfirmasi penerimaan barang, dan hanya ketika pesanan berstatus "Dibayar". Permintaan dari pihak lain (termasuk Pemasok atau Peminta lain) maupun pada status selain "Dibayar" ditolak tanpa mengubah status pesanan atau melepas dana.
