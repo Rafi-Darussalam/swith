@@ -186,7 +186,7 @@ Profil memiliki dua jalur menurut peran. Pemasok melalui verifikasi Admin. Pemin
 - Hanya Peminta pemilik pesanan yang dapat mengonfirmasi penerimaan barang, dan hanya ketika pesanan berstatus "Dibayar". Permintaan dari pihak lain (termasuk Pemasok atau Peminta lain) maupun pada status selain "Dibayar" ditolak tanpa mengubah status pesanan atau melepas dana (SR-402-01, SR-402-02).
 - Setelah dikonfirmasi, sistem memproses pelepasan dana ke Pemasok melalui penyedia pembayaran; status pelepasan dana dilacak terpisah sesuai kondisi aktual (Menunggu, Diproses, Gagal, Berhasil).
 - Status pesanan berubah menjadi "Selesai" hanya setelah pelepasan dana terkonfirmasi berhasil oleh penyedia pembayaran; apabila proses pelepasan dana gagal atau tertunda, status pesanan tetap "Dibayar" agar dapat dicoba ulang secara aman (SR-402-02, SR-402-03, SR-402-05).
-- Pengiriman konfirmasi yang berulang atau bersamaan untuk pesanan yang sama tidak pernah menyebabkan pelepasan dana lebih dari satu kali (SR-401-04, SR-402-04).
+- Pengiriman konfirmasi manual yang berulang, bersamaan, atau setelah proses pelepasan dana dimulai oleh konfirmasi otomatis tidak menyebabkan pelepasan dana lebih dari satu kali; pelepasan dana yang tertunda atau gagal hanya diselesaikan melalui percobaan ulang idempoten dari proses yang sudah dimulai (SR-401-04, SR-402-04).
 - Permintaan yang mengubah data hanya diterima dari aplikasi ini sendiri, bukan dari situs lain (SR-035).
 
 ### US-404: Pesanan masuk (Pemasok)
@@ -196,7 +196,7 @@ Profil memiliki dua jalur menurut peran. Pemasok melalui verifikasi Admin. Pemin
 - Setelah status "Dibayar" hingga transaksi berakhir ("Selesai" atau "Dikembalikan"), kontak WhatsApp Peminta (dari salinan pada pesanan) terlihat oleh Pemasok dan kontak WhatsApp Pemasok (dari profil aktif Pemasok) terlihat oleh Peminta, agar pengambilan barang dapat dikoordinasikan (SR-045, SR-040, SR-026, SR-404-02).
 
 ### US-405: Laporkan masalah
-- Hanya Peminta pemilik pesanan yang dapat mengirim laporan, dan hanya pada pesanan berstatus "Dibayar". Pengajuan dari pihak lain, pada status selain "Dibayar", atau laporan ganda untuk pesanan yang sama ditolak (SR-402-01, SR-402-02).
+- Hanya Peminta pemilik pesanan yang dapat mengirim laporan, dan hanya pada pesanan berstatus "Dibayar" yang belum memulai proses pelepasan dana. Pengajuan dari pihak lain, pada status selain "Dibayar", saat pelepasan dana sudah dimulai (status pelepasan dana Menunggu, Diproses, Gagal, atau Berhasil), atau laporan ganda untuk pesanan yang sama ditolak (SR-402-01, SR-402-02, SR-401-04).
 - Alasan tertulis wajib diisi (tidak kosong atau hanya berisi spasi) dengan batas panjang sesuai ketentuan (`[N]`–`[M]` karakter), tanpa kewajiban melampirkan foto, dan ditampilkan sebagai teks bukan HTML atau skrip (SR-405-01, SR-029).
 - Setelah laporan dikirim, status pesanan menjadi "Dilaporkan", dana tetap tertahan, dan penghitungan konfirmasi otomatis berhenti (SR-402-02).
 - Hanya Admin yang dapat melihat daftar seluruh laporan dan menetapkan keputusan: melepas dana ke Pemasok atau mengembalikan dana ke Peminta, dengan catatan keputusan bersifat opsional (bila diisi ditampilkan sebagai teks, bukan HTML atau skrip). Permintaan daftar laporan maupun keputusan dari non-Admin ditolak (SR-405-01, SR-029).
@@ -207,9 +207,9 @@ Profil memiliki dua jalur menurut peran. Pemasok melalui verifikasi Admin. Pemin
 - Permintaan yang mengubah data (kirim laporan dan penetapan keputusan Admin) hanya diterima dari aplikasi ini sendiri, bukan dari situs lain (SR-035).
 
 ### US-406: Konfirmasi otomatis
-- Pesanan yang tetap berstatus "Dibayar" selama `[7]` hari sejak waktu pembayaran berhasil dikonfirmasi, tanpa konfirmasi penerimaan maupun laporan masalah, otomatis memproses pelepasan dana ke Pemasok dan mengubah status pesanan menjadi "Selesai" setelah pelepasan dana berhasil dikonfirmasi (SR-402-02, SR-402-03, SR-402-05).
-- Konfirmasi otomatis tidak berjalan apabila pesanan sudah berstatus "Dilaporkan", "Selesai", atau "Dikembalikan", termasuk apabila konfirmasi manual atau laporan masalah masuk sebelum proses otomatis selesai (SR-402-02, SR-401-04).
-- Pengulangan proses konfirmasi otomatis pada pesanan yang sama tidak menyebabkan pelepasan dana lebih dari satu kali (SR-401-04, SR-402-04).
+- Pesanan yang tetap berstatus "Dibayar" selama `[7]` hari sejak waktu pembayaran berhasil dikonfirmasi, tanpa konfirmasi penerimaan, laporan masalah, maupun proses pelepasan dana yang sudah berjalan, otomatis memproses pelepasan dana ke Pemasok dan mengubah status pesanan menjadi "Selesai" setelah pelepasan dana berhasil dikonfirmasi (SR-402-02, SR-402-03, SR-402-05).
+- Konfirmasi otomatis tidak berjalan apabila pesanan sudah berstatus "Dilaporkan", "Selesai", atau "Dikembalikan", maupun apabila konfirmasi manual (termasuk saat pelepasan dana masih berstatus Menunggu, Diproses, atau Gagal) atau laporan masalah sudah masuk dan mengunci pesanan lebih dulu (SR-402-02, SR-401-04).
+- Begitu proses pelepasan dana dari konfirmasi otomatis dimulai (status pelepasan dana Menunggu, Diproses, atau Gagal), pengajuan laporan masalah maupun pemicu pelepasan dana baru ditolak meskipun status pesanan masih "Dibayar"; pelepasan dana yang tertunda atau gagal hanya diselesaikan melalui percobaan ulang idempoten dan tidak pernah melepas dana lebih dari satu kali (SR-401-04, SR-402-02, SR-402-04).
 
 ### US-407: Riwayat pesanan
 - Peminta hanya dapat melihat daftar dan detail riwayat pesanan miliknya sendiri; akses terhadap detail pesanan milik Peminta lain ditolak (SR-402-01).
