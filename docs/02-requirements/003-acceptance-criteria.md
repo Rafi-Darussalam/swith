@@ -121,14 +121,18 @@ Profil memiliki dua jalur menurut peran. Pemasok melalui verifikasi Admin. Pemin
 
 ### US-202: Daftar postingan saya
 - Daftar menampilkan setiap postingan beserta statusnya (aktif, ditutup, habis) dan sisa stok.
+- Untuk postingan gratis, daftar juga menampilkan jumlah permintaan berstatus "Menunggu". Jumlah ini hanya dapat dilihat Pemasok pemilik dan tidak pernah muncul di halaman publik (SR-052).
 
 ### US-203: Edit postingan
-- Pemasok dapat mengubah semua data barang pada postingannya sendiri.
-- Perubahan tidak memengaruhi pesanan atau permintaan yang sudah berjalan.
+- Pemasok dapat mengubah data barang pada postingannya sendiri, kecuali pilihan jual atau gratis dan satuan selama ada permintaan "Menunggu" atau "Disetujui" pada barang itu. Perubahan tersebut ditolak dengan pesan yang jelas (SR-057).
+- Perubahan tidak memengaruhi pesanan atau permintaan yang sudah berjalan. Nama barang dan satuan pada permintaan disalin saat permintaan dibuat (SR-045).
+- Jumlah pada postingan adalah stok tersisa. Mengubah stok memakai nilai yang terlihat saat formulir dibuka. Bila stok sudah berubah sejak itu (misalnya karena persetujuan permintaan), perubahan ditolak dan formulir dimuat ulang dengan stok terbaru (SR-047).
 
 ### US-204: Tutup postingan
 - Postingan yang ditutup tidak tampil di daftar publik.
-- Postingan yang stoknya habis otomatis berstatus "habis" dan tidak dapat dipesan.
+- Postingan yang stoknya habis otomatis berstatus "habis" dan tidak dapat dipesan atau diminta. Bila stok kembali (misalnya persetujuan permintaan dibatalkan), status kembali "aktif" selama postingan tidak ditutup. Postingan yang ditutup tidak berubah oleh pengembalian stok.
+- Saat postingan gratis ditutup, semua permintaan "Menunggu" pada postingan itu otomatis menjadi "Ditolak" dengan alasan sistem, dalam satu operasi dengan penutupan. Permintaan "Disetujui" tetap berlaku (SR-046).
+- Permintaan "Menunggu" pada postingan yang berstatus "habis" tetap "Menunggu" sampai kedaluwarsa atau dibatalkan. Pemasok tidak dapat menyetujui permintaan yang jumlahnya melebihi stok tersisa (US-502).
 
 ---
 
@@ -143,7 +147,9 @@ Profil memiliki dua jalur menurut peran. Pemasok melalui verifikasi Admin. Pemin
 - Halaman memuat semua data barang dan informasi pemasok.
 - Informasi pemasok hanya memuat nama usaha, jenis usaha, kota/kecamatan, dan lencana terverifikasi. WhatsApp dan berkas profil tidak tampil (SR-027).
 - Tombol aksi menyesuaikan jenis barang ("Pesan" untuk berbayar, "Minta barang" untuk gratis).
-- Pengunjung yang belum login diarahkan ke login saat menekan tombol aksi.
+- Pengunjung yang belum login diarahkan ke login saat menekan tombol aksi, lalu kembali ke halaman barang tanpa aksi yang berjalan otomatis (SR-009).
+- Untuk barang gratis: Peminta berprofil belum lengkap diarahkan ke "lengkapi profil". Peminta yang sudah memiliki permintaan "Menunggu" pada barang itu melihat status permintaannya sebagai pengganti tombol. Pemasok dan Admin tidak melihat tombol, dan server menolak permintaan yang dikirim langsung (SR-049).
+- Halaman detail barang tidak memuat data per pengguna. Status permintaan Peminta dimuat terpisah setelah login (SR-054).
 
 ### US-303: Lencana terverifikasi
 - Lencana "terverifikasi" tampil pada pemasok di detail barang dan, jika memungkinkan, di daftar barang.
@@ -202,24 +208,52 @@ Profil memiliki dua jalur menurut peran. Pemasok melalui verifikasi Admin. Pemin
 ## Epic E5: Barang Gratis
 
 ### US-501: Ajukan permintaan barang gratis
-- Peminta mengisi jumlah yang dibutuhkan dan catatan singkat.
-- Jumlah tidak boleh melebihi stok tersisa.
-- Permintaan dibuat dengan status "Menunggu".
-- Hanya Peminta dengan profil lengkap (US-103) yang dapat meminta. Pengecekan dilakukan di server.
-- Satu Peminta hanya dapat memiliki satu permintaan "Menunggu" per barang, dan paling banyak [5] permintaan "Menunggu" sekaligus. Pengajuan berulang dalam waktu singkat dari akun yang sama ditolak sementara. Melebihi batas ditolak dengan pesan yang jelas (SR-044).
-- Nama dan WhatsApp Peminta disalin ke permintaan saat dibuat (SR-045).
+- Peminta mengisi jumlah yang dibutuhkan dan catatan singkat (opsional). Satuan barang ditampilkan di samping isian jumlah. Formulir menyatakan bahwa Pemasok berhak menyetujui atau menolak permintaan. Tidak ada verifikasi penggunaan barang.
+- Jumlah berupa bilangan bulat positif dan tidak boleh melebihi stok tersisa saat pengajuan. Nol, negatif, desimal, notasi lain (misalnya `1e3`), dan nilai bukan angka ditolak dengan pesan yang jelas (SR-049).
+- Catatan boleh dikosongkan. Bila diisi, panjangnya 2 sampai 300 karakter dan berupa teks biasa. Catatan tampil apa adanya sebagai teks, tanpa tautan aktif, dan tidak dijalankan (SR-029).
+- Permintaan dibuat dengan status "Menunggu" dan stok tidak berkurang. Total jumlah permintaan "Menunggu" pada satu barang boleh melebihi stok tersisa, karena stok dicek ulang saat persetujuan.
+- Hanya Peminta dengan profil lengkap (US-103) yang dapat meminta. Pemasok, Admin, dan pengunjung ditolak. Barang harus berjenis gratis, berstatus aktif, dan milik Pemasok terverifikasi. Semua pengecekan dilakukan di server (SR-049).
+- Pembatas: satu permintaan "Menunggu" per barang untuk satu Peminta, paling banyak [5] permintaan "Menunggu" sekaligus untuk satu Peminta, dan paling banyak [20] permintaan "Menunggu" pada satu barang dari semua Peminta. Pengajuan lebih dari [10] kali dalam [10] menit dari akun yang sama ditolak sementara. Melebihi batas ditolak dengan pesan yang jelas (SR-044).
+- Setelah Peminta membatalkan permintaan, pengajuan ulang pada barang yang sama ditolak sementara selama [10] menit (SR-044).
+- Permintaan "Menunggu" yang tidak diputuskan dalam [14] hari menjadi "Kedaluwarsa". Permintaan kedaluwarsa tidak dihitung pada pembatas dan tidak dapat disetujui. Pengecekan usia dilakukan server dan tidak bergantung pada tugas terjadwal (SR-053).
+- Setelah permintaan berstatus "Ditolak", "Kedaluwarsa", atau "Dibatalkan Pemasok", Peminta boleh mengajukan lagi pada barang yang sama tanpa jeda. Setelah "Disetujui", Peminta boleh mengajukan lagi selama tidak ada permintaan "Menunggu" lain pada barang itu.
+- Nama dan WhatsApp Peminta serta nama barang dan satuan disalin ke permintaan saat dibuat (SR-045).
+- Nilai dari klien selain barang, jumlah, dan catatan (misalnya status atau ID Peminta) ditolak atau diabaikan (SR-049).
+- Setiap perubahan status permintaan tercatat sebagai riwayat (SR-056).
+- Permintaan yang mengubah data hanya diterima dari aplikasi ini sendiri, bukan dari situs lain (SR-035).
 
 ### US-502: Setujui atau tolak permintaan
-- Pemasok melihat daftar permintaan pada setiap barang gratis. Setiap permintaan menampilkan nama, jenis, dan wilayah Peminta (dari salinan, SR-045), jumlah, dan catatan. WhatsApp Peminta tidak tampil di daftar ini (SR-026).
-- Pemasok dapat menyetujui (satu atau lebih, sesuai stok) atau menolak.
-- Persetujuan mengurangi stok.
-- Peminta dapat melihat status permintaannya (menunggu, disetujui, ditolak).
+- Pemasok melihat daftar permintaan pada setiap barang gratis miliknya, diurutkan dari yang paling lama. Setiap permintaan menampilkan nama, jenis, dan wilayah Peminta (dari salinan, SR-045), label "Peminta belum diverifikasi", jumlah beserta satuan, catatan, tanggal kirim, dan status. WhatsApp Peminta tidak tampil sebelum permintaan disetujui (SR-026, SR-051). Hanya Pemasok pemilik barang yang dapat melihat daftar ini (SR-048).
+- Admin dan pengguna lain tidak memiliki akses ke permintaan barang gratis (SR-048).
+- Pemasok dapat menyetujui atau menolak permintaan "Menunggu", satu per satu. Persetujuan hanya untuk jumlah penuh yang diminta. Keputusan pada satu permintaan tidak membatalkan permintaan lain.
+- Tombol "Setujui" tidak aktif bila jumlah permintaan melebihi stok tersisa. Server mengecek ulang stok saat persetujuan dan menolak bila stok tidak mencukupi (SR-047).
+- Persetujuan mengurangi stok sebesar jumlah permintaan dalam satu operasi dengan perubahan status. Stok tidak pernah negatif. Dua persetujuan yang dikirim bersamaan dan melebihi stok: yang melebihi ditolak (SR-046, SR-047). Bila stok menjadi nol, postingan berstatus "habis" (US-204).
+- Permintaan yang sudah melewati batas waktu tidak dapat disetujui dan berstatus "Kedaluwarsa" (SR-053).
+- Penolakan boleh disertai alasan (opsional, 2 sampai 300 karakter, teks biasa). Alasan tampil kepada Peminta sebagai teks, bukan dijalankan sebagai HTML atau skrip (SR-029). Tidak ada catatan pengambilan pada persetujuan. Pengambilan dibahas lewat kontak (US-503).
+- Pemasok dapat membatalkan persetujuan. Status menjadi "Dibatalkan Pemasok", stok dikembalikan sebesar jumlah permintaan (hanya sekali), dan kontak tidak tampil lagi (SR-046, SR-047, SR-051). Bila postingan sebelumnya "habis" dan tidak ditutup, status kembali "aktif".
+- Keputusan kedua pada permintaan yang sama (klik dua kali, atau bersamaan dengan pembatalan oleh Peminta atau kedaluwarsa) ditolak dengan pesan "sudah diputuskan", dan hasil pertama tidak berubah (SR-046).
+- Peminta dapat melihat status permintaannya (US-505).
+- Peminta di semua wilayah cakupan boleh meminta. Wilayah Peminta ditampilkan jelas kepada Pemasok.
+- Setiap perubahan status tercatat sebagai riwayat (SR-056).
+- Permintaan yang mengubah data hanya diterima dari aplikasi ini sendiri, bukan dari situs lain (SR-035).
 
 ### US-503: Kontak terbuka setelah disetujui
-- Kontak Pemasok (misalnya tautan WhatsApp) hanya tampil bagi Peminta yang permintaannya disetujui.
-- Pengambilan barang diatur sendiri di luar platform.
+- Pada permintaan "Disetujui", Peminta melihat kontak Pemasok (tautan WhatsApp) dan Pemasok melihat kontak Peminta. Kontak hanya tampil selama status "Disetujui". Setelah persetujuan dibatalkan, kontak tidak tampil lagi (SR-051).
+- Kontak Pemasok dibaca dari profil aktif (SR-040). Kontak Peminta dibaca dari salinan pada permintaan (SR-045).
+- Kontak tidak pernah tampil bagi Peminta atau Pemasok lain, dan tidak ikut dikirim pada daftar permintaan sebelum disetujui (SR-051).
+- Tautan WhatsApp dibangun hanya dari nomor yang tersimpan, dengan teks bawaan yang di-encode, dan dibuka dengan atribut keamanan untuk tautan eksternal (SR-050).
+- Pengambilan barang diatur sendiri di luar platform. Tidak ada status "Selesai" di dalam aplikasi.
 
 ### US-504: Notifikasi permintaan
-- Pemasok mendapat notifikasi saat ada permintaan masuk.
-- Peminta mendapat notifikasi saat permintaannya disetujui atau ditolak.
-- Notifikasi tampil di dalam aplikasi.
+- Pemasok mendapat notifikasi saat ada permintaan masuk. Permintaan baru pada barang yang sama digabung menjadi satu notifikasi beserta jumlah permintaan barunya, supaya Pemasok tidak dibanjiri.
+- Peminta mendapat notifikasi saat permintaannya disetujui, ditolak (termasuk penolakan otomatis karena postingan ditutup), kedaluwarsa, atau persetujuannya dibatalkan.
+- Notifikasi tampil di dalam aplikasi sebagai teks dan tidak memuat WhatsApp (SR-029, SR-051).
+
+### US-505: Permintaan saya
+- Peminta melihat daftar permintaannya: barang, jumlah beserta satuan, status, tanggal kirim, dan alasan penolakan bila ada. Daftar diurutkan dari yang terbaru dan hanya memuat permintaan miliknya (SR-048, SR-052). Daftar tidak disimpan bersama pengguna lain (SR-054).
+- Permintaan "Disetujui" menampilkan kontak Pemasok (US-503).
+- Peminta dapat membatalkan permintaan "Menunggu". Status menjadi "Dibatalkan", jatah permintaan kembali, dan pengajuan ulang pada barang yang sama ditolak sementara sesuai US-501 (SR-044).
+- Permintaan tidak dapat diubah. Peminta membatalkannya lalu mengajukan ulang. Permintaan yang sudah diputuskan tidak dapat dibatalkan Peminta, dan upayanya ditolak dengan pesan "sudah diputuskan" (SR-046).
+- Permintaan yang sudah melewati batas waktu tampil "Kedaluwarsa" walaupun tugas terjadwal belum berjalan (SR-053).
+- Bila belum ada permintaan, tampil pesan "Anda belum mengajukan permintaan".
+- Permintaan yang mengubah data hanya diterima dari aplikasi ini sendiri, bukan dari situs lain (SR-035).
