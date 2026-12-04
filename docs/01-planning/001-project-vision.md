@@ -1,7 +1,7 @@
 # Project Vision
 
 **Nama project:** Swith  
-**Status:** Draft
+**Status:** Disetujui
 **Jenis:** Web app marketplace, untuk lomba (tema: UMKM)  
 **Dokumen terkait:** `problem-statement.md`, `project-scope.md`
 
