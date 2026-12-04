@@ -112,52 +112,66 @@ Profil memiliki dua jalur menurut peran. Pemasok melalui verifikasi Admin. Pemin
 
 ---
 
-## Epic E2: Pengelolaan Barang
+# Epic E2: Pengelolaan Barang
 
 ### US-201: Posting barang
+
 - Data barang: jenis (bahan sisa produksi, barang berlebih, atau barang bekas layak pakai), pilihan jual atau gratis, nama, deskripsi, foto (minimal satu), jumlah dan satuan, harga per satuan (jika dijual), dan lokasi (kota/kecamatan).
-- Hanya Pemasok terverifikasi yang dapat memposting.
+- Validasi seluruh data barang dilakukan di server, termasuk nilai pilihan, format, dan kolom wajib (SR-058).
+- Foto barang hanya berupa JPG atau PNG, maksimal [5 MB] per foto. Jenis dan isi berkas serta ukuran divalidasi; nama dan lokasi penyimpanan dibuat oleh sistem (SR-059).
+- Hanya Pemasok terverifikasi yang dapat memposting. Pemeriksaan status verifikasi dilakukan di server, bukan hanya dengan menyembunyikan tombol posting (SR-060).
+- Permintaan yang mengubah data hanya diterima dari aplikasi ini sendiri, bukan dari situs lain (SR-035).
 - Barang yang diposting muncul di daftar barang publik.
 
 ### US-202: Daftar postingan saya
+
 - Daftar menampilkan setiap postingan beserta statusnya (aktif, ditutup, habis) dan sisa stok.
-- Untuk postingan gratis, daftar juga menampilkan jumlah permintaan berstatus "Menunggu". Jumlah ini hanya dapat dilihat Pemasok pemilik dan tidak pernah muncul di halaman publik (SR-052).
+- Pemasok hanya dapat melihat data postingan miliknya sendiri. Akses terhadap postingan milik Pemasok lain ditolak meskipun pengguna mengetahui alamat atau ID postingan (SR-060).
 
 ### US-203: Edit postingan
-- Pemasok dapat mengubah data barang pada postingannya sendiri, kecuali pilihan jual atau gratis dan satuan selama ada permintaan "Menunggu" atau "Disetujui" pada barang itu. Perubahan tersebut ditolak dengan pesan yang jelas (SR-057).
-- Perubahan tidak memengaruhi pesanan atau permintaan yang sudah berjalan. Nama barang dan satuan pada permintaan disalin saat permintaan dibuat (SR-045).
-- Jumlah pada postingan adalah stok tersisa. Mengubah stok memakai nilai yang terlihat saat formulir dibuka. Bila stok sudah berubah sejak itu (misalnya karena persetujuan permintaan), perubahan ditolak dan formulir dimuat ulang dengan stok terbaru (SR-047).
+
+- Pemasok dapat mengubah data barang pada postingannya sendiri. Pemeriksaan kepemilikan dilakukan di server; postingan milik Pemasok lain tidak dapat diubah (SR-060).
+- Pilihan jual atau gratis dan satuan tidak dapat diubah selama ada permintaan "Menunggu" atau "Disetujui" pada barang itu. Setelah semua permintaan berakhir, perubahan dapat dilakukan (SR-057).
+- Data barang yang diubah tetap melewati validasi server (SR-058). Unggahan foto baru atau penggantian foto mengikuti kontrol keamanan unggahan foto barang (SR-059).
+- Perubahan stok ditolak bila stok sudah berubah sejak formulir dimuat; formulir menampilkan stok terbaru (SR-047).
+- Perubahan barang tidak mengubah salinan barang pada permintaan yang sudah dibuat atau harga pesanan yang sudah berjalan (SR-045, SR-401-02).
+- Permintaan yang mengubah data hanya diterima dari aplikasi ini sendiri, bukan dari situs lain (SR-035).
 
 ### US-204: Tutup postingan
-- Postingan yang ditutup tidak tampil di daftar publik.
-- Postingan yang stoknya habis otomatis berstatus "habis" dan tidak dapat dipesan atau diminta. Bila stok kembali (misalnya persetujuan permintaan dibatalkan), status kembali "aktif" selama postingan tidak ditutup. Postingan yang ditutup tidak berubah oleh pengembalian stok.
-- Saat postingan gratis ditutup, semua permintaan "Menunggu" pada postingan itu otomatis menjadi "Ditolak" dengan alasan sistem, dalam satu operasi dengan penutupan. Permintaan "Disetujui" tetap berlaku (SR-046).
-- Permintaan "Menunggu" pada postingan yang berstatus "habis" tetap "Menunggu" sampai kedaluwarsa atau dibatalkan. Pemasok tidak dapat menyetujui permintaan yang jumlahnya melebihi stok tersisa (US-502).
+
+- Pemasok hanya dapat menutup postingan miliknya sendiri. Permintaan untuk menutup postingan milik Pemasok lain ditolak oleh server (SR-060).
+- Postingan yang ditutup tidak tampil di daftar publik dan tidak menerima pesanan atau permintaan baru (SR-061, SR-062).
+- Postingan yang stoknya habis otomatis berstatus "habis" dan tidak dapat dipesan atau diminta. Jika stok kembali, status menjadi "aktif" kecuali postingan sudah ditutup; perubahan stok dan status dijaga konsisten (SR-061).
+- Saat postingan gratis ditutup, semua permintaan "Menunggu" otomatis menjadi "Ditolak" dengan alasan sistem dalam satu operasi dengan penutupan. Permintaan "Disetujui" tetap berlaku (SR-046).
+- Permintaan yang mengubah data hanya diterima dari aplikasi ini sendiri, bukan dari situs lain (SR-035).
 
 ---
 
-## Epic E3: Pencarian & Penemuan
+# Epic E3: Pencarian & Penemuan
 
 ### US-301: Daftar barang publik
+
 - Daftar menampilkan foto, nama, kategori, jual/gratis, harga, dan lokasi.
-- Hanya postingan aktif yang tampil.
+- Hanya postingan aktif yang tampil; postingan berstatus ditutup atau habis tidak disertakan. Data respons publik hanya memuat informasi barang yang boleh ditampilkan (SR-062).
 - Tampilan responsif di layar ponsel dan desktop.
 
 ### US-302: Detail barang
-- Halaman memuat semua data barang dan informasi pemasok.
+
+- Halaman memuat foto, nama, jenis, kategori, pilihan jual/gratis, deskripsi, jumlah beserta satuan, harga per satuan bila dijual, dan lokasi; respons hanya mengirim field tersebut serta informasi Pemasok yang boleh ditampilkan (SR-062).
 - Informasi pemasok hanya memuat nama usaha, jenis usaha, kota/kecamatan, dan lencana terverifikasi. WhatsApp dan berkas profil tidak tampil (SR-027).
-- Tombol aksi menyesuaikan jenis barang ("Pesan" untuk berbayar, "Minta barang" untuk gratis).
-- Pengunjung yang belum login diarahkan ke login saat menekan tombol aksi, lalu kembali ke halaman barang tanpa aksi yang berjalan otomatis (SR-009).
-- Untuk barang gratis: Peminta berprofil belum lengkap diarahkan ke "lengkapi profil". Peminta yang sudah memiliki permintaan "Menunggu" pada barang itu melihat status permintaannya sebagai pengganti tombol. Pemasok dan Admin tidak melihat tombol, dan server menolak permintaan yang dikirim langsung (SR-049).
-- Halaman detail barang tidak memuat data per pengguna. Status permintaan Peminta dimuat terpisah setelah login (SR-054).
+- Tombol aksi menyesuaikan jenis barang ("Pesan" untuk berbayar, "Minta barang" untuk gratis). Pengunjung yang belum login diarahkan ke login saat menekan tombol aksi (SR-009).
+- Revisi profil Pemasok yang masih menunggu verifikasi tidak mengubah informasi pemasok maupun lencana yang tampil pada halaman detail barang. Informasi mengikuti profil aktif yang telah disetujui Admin (SR-040).
 
 ### US-303: Lencana terverifikasi
+
 - Lencana "terverifikasi" tampil pada pemasok di detail barang dan, jika memungkinkan, di daftar barang.
-- Lencana hanya tampil untuk pemasok yang sudah diverifikasi Admin.
+- Lencana hanya tampil untuk Pemasok yang status verifikasinya ditentukan server dan sudah disetujui Admin (SR-027, SR-030).
+- Status lencana mengikuti profil aktif. Revisi yang masih menunggu verifikasi tidak mengubah lencana yang sedang tampil (SR-040).
 
 ### US-304: Pencarian dan filter
-- Pencarian kata kunci pada nama dan deskripsi barang.
-- Filter: kategori (3 jenis), jual/gratis, dan kota/kecamatan. Semua filter dapat dikombinasikan.
+
+- Pencarian kata kunci pada nama dan deskripsi barang. Filter kategori (3 jenis), jual/gratis, dan kota/kecamatan dari daftar wilayah yang sama dengan US-103 dan US-201 dapat dikombinasikan. Parameter pencarian dan filter divalidasi di server dan hanya memakai field filter yang diizinkan (SR-028, SR-063).
+- Hasil pencarian hanya memuat postingan aktif (SR-063).
 - Jika tidak ada hasil, tampil pesan "tidak ada barang yang sesuai".
 
 ---
