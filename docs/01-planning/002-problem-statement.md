@@ -1,7 +1,7 @@
 # Problem Statement
 
 **Nama project:** Swith  
-**Status:** Draft
+**Status:** Disetujui
 **Dokumen terkait:** `project-vision.md`, `project-scope.md`
 
 ---

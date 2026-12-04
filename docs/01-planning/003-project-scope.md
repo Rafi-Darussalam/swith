@@ -1,7 +1,7 @@
 # Project Scope
 
 **Nama project:** Swith  
-**Status:** Draft
+**Status:** Disetujui
 **Dokumen terkait:** `project-vision.md`, `problem-statement.md`
 
 ---

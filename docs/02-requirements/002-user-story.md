@@ -175,6 +175,10 @@ Status story: To Do, In Progress, Done. Semua story awalnya **To Do**.
 
 ## Epic E5: Barang Gratis
 
+**Status permintaan:** Menunggu → Disetujui. Cabang: **Ditolak** (oleh Pemasok, atau otomatis saat postingan ditutup), **Dibatalkan** (oleh Peminta, hanya saat Menunggu), **Kedaluwarsa** (tidak diputuskan dalam batas waktu), dan **Dibatalkan Pemasok** (persetujuan dibatalkan, stok kembali). Tidak ada status "Selesai", karena pengambilan barang diatur di luar platform.
+
+**Transisi yang sah:** Menunggu → Disetujui, Ditolak, Dibatalkan, atau Kedaluwarsa. Disetujui → Dibatalkan Pemasok. Status lain bersifat akhir.
+
 ### US-501: Ajukan permintaan barang gratis
 - **As a:** Peminta dengan profil lengkap
 - **I want:** Meminta barang gratis
@@ -184,14 +188,14 @@ Status story: To Do, In Progress, Done. Semua story awalnya **To Do**.
 
 ### US-502: Setujui atau tolak permintaan
 - **As a:** Pemasok
-- **I want:** Memilih peminta yang disetujui
+- **I want:** Menyetujui atau menolak permintaan, dan membatalkan persetujuan bila barang tidak jadi diambil
 - **So that:** Barang gratis sampai ke pihak yang tepat
 - **Priority:** Must
 - **Status:** To Do
 
 ### US-503: Kontak terbuka setelah disetujui
-- **As a:** Peminta yang disetujui
-- **I want:** Mendapat kontak Pemasok
+- **As a:** Pemasok dan Peminta pada permintaan yang disetujui
+- **I want:** Saling mendapat kontak
 - **So that:** Kami bisa mengatur pengambilan barang
 - **Priority:** Must
 - **Status:** To Do
@@ -201,4 +205,11 @@ Status story: To Do, In Progress, Done. Semua story awalnya **To Do**.
 - **I want:** Diberi tahu soal permintaan barang gratis
 - **So that:** Prosesnya tidak tertunda
 - **Priority:** Should
+- **Status:** To Do
+
+### US-505: Permintaan saya
+- **As a:** Peminta
+- **I want:** Melihat dan membatalkan permintaan barang gratis saya
+- **So that:** Saya tahu statusnya dan tidak menahan jatah permintaan bila tidak jadi
+- **Priority:** Must
 - **Status:** To Do
