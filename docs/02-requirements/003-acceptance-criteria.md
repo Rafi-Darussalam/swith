@@ -165,43 +165,72 @@ Profil memiliki dua jalur menurut peran. Pemasok melalui verifikasi Admin. Pemin
 ## Epic E4: Transaksi Berbayar (Escrow)
 
 ### US-401: Membuat pesanan
-- Jumlah pesanan tidak boleh melebihi stok tersisa.
-- Total harga dihitung otomatis (harga per satuan × jumlah).
-- Pesanan dibuat dengan status "Menunggu pembayaran" dan stok berkurang.
-- Hanya Peminta dengan profil lengkap (US-103) yang dapat memesan. Peminta dengan profil belum lengkap diarahkan ke "lengkapi profil". Pengecekan dilakukan di server.
-- Satu Peminta hanya dapat memiliki satu pesanan "Menunggu pembayaran" per barang, dan paling banyak [3] pesanan "Menunggu pembayaran" sekaligus. Melebihi batas ditolak dengan pesan yang jelas (SR-043).
-- Nama dan WhatsApp Peminta disalin ke pesanan saat dibuat (SR-045).
+- Hanya pengguna dengan peran Peminta yang memiliki profil lengkap (US-103) yang dapat membuat pesanan. Peminta dengan profil belum lengkap diarahkan ke halaman "lengkapi profil". Kelengkapan profil dihitung di server dan perubahan profil berlaku pada permintaan berikutnya tanpa perlu login ulang. Pengguna belum login, Pemasok, dan Admin ditolak (SR-401-01, SR-034).
+- Pesanan hanya dapat dibuat untuk barang berbayar yang berstatus "aktif" (bukan barang gratis, "ditutup", atau "habis") (SR-401-01, SR-401-02).
+- Jumlah pesanan harus berupa bilangan bulat minimal 1 dan tidak melebihi stok tersisa. Permintaan dengan jumlah kurang dari 1, bukan bilangan bulat, atau melebihi stok tersisa ditolak dengan keterangan penyebabnya tanpa membuat pesanan (SR-401-02).
+- Satu Peminta hanya dapat memiliki maksimal 1 pesanan berstatus "Menunggu pembayaran" untuk barang yang sama, dan paling banyak `[3]` pesanan "Menunggu pembayaran" sekaligus; permintaan yang melebihi batas ditolak dengan keterangan batas pesanan terlampaui (SR-043).
+- Total harga dihitung oleh sistem berdasarkan harga per satuan barang di server saat pesanan dibuat × jumlah pesanan; nilai harga atau total yang dikirim dari halaman pengguna tidak digunakan untuk menentukan total (SR-401-02).
+- Jika harga barang di server berubah saat Peminta masih berada di halaman pemesanan sebelum pesanan dibuat, permintaan pembuatan pesanan ditolak dengan pemberitahuan dan menampilkan harga terbaru agar Peminta mengonfirmasi ulang (SR-401-02).
+- Harga per satuan dan total harga disalin dan dikunci pada pesanan saat pesanan dibuat ("Menunggu pembayaran"), sehingga perubahan harga barang oleh Pemasok setelahnya (US-203) tidak mengubah harga pesanan yang sudah dibuat dan hanya berlaku untuk pesanan baru berikutnya (SR-401-02).
+- Nama, jenis, wilayah, dan WhatsApp Peminta disalin ke pesanan saat pesanan dibuat sehingga perubahan profil Peminta sesudahnya tidak mengubah salinan tersebut (SR-045).
+- Ketika dua Peminta memesan stok terakhir pada saat bersamaan, hanya pesanan yang stoknya mencukupi yang berhasil dibuat dan pesanan lainnya ditolak karena stok tidak mencukupi; stok tersisa tidak pernah menjadi negatif (SR-401-04).
+- Pesanan yang berhasil dibuat berstatus "Menunggu pembayaran", stok barang langsung berkurang sejumlah pesanan dalam satu operasi utuh, dan jika stok tersisa menjadi 0, status barang otomatis berubah menjadi "habis" (SR-401-04).
+- Permintaan yang mengubah data hanya diterima dari aplikasi ini sendiri, bukan dari situs lain (SR-035).
 
 ### US-402: Pembayaran escrow (sandbox)
-- Peminta diarahkan ke pembayaran lewat penyedia pembayaran berlisensi (sandbox).
-- Pembayaran berhasil mengubah status menjadi "Dibayar" dan dana tertahan.
-- Pembayaran gagal atau kedaluwarsa mengubah status menjadi "Dibatalkan" dan stok dikembalikan.
-- Pesanan "Menunggu pembayaran" yang tidak dibayar dalam [60] menit otomatis menjadi "Dibatalkan" dan stok dikembalikan (SR-043).
+- Hanya Peminta pemilik pesanan yang dapat memulai pembayaran atau membatalkan pesanan, dan hanya ketika pesanan berstatus "Menunggu pembayaran". Permintaan dari pengguna lain atau pada status selain "Menunggu pembayaran" ditolak tanpa mengubah status pesanan (SR-402-01, SR-402-02).
+- Saat memulai pembayaran, Peminta diarahkan ke halaman pembayaran penyedia pembayaran berlisensi (sandbox) dengan nominal sesuai total harga yang terkunci saat pesanan dibuat; perubahan harga barang setelah pesanan dibuat tidak mengubah nominal pembayaran tersebut (SR-401-02).
+- Status pesanan hanya berubah menjadi "Dibayar" (dengan dana tertahan) setelah konfirmasi keberhasilan diterima secara sah dari penyedia pembayaran, bukan dari perubahan alamat atau parameter di browser pengguna; bila verifikasi konfirmasi gagal atau error, status tidak berubah (SR-402-03, SR-402-05).
+- Peminta dapat membatalkan pesanan secara manual selama status masih "Menunggu pembayaran".
+- Pembatalan manual oleh Peminta, pembayaran gagal, atau pesanan "Menunggu pembayaran" yang tidak dibayar dalam `[60]` menit otomatis mengubah status pesanan menjadi "Dibatalkan", mengembalikan stok sejumlah pesanan dalam satu operasi utuh, dan mengembalikan status barang dari "habis" menjadi "aktif" kecuali barang tersebut sudah ditutup oleh Pemasok (SR-043, SR-402-02, SR-401-04).
+- Pemberitahuan pembayaran atau pembatalan yang diterima lebih dari sekali untuk pesanan yang sama hanya diproses satu kali (tidak mengubah status ulang dan tidak mengembalikan stok lebih dari satu kali) (SR-402-04).
+- Jika konfirmasi pembayaran berhasil diterima setelah pesanan berstatus "Dibatalkan", status pesanan tetap "Dibatalkan" (tidak diaktifkan kembali), pembayaran tersebut dicatat sebagai pembayaran terlambat, dan proses pengembalian dana dibuat (SR-402-02, SR-402-03).
+- Proses pengembalian dana memiliki status pelacakan terpisah (Menunggu, Diproses, Gagal, Berhasil) sesuai kondisi aktual di penyedia pembayaran; status pengembalian dana hanya menjadi "Berhasil" setelah dikonfirmasi penyedia pembayaran, dan percobaan ulang saat gagal atau tertunda tidak menyebabkan pengembalian dana lebih dari satu kali (SR-402-03, SR-402-04, SR-402-05, SR-401-04).
+- Permintaan pengguna yang mengubah data (memulai pembayaran dan membatalkan pesanan) hanya diterima dari aplikasi ini sendiri, bukan dari situs lain (SR-035).
 
 ### US-403: Konfirmasi barang diterima
-- Tombol konfirmasi hanya tersedia untuk pesanan berstatus "Dibayar".
-- Setelah konfirmasi, status menjadi "Selesai" dan dana dilepas ke Pemasok.
+- Hanya Peminta pemilik pesanan yang dapat mengonfirmasi penerimaan barang, dan hanya ketika pesanan berstatus "Dibayar". Permintaan dari pihak lain (termasuk Pemasok atau Peminta lain) maupun pada status selain "Dibayar" ditolak tanpa mengubah status pesanan atau melepas dana (SR-402-01, SR-402-02).
+- Setelah dikonfirmasi, sistem memproses pelepasan dana ke Pemasok melalui penyedia pembayaran; status pelepasan dana dilacak terpisah sesuai kondisi aktual (Menunggu, Diproses, Gagal, Berhasil).
+- Status pesanan berubah menjadi "Selesai" hanya setelah pelepasan dana terkonfirmasi berhasil oleh penyedia pembayaran; apabila proses pelepasan dana gagal atau tertunda, status pesanan tetap "Dibayar" agar dapat dicoba ulang secara aman (SR-402-02, SR-402-03, SR-402-05).
+- Pengiriman konfirmasi manual yang berulang, bersamaan, atau setelah proses pelepasan dana dimulai oleh konfirmasi otomatis tidak menyebabkan pelepasan dana lebih dari satu kali; pelepasan dana yang tertunda atau gagal hanya diselesaikan melalui percobaan ulang idempoten dari proses yang sudah dimulai (SR-401-04, SR-402-04).
+- Permintaan yang mengubah data hanya diterima dari aplikasi ini sendiri, bukan dari situs lain (SR-035).
 
 ### US-404: Pesanan masuk (Pemasok)
-- Pemasok melihat daftar pesanan beserta detail, jumlah, dan statusnya.
-- Setelah status "Dibayar", kontak Peminta (dari salinan pada pesanan, SR-045) terlihat oleh Pemasok, dan kontak Pemasok terlihat oleh Peminta, agar pengambilan barang dapat diatur. Sebelum "Dibayar", Pemasok hanya melihat nama dan jenis Peminta, tanpa WhatsApp (SR-026).
+- Pemasok hanya dapat melihat daftar dan detail pesanan untuk barang miliknya sendiri; akses terhadap pesanan milik Pemasok lain ditolak (SR-402-01, SR-026).
+- Pesanan tampil di daftar pesanan masuk Pemasok sejak berstatus "Menunggu pembayaran" dengan informasi barang, jumlah, total harga, status pesanan, serta nama, jenis, dan wilayah Peminta dari salinan pada pesanan (ditampilkan sebagai teks, bukan HTML atau skrip), tanpa informasi sensitif pembayaran (SR-045, SR-026, SR-029, SR-404-01).
+- Kontak (WhatsApp) Peminta dan Pemasok disembunyikan (tidak dikirimkan ke halaman pengguna) selama pesanan berstatus "Menunggu pembayaran" dan tetap tersembunyi jika pesanan menjadi "Dibatalkan" (SR-026, SR-404-01, SR-404-02).
+- Setelah status "Dibayar" hingga transaksi berakhir ("Selesai" atau "Dikembalikan"), kontak WhatsApp Peminta (dari salinan pada pesanan) terlihat oleh Pemasok dan kontak WhatsApp Pemasok (dari profil aktif Pemasok) terlihat oleh Peminta, agar pengambilan barang dapat dikoordinasikan (SR-045, SR-040, SR-026, SR-404-02).
 
 ### US-405: Laporkan masalah
-- Laporan dapat dibuat pada pesanan berstatus "Dibayar", dengan alasan tertulis.
-- Status menjadi "Dilaporkan", dana tetap tertahan, dan konfirmasi otomatis berhenti.
-- Admin melihat laporan dan memutuskan: dana dilepas ke Pemasok atau dikembalikan ke Peminta.
-- Kedua pihak dapat melihat hasil keputusan.
+- Hanya Peminta pemilik pesanan yang dapat mengirim laporan, dan hanya pada pesanan berstatus "Dibayar" yang belum memulai proses pelepasan dana. Pengajuan dari pihak lain, pada status selain "Dibayar", saat pelepasan dana sudah dimulai (status pelepasan dana Menunggu, Diproses, Gagal, atau Berhasil), atau laporan ganda untuk pesanan yang sama ditolak (SR-402-01, SR-402-02, SR-401-04).
+- Alasan tertulis wajib diisi (tidak kosong atau hanya berisi spasi) dengan batas panjang sesuai ketentuan (`[N]`–`[M]` karakter), tanpa kewajiban melampirkan foto, dan ditampilkan sebagai teks bukan HTML atau skrip (SR-405-01, SR-029).
+- Setelah laporan dikirim, status pesanan menjadi "Dilaporkan", dana tetap tertahan, dan penghitungan konfirmasi otomatis berhenti (SR-402-02).
+- Hanya Admin yang dapat melihat daftar seluruh laporan dan menetapkan keputusan: melepas dana ke Pemasok atau mengembalikan dana ke Peminta, dengan catatan keputusan bersifat opsional (bila diisi ditampilkan sebagai teks, bukan HTML atau skrip). Permintaan daftar laporan maupun keputusan dari non-Admin ditolak (SR-405-01, SR-029).
+- Keputusan Admin bersifat satu kali dan final; pengajuan keputusan ulang pada laporan yang sudah diputus ditolak sehingga dana tidak dapat dilepas sekaligus dikembalikan atau diproses ganda (SR-402-02, SR-405-02, SR-401-04).
+- Status pesanan berubah menjadi "Selesai" setelah pelepasan dana ke Pemasok terkonfirmasi berhasil, atau menjadi "Dikembalikan" setelah pengembalian dana ke Peminta terkonfirmasi berhasil; apabila proses di penyedia pembayaran gagal atau tertunda, status pesanan dan pelacakan pelepasan/pengembalian dana mengikuti kondisi aktual agar dapat dicoba ulang tanpa proses ganda (SR-402-02, SR-402-03, SR-402-04, SR-402-05, SR-401-04).
+- Pada pesanan yang berakhir "Dikembalikan", stok barang tidak dikembalikan secara otomatis (SR-405-02).
+- Hasil keputusan Admin (dan catatan jika diisi) hanya dapat dilihat oleh Peminta dan Pemasok yang terlibat pada pesanan tersebut serta Admin (SR-402-01).
+- Permintaan yang mengubah data (kirim laporan dan penetapan keputusan Admin) hanya diterima dari aplikasi ini sendiri, bukan dari situs lain (SR-035).
 
 ### US-406: Konfirmasi otomatis
-- Jika pesanan berstatus "Dibayar" selama 7 hari tanpa konfirmasi atau laporan, status menjadi "Selesai" dan dana dilepas ke Pemasok.
+- Pesanan yang tetap berstatus "Dibayar" selama `[7]` hari sejak waktu pembayaran berhasil dikonfirmasi, tanpa konfirmasi penerimaan, laporan masalah, maupun proses pelepasan dana yang sudah berjalan, otomatis memproses pelepasan dana ke Pemasok dan mengubah status pesanan menjadi "Selesai" setelah pelepasan dana berhasil dikonfirmasi (SR-402-02, SR-402-03, SR-402-05).
+- Konfirmasi otomatis tidak berjalan apabila pesanan sudah berstatus "Dilaporkan", "Selesai", atau "Dikembalikan", maupun apabila konfirmasi manual (termasuk saat pelepasan dana masih berstatus Menunggu, Diproses, atau Gagal) atau laporan masalah sudah masuk dan mengunci pesanan lebih dulu (SR-402-02, SR-401-04).
+- Begitu proses pelepasan dana dari konfirmasi otomatis dimulai (status pelepasan dana Menunggu, Diproses, atau Gagal), pengajuan laporan masalah maupun pemicu pelepasan dana baru ditolak meskipun status pesanan masih "Dibayar"; pelepasan dana yang tertunda atau gagal hanya diselesaikan melalui percobaan ulang idempoten dan tidak pernah melepas dana lebih dari satu kali (SR-401-04, SR-402-02, SR-402-04).
 
 ### US-407: Riwayat pesanan
-- Daftar pesanan Peminta menampilkan barang, jumlah, total, dan status.
+- Peminta hanya dapat melihat daftar dan detail riwayat pesanan miliknya sendiri; akses terhadap detail pesanan milik Peminta lain ditolak (SR-402-01).
+- Daftar riwayat pesanan diurutkan dari pesanan terbaru dan menampilkan maksimal `[30]` data per halaman; jika jumlah riwayat melebihi `[30]` data, sisa riwayat tersedia pada halaman berikutnya melalui navigasi halaman (*pagination*) (SR-407-01).
+- Batas maksimal `[30]` data per halaman dan parameter halaman divalidasi di server: permintaan ukuran halaman melebihi `[30]` atau nomor halaman kurang dari 1 (atau bukan bilangan bulat) ditolak atau dibatasi ke maksimal `[30]` di server, sedangkan permintaan halaman yang melebihi total halaman menampilkan daftar kosong atau halaman terakhir tanpa error (SR-407-01).
+- Setiap entri menampilkan nama barang, jumlah, total harga, status pesanan, serta status pelepasan atau pengembalian dana jika ada, tanpa informasi sensitif pembayaran dan hanya menampilkan kontak Pemasok sesuai aturan status pada US-404 (SR-404-01, SR-404-02).
+- Jika Peminta belum memiliki pesanan, ditampilkan keterangan bahwa belum ada riwayat pesanan.
 
 ### US-408: Notifikasi status pesanan
-- Pemasok mendapat notifikasi saat ada pesanan masuk dan saat pesanan dibayar.
-- Peminta mendapat notifikasi saat status pesanannya berubah.
-- Notifikasi tampil sebagai daftar di dalam aplikasi.
+- Pemasok menerima notifikasi di dalam aplikasi saat ada pesanan masuk ("Menunggu pembayaran") dan saat status pesanan berubah menjadi "Dibayar", "Dibatalkan", "Dilaporkan", "Selesai", atau "Dikembalikan".
+- Peminta menerima notifikasi di dalam aplikasi setiap kali status pesanannya berubah (termasuk "Dibayar", "Dibatalkan", "Dilaporkan", "Selesai", dan "Dikembalikan") serta saat proses pengembalian dana berhasil.
+- Pengulangan pemicu perubahan status yang sama tidak menghasilkan notifikasi duplikat (SR-402-04).
+- Setiap notifikasi memiliki status baca (belum dibaca / sudah dibaca); daftar notifikasi dan perubahan status baca hanya dapat diakses oleh pengguna pemilik notifikasi tersebut, dan akses milik pengguna lain ditolak (SR-402-01).
+- Isi notifikasi tidak menampilkan informasi sensitif pembayaran (seperti token transaksi atau detail instrumen bayar) (SR-404-01).
+- Permintaan yang mengubah data (menandai status baca notifikasi) hanya diterima dari aplikasi ini sendiri, bukan dari situs lain (SR-035).
 
 ---
 
