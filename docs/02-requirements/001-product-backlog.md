@@ -52,8 +52,8 @@ Tidak ada prioritas Could, karena waktu pengerjaan hanya 14 hari.
 | E2 | Pengelolaan Barang | 12 | 0 | 12 |
 | E3 | Pencarian & Penemuan | 12 | 0 | 12 |
 | E4 | Transaksi Berbayar (Escrow) | 21 | 13 | 34 |
-| E5 | Barang Gratis | 10 | 2 | 12 |
-| | **Total** | **66** | **20** | **86** |
+| E5 | Barang Gratis | 17 | 2 | 19 |
+| | **Total** | **73** | **20** | **93** |
 
 ---
 
@@ -84,7 +84,8 @@ Diurutkan per epic, Must lebih dulu. Rincian story ada di `user-story.md`, accep
 | 19 | US-406 | E4 | Konfirmasi otomatis | Should | K2 | 3 |
 | 20 | US-407 | E4 | Riwayat pesanan | Should | K3 | 2 |
 | 21 | US-408 | E4 | Notifikasi status pesanan | Should | K3 | 3 |
-| 22 | US-501 | E5 | Ajukan permintaan barang gratis | Must | K1, K2 | 3 |
-| 23 | US-502 | E5 | Setujui atau tolak permintaan | Must | K2 | 5 |
+| 22 | US-501 | E5 | Ajukan permintaan barang gratis | Must | K1, K2 | 5 |
+| 23 | US-502 | E5 | Setujui atau tolak permintaan | Must | K2 | 8 |
 | 24 | US-503 | E5 | Kontak terbuka setelah disetujui | Must | K2 | 2 |
-| 25 | US-504 | E5 | Notifikasi permintaan | Should | K3 | 2 |
+| 25 | US-505 | E5 | Permintaan saya | Must | K2, K3 | 2 |
+| 26 | US-504 | E5 | Notifikasi permintaan | Should | K3 | 2 |
