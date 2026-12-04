@@ -163,7 +163,9 @@ Profil memiliki dua jalur menurut peran. Pemasok melalui verifikasi Admin. Pemin
 - Pesanan hanya dapat dibuat untuk barang berbayar yang berstatus "aktif" (bukan barang gratis, "ditutup", atau "habis") (SR-401-01, SR-401-02).
 - Jumlah pesanan harus berupa bilangan bulat minimal 1 dan tidak melebihi stok tersisa. Permintaan dengan jumlah kurang dari 1, bukan bilangan bulat, atau melebihi stok tersisa ditolak dengan keterangan penyebabnya tanpa membuat pesanan (SR-401-02).
 - Satu Peminta hanya dapat memiliki maksimal 1 pesanan berstatus "Menunggu pembayaran" untuk barang yang sama, dan paling banyak `[3]` pesanan "Menunggu pembayaran" sekaligus; permintaan yang melebihi batas ditolak dengan keterangan batas pesanan terlampaui (SR-043).
-- Total harga dihitung oleh sistem berdasarkan harga per satuan barang saat pesanan dibuat × jumlah pesanan; nilai harga atau total yang dikirim dari halaman pengguna diabaikan (SR-401-02).
+- Total harga dihitung oleh sistem berdasarkan harga per satuan barang di server saat pesanan dibuat × jumlah pesanan; nilai harga atau total yang dikirim dari halaman pengguna tidak digunakan untuk menentukan total (SR-401-02).
+- Jika harga barang di server berubah saat Peminta masih berada di halaman pemesanan sebelum pesanan dibuat, permintaan pembuatan pesanan ditolak dengan pemberitahuan dan menampilkan harga terbaru agar Peminta mengonfirmasi ulang (SR-401-02).
+- Harga per satuan dan total harga disalin dan dikunci pada pesanan saat pesanan dibuat ("Menunggu pembayaran"), sehingga perubahan harga barang oleh Pemasok setelahnya (US-203) tidak mengubah harga pesanan yang sudah dibuat dan hanya berlaku untuk pesanan baru berikutnya (SR-401-02).
 - Nama, jenis, wilayah, dan WhatsApp Peminta disalin ke pesanan saat pesanan dibuat sehingga perubahan profil Peminta sesudahnya tidak mengubah salinan tersebut (SR-045).
 - Ketika dua Peminta memesan stok terakhir pada saat bersamaan, hanya pesanan yang stoknya mencukupi yang berhasil dibuat dan pesanan lainnya ditolak karena stok tidak mencukupi; stok tersisa tidak pernah menjadi negatif (SR-401-04).
 - Pesanan yang berhasil dibuat berstatus "Menunggu pembayaran", stok barang langsung berkurang sejumlah pesanan dalam satu operasi utuh, dan jika stok tersisa menjadi 0, status barang otomatis berubah menjadi "habis" (SR-401-04).
@@ -171,7 +173,7 @@ Profil memiliki dua jalur menurut peran. Pemasok melalui verifikasi Admin. Pemin
 
 ### US-402: Pembayaran escrow (sandbox)
 - Hanya Peminta pemilik pesanan yang dapat memulai pembayaran atau membatalkan pesanan, dan hanya ketika pesanan berstatus "Menunggu pembayaran". Permintaan dari pengguna lain atau pada status selain "Menunggu pembayaran" ditolak tanpa mengubah status pesanan (SR-402-01, SR-402-02).
-- Saat memulai pembayaran, Peminta diarahkan ke halaman pembayaran penyedia pembayaran berlisensi (sandbox) dengan nominal sesuai total pesanan.
+- Saat memulai pembayaran, Peminta diarahkan ke halaman pembayaran penyedia pembayaran berlisensi (sandbox) dengan nominal sesuai total harga yang terkunci saat pesanan dibuat; perubahan harga barang setelah pesanan dibuat tidak mengubah nominal pembayaran tersebut (SR-401-02).
 - Status pesanan hanya berubah menjadi "Dibayar" (dengan dana tertahan) setelah konfirmasi keberhasilan diterima secara sah dari penyedia pembayaran, bukan dari perubahan alamat atau parameter di browser pengguna; bila verifikasi konfirmasi gagal atau error, status tidak berubah (SR-402-03, SR-402-05).
 - Peminta dapat membatalkan pesanan secara manual selama status masih "Menunggu pembayaran".
 - Pembatalan manual oleh Peminta, pembayaran gagal, atau pesanan "Menunggu pembayaran" yang tidak dibayar dalam `[60]` menit otomatis mengubah status pesanan menjadi "Dibatalkan", mengembalikan stok sejumlah pesanan dalam satu operasi utuh, dan mengembalikan status barang dari "habis" menjadi "aktif" kecuali barang tersebut sudah ditutup oleh Pemasok (SR-043, SR-402-02, SR-401-04).
