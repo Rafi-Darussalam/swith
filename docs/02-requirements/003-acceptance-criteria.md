@@ -213,6 +213,8 @@ Profil memiliki dua jalur menurut peran. Pemasok melalui verifikasi Admin. Pemin
 
 ### US-407: Riwayat pesanan
 - Peminta hanya dapat melihat daftar dan detail riwayat pesanan miliknya sendiri; akses terhadap detail pesanan milik Peminta lain ditolak (SR-402-01).
+- Daftar riwayat pesanan diurutkan dari pesanan terbaru dan menampilkan maksimal `[30]` data per halaman; jika jumlah riwayat melebihi `[30]` data, sisa riwayat tersedia pada halaman berikutnya melalui navigasi halaman (*pagination*) (SR-407-01).
+- Batas maksimal `[30]` data per halaman dan parameter halaman divalidasi di server: permintaan ukuran halaman melebihi `[30]` atau nomor halaman kurang dari 1 (atau bukan bilangan bulat) ditolak atau dibatasi ke maksimal `[30]` di server, sedangkan permintaan halaman yang melebihi total halaman menampilkan daftar kosong atau halaman terakhir tanpa error (SR-407-01).
 - Setiap entri menampilkan nama barang, jumlah, total harga, status pesanan, serta status pelepasan atau pengembalian dana jika ada, tanpa informasi sensitif pembayaran dan hanya menampilkan kontak Pemasok sesuai aturan status pada US-404 (SR-404-01, SR-404-02).
 - Jika Peminta belum memiliki pesanan, ditampilkan keterangan bahwa belum ada riwayat pesanan.
 
