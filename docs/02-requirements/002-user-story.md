@@ -1,7 +1,7 @@
 # User Story
 
 **Nama project:** Swith  
-**Status:** Draft  
+**Status:** Dikonfirmasi  
 **Dokumen terkait:** `001-product-backlog.md`, `003-acceptance-criteria.md`, `project-scope.md`
 
 Status story: To Do, In Progress, Done. Semua story awalnya **To Do**.
