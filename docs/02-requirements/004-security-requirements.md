@@ -1,7 +1,7 @@
 # Security Requirements
 
 **Nama project:** Swith  
-**Status:** Draft  
+**Status:** Dikonfirmasi  
 **Dokumen terkait:** `001-product-backlog.md`, `002-user-story.md`, `003-acceptance-criteria.md`
 
 Dokumen ini memuat syarat keamanan teknis lintas story. Acceptance criteria tetap berisi perilaku yang bisa dites tanpa pengetahuan teknis dan merujuk ke ID di dokumen ini. Cara implementasi (angka, konfigurasi, pilihan mekanisme) diputuskan di ADR.
