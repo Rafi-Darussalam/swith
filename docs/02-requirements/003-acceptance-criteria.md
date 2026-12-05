@@ -1,7 +1,7 @@
 # Acceptance Criteria
 
 **Nama project:** Swith  
-**Status:** Draft  
+**Status:** Dikonfirmasi  
 **Dokumen terkait:** `001-product-backlog.md`, `002-user-story.md`, `004-security-requirements.md`
 
 Setiap bagian di bawah berisi acceptance criteria untuk satu user story, diurutkan per epic.
