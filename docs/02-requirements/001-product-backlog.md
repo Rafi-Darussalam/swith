@@ -1,7 +1,7 @@
 # Product Backlog
 
 **Nama project:** Swith  
-**Status:** Draft  
+**Status:** Dikonfirmasi  
 **Dokumen terkait:** `project-vision.md`, `problem-statement.md`, `project-scope.md`, `user-story.md`, `acceptance-criteria.md`
 
 ---
