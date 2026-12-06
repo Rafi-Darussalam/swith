@@ -1,0 +1,31 @@
+# Indexing and Performance
+
+**Nama project:** Swith  
+**Status:** Draft (Belum Disetujui Tim — masih dapat berubah)  
+**Dokumen terkait:** [002-database-schema.md](./002-database-schema.md), [03-api/005-pagination-filtering-sorting.md](../03-api/005-pagination-filtering-sorting.md)
+
+---
+
+## 1. Strategi Indexing Utama
+
+| Tabel | Indeks | Tujuan / Story |
+|---|---|---|
+| `supplier_profile_submissions` | `(status, created_at ASC) WHERE status = 'pending'` | Antrean verifikasi Admin terlama dulu (`US-104`). |
+| `listings` | `(status, category, listing_type, regency_id, district_id, created_at DESC)` | Daftar barang publik & filter kombinasi (`US-301`, `US-304`, `SR-062`, `SR-063`). |
+| `listings` | `GIN (to_tsvector('indonesian', title || ' ' || description))` atau `pg_trgm` | Pencarian kata kunci pada nama & deskripsi (`US-304`, `SR-063`) tanpa search engine terpisah. |
+| `listings` | `(supplier_user_id, created_at DESC)` | Daftar postingan saya (`US-202`, `SR-060`). |
+| `orders` | `(requester_user_id, created_at DESC)` | Riwayat pesanan Peminta berpaginasi maks 30 (`US-407`, `SR-407-01`). |
+| `orders` | `(supplier_user_id, created_at DESC)` | Pesanan masuk Pemasok (`US-404`). |
+| `orders` | `(status, payment_expires_at) WHERE status = 'pending_payment'` | Worker kedaluwarsa pesanan 60 menit (`US-402`, `SR-043`). |
+| `orders` | `(status, auto_confirm_at) WHERE status = 'paid'` | Worker konfirmasi otomatis 7 hari (`US-406`). |
+| `escrow_settlements` | `(status, updated_at) WHERE status IN ('pending','processing','failed')` | Worker retry payout/refund idempoten (`US-402`, `US-403`, `US-405`). |
+| `free_requests` | `(listing_id, status, created_at ASC)` | Daftar permintaan per barang (`US-502`) & hitung kuota per barang (`SR-044`). |
+| `free_requests` | `(requester_user_id, created_at DESC)` | Permintaan saya (`US-505`) & hitung kuota per Peminta (`SR-044`). |
+| `free_requests` | `(requester_user_id, listing_id, cancelled_at DESC) WHERE status = 'cancelled'` | Cek jeda 10 menit pasca batal (`SR-044`). |
+| `notifications` | `(recipient_user_id, is_read, created_at DESC)` | Daftar notifikasi & badge unread (`US-408`, `US-504`). |
+
+## 2. Praktik Kinerja Query
+
+- **Pagination Terbatas (`SR-407-01`):** Semua daftar berpaginasi membatasi `limit <= 30` di server untuk mencegah *unbounded query*.
+- **Proyeksi Kolom Eksplisit (`select`):** Prisma query selalu memakai `select` eksplisit (bukan mengambil semua kolom) untuk mengurangi payload sekaligus menegakkan daftar putih field (`SR-027`, `SR-052`, `SR-062`, `SR-404-01`).
+- **Connection Pooling:** Pada deployment serverless (usulan Vercel + Supabase/Neon), gunakan *connection pooler* (PgBouncer/Supavisor) agar koneksi PostgreSQL tidak habis saat lonjakan trafik.
