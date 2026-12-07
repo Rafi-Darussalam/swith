@@ -1,8 +1,8 @@
 # Data Flow
 
 **Nama project:** Swith  
-**Status:** Draft (Belum Disetujui Tim — masih dapat berubah)  
-**Dokumen terkait:** [003-component-architecture.md](./003-component-architecture.md), [06-business-workflows/003-paid-order-and-escrow.md](../06-business-workflows/003-paid-order-and-escrow.md)
+**Status:** Draft Terkonsolidasi (`ADR-011`, `ADR-012` berstatus `Accepted`)  
+**Dokumen terkait:** [003-component-architecture.md](./003-component-architecture.md), [09-frontend/002-data-fetching-and-state-management.md](../09-frontend/002-data-fetching-and-state-management.md), [06-business-workflows/003-paid-order-and-escrow.md](../06-business-workflows/003-paid-order-and-escrow.md)
 
 ---
 
@@ -10,17 +10,19 @@
 
 ```mermaid
 flowchart LR
-    subgraph PublicPath["Jalur Publik (Cacheable, Tanpa Sesi)"]
-        P1["GET /api/v1/listings<br/>GET /api/v1/listings/{id}"] --> P2["Query hanya status='active'<br/>Join active_submission_id Pemasok"]
+    subgraph PublicPath["Jalur Publik (Cacheable, Tanpa Sesi pada SSR)"]
+        P1["RSC Katalog / Detail Barang<br/>& Selective GET /api/v1/listings<br/>(TanStack Query Filter)"] --> P2["Domain Service: status='active'<br/>Join active_submission_id Pemasok"]
         P2 --> P3["Proyeksi Daftar Putih<br/>(Tanpa WhatsApp, berkas, rekening, jumlah permintaan)"]
     end
 
     subgraph PrivatePath["Jalur Terautentikasi (Cache-Control: no-store, private)"]
-        A1["Request + Session Cookie"] --> A2["Origin Check (mutasi) + DB Session Check"]
+        A1["Server Action (Mutasi) /<br/>Selective GET RH (TanStack Query) + Session Cookie"] --> A2["Origin Check (mutasi) + DB Session Check"]
         A2 --> A3["Role + State Gate + Ownership Check"]
-        A3 --> A4["Proyeksi Sesuai Peran & Status<br/>(Kontak hanya saat Dibayar/Disetujui)"]
+        A3 --> A4["Domain Service + Proyeksi Sesuai Peran & Status<br/>(Kontak hanya saat Dibayar/Disetujui)"]
     end
 ```
+
+> **Catatan `SR-054` pada Halaman Publik:** RSC halaman katalog & detail barang publik tidak membaca sesi pengguna. Widget berbasis sesi (badge notifikasi, `my-request-status`) hanya mengambil data secara terpisah di sisi klien melalui TanStack Query + Route Handler `GET` terautentikasi (`Cache-Control: no-store, private`) — lihat [09-frontend/002-data-fetching-and-state-management.md](../09-frontend/002-data-fetching-and-state-management.md).
 
 ## 2. Aliran Data Snapshot vs Referensi Aktif (`SR-040`, `SR-045`, `SR-401-02`)
 

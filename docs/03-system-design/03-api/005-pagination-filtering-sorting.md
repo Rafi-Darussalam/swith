@@ -23,10 +23,10 @@ Parameter yang diizinkan pada `GET /api/v1/listings` (parameter lain diabaikan/d
 
 ## 3. Aturan Sorting Default
 
-| Daftar | Urutan Default | Rujukan |
-|---|---|---|
-| Katalog publik (`GET /api/v1/listings`) | `created_at DESC` (terbaru) | `US-301` |
-| Riwayat pesanan Peminta (`GET /api/v1/orders`) | `created_at DESC` (terbaru) | `US-407` |
-| Permintaan saya (`GET /api/v1/free-requests/mine`) | `created_at DESC` (terbaru) | `US-505` |
-| Antrean verifikasi Admin (`GET /api/v1/admin/verifications`) | `created_at ASC` (terlama dulu) | `US-104` |
-| Permintaan gratis masuk Pemasok | `created_at ASC` (terlama dulu) | `US-502` |
+| Daftar | Mekanisme Baca | Urutan Default | Rujukan |
+|---|---|---|---|
+| Katalog publik | RSC `/listings` & `GET /api/v1/listings` (TanStack Query) | `created_at DESC` (terbaru) | `US-301` |
+| Riwayat pesanan Peminta | RSC `/orders` (Domain Service) | `created_at DESC` (terbaru) | `US-407` |
+| Permintaan saya | RSC `/free-requests` (Domain Service) | `created_at DESC` (terbaru) | `US-505` |
+| Antrean verifikasi Admin | RSC `/admin/verifications` (Domain Service) | `created_at ASC` (terlama dulu) | `US-104` |
+| Permintaan gratis masuk Pemasok | RSC `/supplier/listings/[id]/requests` (Domain Service) | `created_at ASC` (terlama dulu) | `US-502` |

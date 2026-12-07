@@ -1,8 +1,8 @@
 # Component Architecture (C4 Level 3)
 
 **Nama project:** Swith  
-**Status:** Draft (Belum Disetujui Tim — masih dapat berubah)  
-**Dokumen terkait:** [002-container-architecture.md](./002-container-architecture.md), [004-data-flow.md](./004-data-flow.md)
+**Status:** Draft Terkonsolidasi (`ADR-011`, `ADR-012`, `ADR-013` berstatus `Accepted`)  
+**Dokumen terkait:** [002-container-architecture.md](./002-container-architecture.md), [004-data-flow.md](./004-data-flow.md), [09-frontend/001-ui-component-architecture.md](../09-frontend/001-ui-component-architecture.md), [09-frontend/002-data-fetching-and-state-management.md](../09-frontend/002-data-fetching-and-state-management.md)
 
 ---
 
@@ -10,15 +10,18 @@
 
 ```mermaid
 flowchart TB
-    subgraph Edge["HTTP & Security Middleware Layer"]
-        MW1["HTTPS & Security Headers<br/>(HSTS, X-Frame-Options/CSP, Cache-Control)"]
-        MW2["Origin / CSRF Guard<br/>(SR-035)"]
-        MW3["Rate Limiter<br/>(SR-001, SR-016, SR-031, SR-041, SR-044)"]
-        MW4["Auth & Session Resolver<br/>(DB-backed, tanpa cookieCache, SR-034)"]
-        MW5["Structured JSON Logger<br/>(SR-008, SR-018..024)"]
+    subgraph UI["Presentation & Client State Layer"]
+        UI_RSC["Next.js Server Components (RSC)<br/>(Initial Load & Halaman Publik Bebas Sesi)"]
+        UI_Client["Client Components (shadcn/ui + Tailwind v4)<br/>+ React Hook Form (Zod) + TanStack Query"]
     end
 
-    subgraph Modules["Domain Modules"]
+    subgraph Transport["Transport & Security Guard Layer (ADR-011)"]
+        T_SA["Server Actions + Guard Wrapper<br/>(Mutasi Internal: Origin/CSRF, DB Session/Role,<br/>Rate Limit, Zod strict(), ActionResult)"]
+        T_RH["Selective Route Handlers<br/>(Auth, Webhook, Cron, File Upload/Stream,<br/>Selective GET untuk TanStack Query)"]
+        MW["Edge / Security Middleware<br/>(HTTPS, HSTS, X-Frame-Options/CSP,<br/>Cache-Control, Structured Logger)"]
+    end
+
+    subgraph Modules["Domain Services Layer (Bebas Transport & UI)"]
         M_Auth["Auth Module<br/>(US-101, US-102)"]
         M_Profile["Profile & Verification Module<br/>(US-103, US-104, US-105)"]
         M_Listing["Listing & Catalog Module<br/>(US-201..204, US-301..304)"]
@@ -31,11 +34,17 @@ flowchart TB
 
     subgraph Infra["Infrastructure Adapters"]
         DB[("Prisma 7 / PostgreSQL<br/>Repository & Tx Manager")]
-        PGW["PaymentGateway Adapter<br/>(Webhook Verifier + Payout/Refund)"]
-        OBJ["Object Storage Adapter<br/>(Private & Public Buckets)"]
+        PGW["PaymentGateway Adapter<br/>(Live Sandbox / Mock Test — ADR-004)"]
+        OBJ["Object Storage Adapter<br/>(Private & Public Buckets — ADR-005)"]
     end
 
-    Edge --> Modules
+    UI_RSC --> Modules
+    UI_Client -- "Mutasi Internal" --> T_SA
+    UI_Client -- "Dynamic GET / Upload / Auth" --> T_RH
+    MW --> T_SA
+    MW --> T_RH
+    T_SA --> Modules
+    T_RH --> Modules
     M_Auth --> DB
     M_Profile --> DB
     M_Profile --> M_File
