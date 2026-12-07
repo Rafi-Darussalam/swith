@@ -1,18 +1,19 @@
 # Deployment and CI/CD
 
 **Nama project:** Swith  
-**Status:** Draft (Belum Disetujui Tim — pilihan hosting masih `Proposed` di [ADR-002](../08-adr/ADR-002-web-framework-and-hosting.md))  
-**Dokumen terkait:** [01-architecture/005-deployment-architecture.md](../01-architecture/005-deployment-architecture.md), [002-environment-configuration.md](./002-environment-configuration.md)
+**Status:** Draft Terkonsolidasi (Pipeline Vitest & Playwright berstatus `Accepted` di `ADR-014` & `ADR-015`; pilihan hosting masih `Proposed` di [ADR-002](../08-adr/ADR-002-web-framework-and-hosting.md))  
+**Dokumen terkait:** [01-architecture/005-deployment-architecture.md](../01-architecture/005-deployment-architecture.md), [002-environment-configuration.md](./002-environment-configuration.md), [10-testing/001-testing-strategy.md](../10-testing/001-testing-strategy.md)
 
 ---
 
-## 1. Alur CI/CD (GitHub + Hosting)
+## 1. Alur CI/CD (GitHub Actions + Hosting)
 
 1. **Pull Request Checks (GitHub Actions):**
    - `typecheck` (TypeScript strict) & `lint` (ESLint).
-   - `prisma validate` & uji migrasi terhadap database uji sementara.
-   - Menjalankan *unit & security integration tests* (`SR-001`–`SR-063`, `SR-401-01`–`SR-407-01`).
-   - `next build` untuk memastikan tidak ada error build.
+   - **Vitest Unit Tests (`npm run test:unit`):** Pengujian cepat skema Zod `strict()`, state machine, *magic bytes*, dan helpers dengan laporan coverage (`≥80%` pada domain services & security helpers, [10-testing/002-unit-and-integration-testing-vitest.md](../10-testing/002-unit-and-integration-testing-vitest.md)).
+   - **`prisma validate` & Vitest Integration Tests (`npm run test:integration`):** Menjalankan migrasi dan pengujian konkurensi, transaksi, serta kontrol keamanan (`SR-001`–`SR-063`, `SR-401-01`–`SR-407-01`) terhadap *service container* PostgreSQL 16.
+   - `next build` untuk memastikan aplikasi ter-build tanpa error.
+   - **Playwright E2E Tests (`npx playwright test`):** Menjalankan *critical user journeys* E1–E5 & batas keamanan pada Chromium (Desktop & Mobile) terhadap aplikasi ter-build (`PAYMENT_ADAPTER=mock`); mengunggah trace/screenshot/video sebagai artefak CI jika gagal ([10-testing/003-e2e-testing-playwright.md](../10-testing/003-e2e-testing-playwright.md)).
 2. **Deployment Otomatis ke Produksi (saat merge ke `master`):**
    - Menjalankan `prisma migrate deploy` (migrasi skema otomatis dan idempoten).
    - Build & deploy aplikasi Next.js ke platform hosting (usulan Vercel).
