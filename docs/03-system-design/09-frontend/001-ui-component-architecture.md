@@ -1,0 +1,56 @@
+# UI Component Architecture (`shadcn/ui` & Tailwind CSS v4)
+
+**Nama project:** Swith  
+**Status:** Confirmed (Keputusan `shadcn/ui` & Tailwind CSS v4 berstatus `Accepted` di [ADR-013](../08-adr/ADR-013-ui-components-shadcn-ui.md))  
+**Dokumen terkait:** [002-data-fetching-and-state-management.md](./002-data-fetching-and-state-management.md), [01-architecture/003-component-architecture.md](../01-architecture/003-component-architecture.md), [08-adr/ADR-013-ui-components-shadcn-ui.md](../08-adr/ADR-013-ui-components-shadcn-ui.md)
+
+---
+
+## 1. Filosofi Fondasi: *Copy-and-Own*
+
+**shadcn/ui** bukan *component library* eksternal yang diimpor dari `node_modules`, melainkan **fondasi komponen berbasis *copy-and-own*** di atas **Radix UI Primitives** dan **Tailwind CSS v4**.
+- Setiap komponen UI dihasilkan via CLI (`npx shadcn@latest add <component>`) langsung ke dalam direktori repositori `src/components/ui/`.
+- Tim memiliki kepemilikan penuh atas markup, varian styling (`class-variance-authority` / `cva`), dan perilaku komponen tanpa risiko *breaking change* tersembunyi dari pembaruan paket UI pihak ketiga.
+
+## 2. Arsitektur Lapisan Komponen
+
+```mermaid
+flowchart TB
+    Pages["App Router Pages & Layouts<br/>(RSC: src/app/**)"] --> Features["Feature Components<br/>(src/features/{domain}/components/)<br/>Form, Tabel, Kartu Domain, Dialog Aksi"]
+    Features --> Shared["Shared UI Patterns<br/>(src/components/shared/)<br/>StatusBadge, ConfirmDialog, EmptyState, PaginationBar, FileUploadField"]
+    Features --> UI["UI Primitives (shadcn/ui — Copy-and-Own)<br/>(src/components/ui/)<br/>Button, Input, Dialog, Sheet, Select, Form, Table, Badge, Toast"]
+    Shared --> UI
+    UI --> Radix["Radix UI Primitives + Tailwind CSS v4 Tokens"]
+```
+
+| Lapisan | Lokasi | Kepemilikan & Aturan |
+|---|---|---|
+| **UI Primitives (`shadcn/ui`)** | `src/components/ui/` | **Bebas logika bisnis & domain.** Hanya berisi primitif tampilan, varian `cva`, dan aksesibilitas Radix. Kustomisasi dilakukan melalui token CSS atau varian eksplisit, bukan *hardcode* logika fitur. |
+| **Shared UI Patterns** | `src/components/shared/` | Komposisi lintas epic yang dapat dipakai ulang: `StatusBadge` (status pesanan/permintaan/verifikasi), `ConfirmDialog` (konfirmasi aksi destruktif seperti tutup postingan `US-204` atau batal persetujuan `US-502`), `EmptyState`, `ErrorAlert`, `PaginationBar`, `FileUploadField`. |
+| **Feature Components** | `src/features/<domain>/components/` | Komponen spesifik domain (`auth`, `profile`, `listing`, `order`, `free-request`, `notification`, `admin`). Diperbolehkan mengikat *Server Actions*, *TanStack Query hooks*, dan skema validasi Zod domain. |
+
+## 3. Hubungan dengan Tailwind CSS v4 & Design Tokens
+
+- **Konfigurasi:** Tailwind CSS v4 menggunakan pendekatan *CSS-first* melalui `src/app/globals.css` (`@import "tailwindcss";` dan blok `@theme inline`).
+- **Semantic Design Tokens:** Seluruh warna, radius, dan tipografi didefinisikan sebagai *CSS custom properties* semantik (`--background`, `--foreground`, `--primary`, `--secondary`, `--muted`, `--destructive`, `--border`, `--ring`) agar seluruh komponen `shadcn/ui` dan komponen fitur konsisten secara visual.
+- **Kebijakan Tema MVP 14 Hari:** Menggunakan **light-mode only** untuk menjaga kecepatan implementasi dan QA visual; struktur variabel CSS tetap dirancang agar dukungan *dark mode* dapat diaktifkan pasca-MVP tanpa merombak kelas utilitas komponen.
+- **Utilitas Kelas:** Penggabungan kelas dinamis wajib memakai helper `cn()` (`clsx` + `tailwind-merge`) di `src/lib/utils.ts`.
+
+## 4. Strategi Kustomisasi & Pemeliharaan
+
+1. **Modifikasi Terkendali:** Perubahan tampilan global (radius, palet warna, font) dilakukan di `globals.css` (token CSS), bukan mengedit kelas *inline* di setiap komponen.
+2. **Ekstensi Varian:** Tambahan varian (misal `Badge` status `pending`, `approved`, `disputed`) dibuat melalui `cva` di komponen pembungkus `StatusBadge` pada `components/shared/` agar `components/ui/badge.tsx` tetap bersih.
+3. **Sinkronisasi CLI:** Penambahan komponen baru selalu melalui `shadcn` CLI (`components.json` mengarah ke `@/components/ui` dan `@/lib/utils`); pembaruan komponen yang sudah dikustomisasi ditinjau via `git diff` sebelum diterima.
+
+## 5. Integrasi Formulir (`React Hook Form` + `Zod`)
+
+Seluruh formulir kompleks Swith (registrasi `US-101`, profil usaha & revisi `US-103`/`US-105`, CRUD postingan `US-201`/`US-203`, pembuatan pesanan `US-401`, pengajuan permintaan gratis `US-501`, keputusan Admin `US-104`/`US-405`) mengikuti pola:
+- **React Hook Form** + **`@hookform/resolvers/zod`** terintegrasi dengan komponen `Form` / `Field` `shadcn/ui`.
+- **Single Source of Truth Skema:** Skema Zod `strict()` didefinisikan di `src/shared/schemas/` dan dipakai bersama oleh form klien (umpan balik UX instan) dan **Server Actions** (penegakan keamanan wajib di server per `SR-028`, `SR-038`, `SR-058`).
+- **Pemetaan Error Server:** Ketika Server Action mengembalikan `ActionResult` gagal (`ok: false`), `fieldErrors` dipetakan langsung ke `form.setError(field, { message })`, sedangkan error tingkat bisnis (`PRICE_CHANGED`, `STALE_VERSION`, `QUOTA_EXCEEDED`, `COOLDOWN_ACTIVE`) ditampilkan melalui `ErrorAlert` atau `Toast` yang aman (`SR-024`).
+
+## 6. Aksesibilitas & Keamanan Rendering (`SR-029`)
+
+- **Aksesibilitas (WAI-ARIA):** Memanfaatkan perilaku bawaan Radix UI (*focus trap* pada `Dialog`/`AlertDialog`/`Sheet`, navigasi keyboard pada `Select`/`DropdownMenu`, asosiasi `aria-describedby` & `aria-invalid` pada field form error).
+- **Responsif Mobile-First:** Filter katalog (`US-304`) menggunakan `Sheet` (drawer) pada viewport mobile (`390px`) dan panel samping pada desktop; tabel dashboard menggunakan wrapper *horizontal scroll* atau *card list* pada mobile.
+- **Pencegahan XSS (`SR-029`):** Seluruh teks dari pengguna (nama usaha, deskripsi barang, catatan, alasan penolakan/sengketa) wajib dirender sebagai JSX text biasa — **dilarang** menggunakan `dangerouslySetInnerHTML`. Tautan WhatsApp (`US-503`) wajib menggunakan `rel="noopener noreferrer"` (`SR-050`).
