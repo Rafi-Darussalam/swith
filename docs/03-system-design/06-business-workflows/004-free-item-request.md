@@ -27,12 +27,12 @@ sequenceDiagram
     participant DB as PostgreSQL
     actor Pemasok
 
-    Peminta->>API: POST /api/v1/free-requests (listingId, quantity, note)
+    Peminta->>API: createFreeRequestAction (Server Action: listingId, quantity, note)
     API->>DB: BEGIN TX: Evaluasi expiry runtime (SR-053), cek kuota (1/barang, <=5/Peminta, <=20/barang), cek jeda 10m
     API->>DB: Insert free_requests (snapshot) + free_request_status_history + upsert agregasi notifikasi Pemasok + COMMIT
     API-->>Peminta: 201 Created (status='pending')
 
-    Pemasok->>API: POST /api/v1/free-requests/{id}/approve
+    Pemasok->>API: approveFreeRequestAction (Server Action)
     API->>DB: BEGIN TX: Lock free_request & listing FOR UPDATE (SR-046, SR-047)
     API->>DB: Cek pemilik, status='pending', NOW() < expires_at, stok >= qty
     API->>DB: Kurangi stok (0 -> out_of_stock), update status='approved', insert history + notification + COMMIT

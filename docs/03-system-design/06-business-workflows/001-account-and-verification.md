@@ -22,16 +22,16 @@ sequenceDiagram
     API->>DB: Insert verification_files (owner = Pemasok)
     API-->>Pemasok: 201 Created (fileId)
 
-    Pemasok->>API: POST /api/v1/profile/supplier/submissions (data + fileIds)
+    Pemasok->>API: submitSupplierProfileAction (Server Action: data + fileIds)
     API->>DB: BEGIN TX: Cek tidak ada pending submission (SR-039), cek kepemilikan file (SR-037)
     Note right of API: Jika revisi (US-105): wajib verifikasi currentPassword (SR-042) & cek diff != kosong
     API->>DB: Insert supplier_profile_submissions (status='pending') + COMMIT
     API-->>Pemasok: 201 Created (status: pending; profil aktif tidak berubah, SR-040)
 
-    Admin->>API: GET /api/v1/admin/verifications (terlama dulu)
+    Admin->>API: RSC /admin/verifications (Domain Service, terlama dulu)
     API-->>Admin: 200 OK (daftar pending + diff jika revisi)
 
-    Admin->>API: POST /api/v1/admin/verifications/{submissionId}/decision
+    Admin->>API: decideSupplierVerificationAction (Server Action)
     API->>DB: BEGIN TX: Lock submission WHERE status='pending' (SR-033, SR-039)
     alt Approve
         API->>DB: Update status='approved', update supplier_profiles.active_submission_id & verification_status='verified'

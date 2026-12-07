@@ -28,12 +28,12 @@ sequenceDiagram
     participant DB as PostgreSQL
     participant PGW as PaymentGateway Adapter (Sandbox)
 
-    Peminta->>API: POST /api/v1/orders (listingId, quantity, expectedUnitPrice)
+    Peminta->>API: createOrderAction (Server Action: listingId, quantity, expectedUnitPrice)
     API->>DB: BEGIN TX: Cek profil lengkap, kuota pending <=3 & 1/barang, lock listing
     API->>DB: Cek aktif, paid, harga cocok, stok >= qty; kurangi stok; insert orders (snapshot) + COMMIT
     API-->>Peminta: 201 Created (pending_payment)
 
-    Peminta->>API: POST /api/v1/orders/{id}/pay
+    Peminta->>API: initiateOrderPaymentAction (Server Action)
     API->>PGW: Create Payment Session (totalAmount terkunci, idempotencyKey)
     PGW-->>API: checkoutUrl
     API-->>Peminta: 200 OK (checkoutUrl)
@@ -49,7 +49,7 @@ sequenceDiagram
     API->>DB: COMMIT
     API-->>PGW: 200 OK
 
-    Peminta->>API: POST /api/v1/orders/{id}/confirm-receipt
+    Peminta->>API: confirmOrderReceiptAction (Server Action)
     API->>DB: BEGIN TX: Lock order='paid', pastikan belum ada dispute/settlement, insert escrow_settlements(payout) + COMMIT
     API->>PGW: Trigger Payout (idempotencyKey)
     alt Payout succeeded

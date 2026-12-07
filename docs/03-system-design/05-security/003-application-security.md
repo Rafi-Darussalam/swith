@@ -16,9 +16,10 @@
 ## 2. XSS, CSRF, Clickjacking, & Cache Isolation
 
 - **XSS (`SR-029`):** Seluruh teks input (nama usaha, nama Peminta, deskripsi, catatan, alasan penolakan/sengketa, notifikasi) dirender sebagai teks murni dengan *auto-escaping* React/Next.js (tanpa `dangerouslySetInnerHTML`, tanpa auto-link pada catatan).
-- **CSRF (`SR-035`):** Semua mutasi memakai metode non-GET, cookie `SameSite=Lax`, dan middleware validasi header `Origin` terhadap `trustedOrigins` produksi pada semua rute kustom (`disableCSRFCheck`/`disableOriginCheck` tidak boleh aktif).
+- **CSRF (`SR-035`):** Semua mutasi memakai Server Actions (`POST` dengan `allowedOrigins` Next.js + validasi eksplisit header `Origin` di wrapper guard `createSafeAction`) atau Route Handler non-GET dengan validasi `Origin` terhadap `trustedOrigins` produksi (`disableCSRFCheck`/`disableOriginCheck` tidak boleh aktif), disertai cookie `SameSite=Lax`.
+- **Keamanan Server Actions (`ADR-011`):** Server Actions tidak pernah dianggap aman secara otomatis. Setiap Server Action wajib memanggil wrapper guard terpusat (Origin/CSRF, DB-backed session & role/state check `SR-034`, rate limit `rate_limit_buckets`, validasi Zod `strict()`) sebelum meneruskan ke Domain Services; kredensial DB/adapter dan logika server-only ditandai dengan `import 'server-only'` agar tidak pernah terbawa ke *client bundle*.
 - **Clickjacking & MIME Sniffing (`SR-055`, `SR-025`):** `X-Frame-Options: DENY`, CSP `frame-ancestors 'none'`, dan `X-Content-Type-Options: nosniff`.
-- **Cache Isolation (`SR-054`):** Respons terautentikasi wajib `Cache-Control: no-store, private`.
+- **Cache Isolation (`SR-054`):** Respons Route Handler terautentikasi wajib `Cache-Control: no-store, private`; SSR halaman publik tidak membaca sesi pengguna dan tidak melakukan `prefetchQuery` TanStack Query untuk data per pengguna; saat `sign-out`, klien wajib memanggil `queryClient.clear()`.
 
 ## 3. Keamanan Unggahan Berkas (`SR-025`, `SR-026`, `SR-059`)
 

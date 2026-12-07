@@ -16,23 +16,23 @@ sequenceDiagram
     participant DB as PostgreSQL
     participant Service as Domain Service
 
-    User->>FE: Aksi terproteksi (misal POST /api/v1/orders)
-    FE->>Guard: POST /api/v1/orders (Cookie sesi + Origin)
+    User->>FE: Aksi mutasi terproteksi (misal createOrderAction — Server Action)
+    FE->>Guard: Server Action / Selective Route Handler (Cookie sesi + Origin)
     Guard->>Guard: 1. Validasi Origin vs trustedOrigins (SR-035)
     alt Origin tidak valid
-        Guard-->>FE: 403 Forbidden (+ Log SR-020)
+        Guard-->>FE: ActionResult { ok: false, code: INVALID_ORIGIN } / 403 (+ Log SR-020)
     end
     Guard->>DB: 2. Validasi sesi di tabel sessions (tanpa cookieCache, SR-034)
     alt Sesi tidak valid
-        Guard-->>FE: 401 Unauthorized
+        Guard-->>FE: ActionResult { ok: false, code: UNAUTHENTICATED } / 401
     end
     Guard->>DB: 3. Baca role & state terbaru (verified / profil lengkap)
     alt Role/state tidak memenuhi
-        Guard-->>FE: 403 Forbidden (+ Log SR-019)
+        Guard-->>FE: ActionResult { ok: false, code: FORBIDDEN } / 403 (+ Log SR-019)
     end
-    Guard->>Service: Teruskan request dengan ctx.user terpercaya
+    Guard->>Service: Teruskan request dengan ctx.user terpercaya + input Zod strict()
     Service->>DB: 4. Cek kepemilikan objek & jalankan transaksi atomik
-    Service-->>FE: 201 Created (Cache-Control: no-store, private)
+    Service-->>FE: ActionResult { ok: true, data } (+ revalidatePath / invalidateQueries)
 ```
 
 ## 2. Empat Lapisan Otorisasi

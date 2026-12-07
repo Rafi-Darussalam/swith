@@ -19,9 +19,9 @@ flowchart LR
         Proxy["HTTPS Reverse Proxy<br/>(TLS 1.2/1.3, HSTS, Trusted IP)"]
     end
 
-    subgraph TB2["Application Trust Boundary (Next.js)"]
-        MW["Security Middleware<br/>(Origin Check, Rate Limit, Headers)"]
-        Auth["Auth & DB AuthZ Guard"]
+    subgraph TB2["Application Trust Boundary (Next.js App Router — ADR-011)"]
+        MW["Security Middleware & Action Guard Wrapper<br/>(Origin/CSRF, Rate Limit, Headers, Zod strict())"]
+        Auth["Auth & DB AuthZ Guard<br/>(Berlaku pada Server Actions, RSC Privat, & Route Handlers)"]
         Domain["Domain Services<br/>(Whitelist Validation, State Machine, Atomic Tx)"]
     end
 
