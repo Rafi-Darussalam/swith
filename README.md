@@ -1,36 +1,51 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# swith
 
-## Getting Started
+Aplikasi web berbasis Next.js untuk proyek **swith**.
 
-First, run the development server:
+## Tech Stack
+
+- **Framework:** Next.js 16 (`next@16.5.0`)
+- **UI Library:** React 19 (`react@19.3.1`, `react-dom@19.3.1`)
+- **Bahasa:** TypeScript 5
+- **Styling:** Tailwind CSS v4 (`@tailwindcss/turbopack`, `tailwindcss@4.3.3`)
+- **Package Manager:** `pnpm` (`pnpm@11.22.0`)
+
+## Memulai
+
+1. Instal dependensi:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+2. Jalankan server pengembangan:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+pnpm dev
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+3. Buka [http://localhost:3000](http://localhost:3000) di browser.
 
-## Learn More
+## Skrip yang Tersedia
 
-To learn more about Next.js, take a look at the following resources:
+| Perintah | Deskripsi |
+| --- | --- |
+| `pnpm dev` | Menjalankan server pengembangan Next.js (`next dev`) |
+| `pnpm build` | Membangun aplikasi untuk produksi (`next build`) |
+| `pnpm start` | Menjalankan server produksi (`next start`) |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Struktur Proyek
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```text
+├── docs/                  # Dokumentasi sistem & Architecture Decision Records (ADR)
+├── public/                # Aset statis
+├── src/
+│   └── app/               # App Router, halaman, layout, dan styling global
+├── next.config.ts         # Konfigurasi Next.js
+├── package.json           # Dependensi dan skrip proyek
+└── tsconfig.json          # Konfigurasi TypeScript
+```
 
-## Deploy on Vercel
+## Dokumentasi Arsitektur
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Keputusan arsitektur proyek didokumentasikan pada direktori [docs/03-system-design/08-adr/](docs/03-system-design/08-adr/).
