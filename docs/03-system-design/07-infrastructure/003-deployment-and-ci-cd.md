@@ -9,7 +9,7 @@
 ## 1. Alur CI/CD (GitHub Actions + Hosting)
 
 1. **Pull Request Checks (GitHub Actions):**
-   - `typecheck` (TypeScript strict) & `lint` (ESLint).
+   - `typecheck` (TypeScript strict via `tsc --noEmit`) & `lint`/`format` check (`ultracite check` — Oxlint + Oxfmt, [ADR-016](../08-adr/ADR-016-linter-ultracite-oxlint.md)).
    - **Vitest Unit Tests (`npm run test:unit`):** Pengujian cepat skema Zod `strict()`, state machine, *magic bytes*, dan helpers dengan laporan coverage (`≥80%` pada domain services & security helpers, [10-testing/002-unit-and-integration-testing-vitest.md](../10-testing/002-unit-and-integration-testing-vitest.md)).
    - **`prisma validate` & Vitest Integration Tests (`npm run test:integration`):** Menjalankan migrasi dan pengujian konkurensi, transaksi, serta kontrol keamanan (`SR-001`–`SR-063`, `SR-401-01`–`SR-407-01`) terhadap *service container* PostgreSQL 16.
    - `next build` untuk memastikan aplikasi ter-build tanpa error.

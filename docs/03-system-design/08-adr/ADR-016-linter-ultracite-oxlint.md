@@ -1,0 +1,25 @@
+# ADR-016: Linter & Formatter Menggunakan Ultracite + Oxlint
+
+- **ID:** `ADR-016`
+- **Status:** `Proposed`
+- **Konteks:** Proyek membutuhkan *linting* dan *formatting* kode JavaScript/TypeScript yang cepat, ketat, dan konsisten, baik untuk pengembangan manual maupun alur kerja berbantuan AI *coding agent*. Konfigurasi linter tradisional sering kali memakan waktu untuk dirawat dan lambat ketika basis kode membesar. Pengecekan tipe penuh (*typecheck*) di CI tetap dijalankan menggunakan `tsc --noEmit`, sementara Ultracite + Oxlint berfokus pada *linting* dan *formatting* (kecuali mode `--type-aware` diaktifkan secara eksplisit).
+- **Pernyataan Masalah:** *Toolchain* linter dan formatter apa yang digunakan untuk menjaga kualitas dan konsistensi kode secara otomatis tanpa beban konfigurasi manual yang kompleks?
+- **Keputusan:**
+  - Menggunakan **Ultracite** sebagai lapisan preset *zero-configuration* yang diinisialisasi dengan *toolchain* **Oxlint** dan preset framework Swith (`npx ultracite init --linter oxlint --frameworks next react`, menggunakan preset `ultracite/oxlint/next` dan `react`).
+  - Mengaktifkan **475+ aturan** *linting* ketat (mencakup TypeScript, React, Next.js, Unicorn, Import, dan Promise) melalui konfigurasi minimal di `oxlint.config.ts`.
+  - Memasangkan **Oxlint** dengan **Oxfmt** (`oxfmt.config.ts`) agar aturan *formatting* dan *linting* selaras tanpa konflik.
+  - Menambahkan aturan *ignore* / pengecualian pada konfigurasi untuk menghindari *lint error* pada kode bawaan library atau hasil *generate*:
+    - `components/ui/**` (komponen *copy-and-own* dari `shadcn/ui`, [ADR-013](./ADR-013-ui-components-shadcn-ui.md)).
+    - Hasil *generate* Prisma 7 serta folder *build* (`.next/`, `coverage/`).
+    - Penyesuaian/pelonggaran aturan pada file tes (`*.test.ts`, `e2e/**`) apabila ada aturan yang terlalu kaku untuk kebutuhan pengujian.
+  - Menggunakan `ultracite check` pada *pipeline* CI/CD untuk validasi tanpa modifikasi berkas (bersamaan dengan `tsc --noEmit` untuk *typecheck*), dan `ultracite fix` pada lingkungan lokal (atau integrasi *editor*/*agent*) untuk perbaikan otomatis.
+- **Alternatif yang Dipertimbangkan:**
+  - *ESLint + Prettier*: Ekosistem sangat matang dan luas, namun performa eksekusinya lebih lambat pada proyek skala menengah-besar serta membutuhkan pemeliharaan banyak plugin dan konfigurasi manual agar tidak saling bertabrakan.
+  - *Biome*: Cepat dan terintegrasi dalam satu biner (serta juga didukung oleh Ultracite), namun kelengkapan aturan *linting* Oxlint (**475+ rules**, termasuk Unicorn, Promise, Next.js, dan Import) lebih komprehensif untuk menjaga kualitas kode proyek secara ketat.
+- **Konsekuensi:**
+  - **Positif:** Kecepatan *linting* dan *formatting* sangat tinggi (berbasis Rust), konfigurasi proyek tetap ringkas (*zero-config*), standar kode ketat sejak awal, dan siap digunakan oleh AI *coding agent*.
+  - **Negatif & Mitigasi:** Tim bergantung pada ekosistem Oxc (`oxlint`/`oxfmt`) dan preset Ultracite. **Oxfmt** masih tergolong baru (dukungan plugin terbatas dan belum memformat file `.prisma`). Apabila ada aturan ketat yang menghambat atau belum tersedia/sesuai, tim dapat melakukan *override* atau pengecualian aturan secara eksplisit di `oxlint.config.ts` selama disepakati bersama.
+- **Dokumen Terkait:**
+  - [07-infrastructure/001-technology-stack.md](../07-infrastructure/001-technology-stack.md)
+  - [07-infrastructure/003-deployment-and-ci-cd.md](../07-infrastructure/003-deployment-and-ci-cd.md)
+  - [ADR-013: UI Components (shadcn/ui)](./ADR-013-ui-components-shadcn-ui.md)
