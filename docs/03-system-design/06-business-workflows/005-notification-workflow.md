@@ -1,7 +1,7 @@
 # Workflow: In-App Notifications (Epic E4 & E5)
 
 **Nama project:** Swith  
-**Status:** Draft (Belum Disetujui Tim — masih dapat berubah)  
+**Status:** Accepted  
 **Story & SR:** `US-408`, `US-504`, `SR-029`, `SR-051`, `SR-402-01`, `SR-402-04`, `SR-404-01`
 
 ---

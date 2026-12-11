@@ -1,7 +1,7 @@
 # Workflow: Paid Order, Escrow Payment, and Dispute (Epic E4)
 
 **Nama project:** Swith  
-**Status:** Draft (Belum Disetujui Tim — penyedia pembayaran masih `Proposed` di [ADR-004](../08-adr/ADR-004-payment-gateway-and-escrow.md))  
+**Status:** Accepted  
 **Story & SR:** `US-401`–`US-407`, `SR-043`, `SR-045`, `SR-401-01`–`SR-407-01`
 
 ---

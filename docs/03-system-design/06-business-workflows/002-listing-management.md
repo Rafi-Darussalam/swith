@@ -1,7 +1,7 @@
 # Workflow: Listing Management and Public Discovery (Epic E2 & E3)
 
 **Nama project:** Swith  
-**Status:** Draft (Belum Disetujui Tim — masih dapat berubah)  
+**Status:** Accepted  
 **Story & SR:** `US-201`–`US-204`, `US-301`–`US-304`, `SR-027`, `SR-046`, `SR-047`, `SR-057`–`SR-063`
 
 ---
