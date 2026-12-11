@@ -1,0 +1,62 @@
+enum ListingCategory {
+  bahan_sisa_produksi
+  barang_berlebih
+  barang_bekas_layak_pakai
+}
+
+enum ListingType {
+  paid
+  free
+}
+
+enum ListingStatus {
+  active
+  out_of_stock
+  closed
+}
+
+model Listing {
+  id             String          @id @default(uuid()) @db.Uuid
+  supplierUserId String          @map("supplier_user_id")
+  category       ListingCategory
+  listingType    ListingType     @map("listing_type")
+  title          String          @db.VarChar(150)
+  description    String          @db.Text
+  stockQuantity  Int             @map("stock_quantity")
+  unit           String          @db.VarChar(30)
+  pricePerUnit   BigInt?         @map("price_per_unit")
+  regencyId      String          @map("regency_id") @db.VarChar(16)
+  districtId     String          @map("district_id") @db.VarChar(16)
+  status         ListingStatus   @default(active)
+  version        Int             @default(1)
+  closedAt       DateTime?       @map("closed_at") @db.Timestamptz
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz
+
+  supplier     User           @relation(fields: [supplierUserId], references: [id])
+  regency      Regency        @relation(fields: [regencyId], references: [id])
+  district     District       @relation(fields: [districtId], references: [id])
+  photos       ListingPhoto[]
+  orders       Order[]
+  freeRequests FreeRequest[]
+
+  @@index([status, createdAt(sort: Desc)])
+  @@index([supplierUserId, status])
+  @@index([regencyId, districtId, status])
+  @@map("listings")
+}
+
+model ListingPhoto {
+  id         String   @id @default(uuid()) @db.Uuid
+  listingId  String   @map("listing_id") @db.Uuid
+  storageKey String   @unique @map("storage_key") @db.VarChar(255)
+  mimeType   String   @map("mime_type") @db.VarChar(64)
+  sizeBytes  Int      @map("size_bytes")
+  sortOrder  Int      @map("sort_order") @db.SmallInt
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([listingId])
+  @@map("listing_photos")
+}
