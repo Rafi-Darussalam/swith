@@ -1,8 +1,7 @@
 # Project Vision
 
 **Nama project:** Swith  
-**Status:** Disetujui
-**Jenis:** Web app marketplace, untuk lomba (tema: UMKM)  
+**Status:** Disetujui **Jenis:** Web app marketplace, untuk lomba (tema: UMKM)  
 **Dokumen terkait:** `problem-statement.md`, `project-scope.md`
 
 ---
@@ -49,18 +48,18 @@ Target angka akan ditentukan kemudian.
 - **Kriteria penilaian (babak penyisihan, oleh dewan juri):**
 
 | No | Kriteria | Indikator | Bobot |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | 1 | Kesesuaian Tema & Solusi | Kejelasan relevansi aplikasi dengan salah satu dari tiga sub-tema; kejelasan masalah yang diselesaikan dan dampak solusi yang ditawarkan | 25% |
 | 2 | Fungsionalitas & Kinerja Web | Aplikasi dapat diakses dengan lancar lewat tautan hosting; fitur-fitur utama berfungsi baik tanpa bug/error fatal; kecepatan pemuatan dan responsivitas web | 30% |
-| 3 | Desain UI/UX & Estetika Visual | Kemudahan navigasi dan kenyamanan antarmuka; konsistensi tata letak, skema warna, tipografi, dan estetika visual (*Best Visual*) | 25% |
+| 3 | Desain UI/UX & Estetika Visual | Kemudahan navigasi dan kenyamanan antarmuka; konsistensi tata letak, skema warna, tipografi, dan estetika visual (_Best Visual_) | 25% |
 | 4 | Kelengkapan & Kualitas Demo Video | Video penjelasan dan alur kerja aplikasi jelas, runtut, dan informatif; penyampaian konsep produk mudah dipahami | 20% |
-| | **Total** | | **100%** |
+|  | **Total** |  | **100%** |
 
 - **Deadline:** 17 Desember 2026.
 - **Output yang diminta**:
 
 | Berkas | Keterangan |
-|---|---|
+| --- | --- |
 | Video demo | Menjelaskan alur dan fitur utama aplikasi |
 | Tautan web | Aplikasi yang sudah di-hosting dan dapat diakses publik |
 | Tautan repository GitHub | Jika ada dua proyek (misal backend dan frontend terpisah), dijadikan monorepo |
