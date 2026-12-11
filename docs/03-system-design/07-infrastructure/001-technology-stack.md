@@ -25,4 +25,4 @@
 | **Rate Limit Store** | Tabel PostgreSQL `rate_limit_buckets` (alt. Upstash Redis) | `Proposed` | [ADR-008](../08-adr/ADR-008-rate-limiting-strategy.md) |
 | **Scheduler / Cron** | **Supabase `pg_cron`** / **`cron-job.org`** tiap 5 menit | `Proposed` | [ADR-009](../08-adr/ADR-009-scheduler-and-idempotent-retry.md) |
 | **Input Validation & Logging** | Zod (`strict()`) & `pino` (JSON structured logger) | `Proposed` | [ADR-007](../08-adr/ADR-007-auth-admin-provisioning-and-logging.md) |
-| **Linter & Formatter** | **Ultracite** + **Oxlint** / **Oxfmt** (`next`, `react`) | `Proposed` | [ADR-016](../08-adr/ADR-016-linter-ultracite-oxlint.md) |
+| **Linter & Formatter** | **Ultracite** + **Oxlint** / **Oxfmt** (`next`, `react`) | **`Accepted`** | [ADR-016](../08-adr/ADR-016-linter-ultracite-oxlint.md) |

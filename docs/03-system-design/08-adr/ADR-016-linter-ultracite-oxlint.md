@@ -1,7 +1,7 @@
 # ADR-016: Linter & Formatter Menggunakan Ultracite + Oxlint
 
 - **ID:** `ADR-016`
-- **Status:** `Proposed`
+- **Status:** `Accepted`
 - **Konteks:** Proyek membutuhkan _linting_ dan _formatting_ kode JavaScript/TypeScript yang cepat, ketat, dan konsisten, baik untuk pengembangan manual maupun alur kerja berbantuan AI _coding agent_. Konfigurasi linter tradisional sering kali memakan waktu untuk dirawat dan lambat ketika basis kode membesar. Pengecekan tipe penuh (_typecheck_) di CI tetap dijalankan menggunakan `tsc --noEmit`, sementara Ultracite + Oxlint berfokus pada _linting_ dan _formatting_ (kecuali mode `--type-aware` diaktifkan secara eksplisit).
 - **Pernyataan Masalah:** _Toolchain_ linter dan formatter apa yang digunakan untuk menjaga kualitas dan konsistensi kode secara otomatis tanpa beban konfigurasi manual yang kompleks?
 - **Keputusan:**
