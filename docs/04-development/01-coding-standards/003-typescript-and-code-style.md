@@ -1,73 +1,36 @@
-# TypeScript, UI, Data Access, API, and Error Handling
+# TypeScript, UI, Akses Data, API, dan Error Handling
 
-## 6. Language and Type Safety
+## 6. Bahasa dan Keamanan Tipe (*Type Safety*)
 
-Detailed language-specific rules are maintained in the project's `AGENTS.md` and tooling configuration.
+- Gunakan TypeScript dalam mode `strict`.
+- **TIDAK BOLEH** menggunakan `any`; gunakan `unknown` lalu lakukan *type narrowing* secara eksplisit.
+- Hindari *non-null assertion* (`!`) dan *type assertion* (`as`) tanpa alasan yang jelas; utamakan validasi atau *type guard*.
+- Gunakan `const` secara default, `let` hanya jika nilai berubah, dan **TIDAK PERNAH** `var`.
 
-This document intentionally does not duplicate those rules.
+## 7. Komponen dan Kode UI
 
-Requirements:
+- Gunakan *function components* (arrow function yang di-assign ke `const` sesuai aturan linter proyek).
+- Pisahkan *Server Components* (pengambilan data awal) dari *Client Components* (`"use client"` hanya jika butuh interaktivitas/state browser).
+- Gunakan elemen HTML semantik (`<button>`, `<nav>`, `<main>`) dan pastikan aksesibilitas (label input, `alt` gambar, navigasi keyboard).
 
-- Contributors MUST follow the active language and tooling rules.
-- Type errors MUST NOT be hidden merely to make checks pass.
-- Any exception to tooling rules SHOULD be narrow and justified.
-- Generated code and third-party type definitions SHOULD be handled according to their respective constraints.
+## 8. Akses Data dan Persistensi
 
-## 7. Components and UI Code
+- Seluruh akses database **HARUS** melalui `prisma` dari `src/lib/prisma.ts`.
+- Hindari query di dalam loop (masalah N+1); gunakan `include`, `select`, atau batch query.
+- Gunakan transaksi Prisma (`prisma.$transaction`) untuk operasi mutasi yang harus atomik (mis. pembuatan pesanan dan pengurangan stok).
 
-- Components SHOULD have clear responsibilities.
-- Avoid components that combine unrelated UI, data access, and business logic.
-- Reuse components when there is a genuine shared requirement.
-- Avoid premature component extraction for trivial one-off markup.
-- Keep client-side behavior limited to what actually requires it.
-- Avoid unnecessary client-side JavaScript.
-- Follow the framework's established rendering and data-fetching conventions.
+## 9. API dan Validasi Input
 
-## 8. Data Access and Persistence
+- Seluruh input dari klien (Server Actions, Route Handlers, query params) **HARUS** divalidasi di server menggunakan skema **Zod** (`strict()`).
+- Jangan pernah mempercayai ID pengguna atau peran dari payload klien; ambil dari sesi terautentikasi di server.
 
-- Data access SHOULD happen in the layer that owns the relevant responsibility.
-- Avoid duplicating the same data-access logic across unrelated modules.
-- Database schema changes MUST be managed intentionally.
-- Database constraints SHOULD be used to enforce data integrity where appropriate.
-- Queries SHOULD retrieve only the data required by the operation.
-- Avoid unnecessary database round trips.
-- Avoid N+1 query patterns.
-- Use pagination for potentially large collections.
-- Consider indexes based on actual query patterns and database behavior.
-- Raw queries MUST use safe parameterization.
+## 10. Operasi Asinkron
 
-Specific database and ORM conventions belong in the relevant technology documentation.
+- Selalu gunakan `async/await` dan pastikan setiap Promise di-`await` dengan benar.
+- Hindari menjalankan operasi independen secara berurutan jika dapat dijalankan paralel dengan `Promise.all`.
 
-## 9. API and Input Validation
+## 11. Penanganan Error (*Error Handling*)
 
-- Treat external inputs as untrusted.
-- Inputs MUST be validated before being used in business operations.
-- Client-provided values MUST NOT be treated as authoritative.
-- Return values SHOULD have predictable and understandable shapes.
-- Avoid mixing unrelated business operations into one API operation.
-- Keep data access and business rules organized rather than duplicating them across API handlers.
-
-The specific validation library and API implementation conventions are defined by the project's technology documentation.
-
-## 10. Asynchronous Operations
-
-- Prefer `async/await` for asynchronous control flow.
-- Handle rejected promises explicitly.
-- Avoid unhandled asynchronous operations.
-- Use concurrent execution when operations are independent and concurrency is appropriate.
-- Do not introduce concurrency where sequential execution is required for correctness.
-- Ensure resources are released when their lifecycle requires cleanup.
-
-## 11. Error Handling
-
-Error handling MUST be explicit and predictable.
-
-- Errors MUST NOT be silently swallowed.
-- Use typed errors or other explicit error representations where appropriate.
-- Errors SHOULD preserve useful context for debugging.
-- User-facing responses MUST NOT expose internal implementation details.
-- API responses SHOULD use consistent error structures.
-- Expected business failures SHOULD be distinguished from unexpected system failures.
-- Do not use broad catch blocks that hide the original failure.
-- Handle an error at the layer that can meaningfully recover from it or translate it.
-
+- Tangani error secara eksplisit pada batas IO, database, dan API eksternal.
+- Lempar objek `Error` dengan pesan yang deskriptif; jangan pernah menelan error secara diam-diam (*silent catch*).
+- Jangan membocorkan stack trace atau detail internal database ke respons klien.

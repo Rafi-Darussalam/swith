@@ -1,36 +1,32 @@
-# Project Structure, Naming, and Modules
+# Struktur Proyek, Penamaan, dan Modul
 
-## 4. Naming Conventions
+## 3. Struktur Proyek
 
-| Element | Convention | Example |
-| --- | --- | --- |
-| Variables | camelCase | `userProfile` |
-| Functions | camelCase | `getUserProfile` |
-| Types | PascalCase | `UserProfile` |
-| Interfaces | PascalCase | `UserRepository` |
-| Components | PascalCase | `UserCard` |
-| Filenames | kebab-case | `user-card.tsx` |
-| Constants | UPPER_SNAKE_CASE | `MAX_RETRY_COUNT` |
+- `src/app/`: Halaman, layout, dan Route Handlers Next.js App Router.
+- `src/components/ui/`: Primitif UI `shadcn/ui` (bebas logika bisnis).
+- `src/components/shared/`: Komponen UI bersama lintas fitur.
+- `src/features/<domain>/`: Komponen, hook, dan logika spesifik domain fitur.
+- `src/lib/`: Utilitas inti dan inisialisasi klien (mis. `prisma.ts`, `utils.ts`).
+- `src/types/`: Deklarasi tipe TypeScript global.
+- `e2e/`: Pengujian End-to-End menggunakan Playwright.
+- `prisma/`: Skema, migrasi, dan seed database.
 
-### 4.1 Naming requirements
+## 4. Konvensi Penamaan
 
-- Names MUST communicate their purpose.
-- Avoid ambiguous abbreviations unless they are widely understood in the project.
-- Boolean variables SHOULD use descriptive prefixes such as `is`, `has`, or `can` when appropriate.
-- Function names SHOULD communicate the operation being performed.
-- Names MUST remain consistent with the surrounding module and framework conventions.
+### 4.1 Aturan Penamaan
 
-### 4.2 Naming exceptions
+- **File & Direktori:** Gunakan `kebab-case` (mis. `order-service.ts`, `create-listing-form.tsx`).
+- **Komponen React:** Gunakan `PascalCase` untuk nama komponen (mis. `ListingCard`).
+- **Variabel & Fungsi:** Gunakan `camelCase` untuk variabel dan fungsi biasa; gunakan `UPPER_SNAKE_CASE` untuk konstanta tingkat modul.
+- **Tipe & Interface:** Gunakan `PascalCase` tanpa awalan `I` (mis. `OrderSummary`, bukan `IOrderSummary`).
 
-Framework-required filenames, configuration files, generated files, and third-party conventions MAY use different naming patterns when required.
+### 4.2 Pengecualian Penamaan
 
-## 5. Exports and Modules
+- File konvensi Next.js App Router (`page.tsx`, `layout.tsx`, `loading.tsx`, `error.tsx`, `route.ts`).
+- File konfigurasi root (`next.config.ts`, `playwright.config.ts`, `vitest.config.ts`, dll.).
 
-The project uses a mixed export strategy.
+## 5. Ekspor dan Modul
 
-- Use named exports when they improve discoverability and consistency.
-- Default exports MAY be used when required or conventional for the framework.
-- Do not force one export style when it conflicts with established conventions.
-- Avoid unnecessary barrel files that obscure dependency relationships or create circular dependencies.
-- Keep module public interfaces intentional.
-
+- Utamakan *named exports* untuk fungsi, utilitas, dan komponen fitur agar konsisten dan mudah di-refactor.
+- Gunakan *default export* hanya jika diwajibkan oleh framework (mis. halaman/layout Next.js dan file konfigurasi).
+- Hindari *barrel files* (`index.ts` yang hanya melakukan re-export) di dalam `src/` untuk mencegah *circular dependency* dan menjaga performa bundler.
