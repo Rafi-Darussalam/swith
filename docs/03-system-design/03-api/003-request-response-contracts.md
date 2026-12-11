@@ -166,3 +166,138 @@ type ActionResult<T> =
   }
 }
 ```
+
+### 2.5 Unggah Berkas Verifikasi & Foto Barang (`POST /api/v1/files/verification`, `POST /api/v1/files/listing-photos` — `ADR-005`, `SR-025`, `SR-059`)
+
+- **Content-Type:** `multipart/form-data`
+- **Field Form:** `file` (wajib, 1 berkas per request, maks **4 MB**).
+  - `/files/verification`: JPG, PNG, atau PDF (bucket privat `private-verification`).
+  - `/files/listing-photos`: JPG atau PNG saja (bucket publik `public-listings`).
+
+**Response (`201 Created` — Foto Barang):**
+
+```json
+{
+  "data": {
+    "fileId": "0193d910-1234-7000-8000-abcdef123456",
+    "storageKey": "listings/0193d910-1234-7000-8000-abcdef123456.jpg",
+    "publicUrl": "https://cdn.example/public-listings/listings/0193d910-1234-7000-8000-abcdef123456.jpg",
+    "mimeType": "image/jpeg",
+    "sizeBytes": 842150
+  }
+}
+```
+
+> Untuk `/files/verification`, `publicUrl` tidak dikembalikan (`null` atau dihilangkan) karena berkas hanya dapat diakses lewat proxy terotorisasi `GET /api/v1/files/verification/{fileId}` (`SR-026`). Bila melebihi rate limit, server mengembalikan `429 Too Many Requests` dengan header `Retry-After`.
+
+### 2.6 Ringkasan Sesi Klien (`GET /api/v1/me` — `US-102`, `SR-034`, `SR-054`)
+
+**Response (`200 OK`, `Cache-Control: no-store, private`):**
+
+```json
+{
+  "data": {
+    "userId": "0193d700-0001-7000-8000-112233445566",
+    "role": "pemasok",
+    "verificationStatus": "verified",
+    "isProfileComplete": true
+  }
+}
+```
+
+### 2.7 Status Permintaan Gratis Saya pada Detail Barang (`GET /api/v1/listings/{id}/my-request-status` — `US-302`, `SR-054`)
+
+**Response (`200 OK`, `Cache-Control: no-store, private`):**
+
+```json
+{
+  "data": {
+    "hasActiveRequest": true,
+    "requestId": "0193d920-5555-7000-8000-998877665544",
+    "status": "pending",
+    "requestedQuantity": 5,
+    "cooldownEndsAt": null
+  }
+}
+```
+
+### 2.8 Detail & Polling Status Pesanan (`GET /api/v1/orders/{id}` — `US-402`, `US-404`, `US-407`, `SR-404-02`)
+
+**Response (`200 OK`, `Cache-Control: no-store, private`):**
+
+```json
+{
+  "data": {
+    "id": "0193d8c1-44aa-7120-8c33-9f8e7d6c5b4a",
+    "orderCode": "SW-20261206-84K2",
+    "status": "paid",
+    "quantity": 10,
+    "unitPriceSnapshot": 15000,
+    "totalAmount": 150000,
+    "listingTitleSnapshot": "Kain Perca Katun Combed 30s Campur",
+    "listingUnitSnapshot": "kg",
+    "paymentExpiresAt": "2026-12-06T05:10:00Z",
+    "paidAt": "2026-12-06T04:15:30Z",
+    "counterpartyWhatsappUrl": "https://wa.me/6281234567890?text=Halo%2C%20terkait%20pesanan%20SW-20261206-84K2%20di%20Swith."
+  }
+}
+```
+
+> `counterpartyWhatsappUrl` hanya disertakan (`non-null`) saat `status` bernilai `paid` hingga status final transaksi (`SR-404-02`); saat `pending_payment`, `cancelled`, atau `expired` nilainya `null`.
+
+### 2.9 Daftar Notifikasi In-App (`GET /api/v1/notifications` — `US-408`, `US-504`)
+
+- **Query Params:** `page` (default `1`), `limit` (`1..30`, default `20`, sesuai `005-pagination-filtering-sorting.md`).
+
+**Response (`200 OK`, `Cache-Control: no-store, private`):**
+
+```json
+{
+  "data": [
+    {
+      "id": "0193d930-7777-7000-8000-1234567890ab",
+      "type": "order_paid",
+      "title": "Pembayaran Diterima",
+      "message": "Pesanan SW-20261206-84K2 telah dibayar dan siap dikoordinasikan.",
+      "targetPath": "/supplier/orders",
+      "isRead": false,
+      "createdAt": "2026-12-06T04:15:31Z"
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "limit": 20,
+    "total": 12,
+    "totalPages": 1,
+    "unreadCount": 3
+  }
+}
+```
+
+### 2.10 Webhook Pembayaran iPaymu (`POST /api/v1/webhooks/payment` — `ADR-004`, `SR-402-03`–`05`)
+
+- **Header Keamanan:** Signature HMAC/verifikasi dari iPaymu (diverifikasi secara *fail-closed* sebelum memproses body; bila tidak valid/hilang → `401 Unauthorized`).
+- **Payload Notify (iPaymu Sandbox / Adapter):**
+
+```json
+{
+  "trx_id": "123456",
+  "sid": "session-id-ipaymu",
+  "reference_id": "SW-20261206-84K2",
+  "status": "berhasil",
+  "status_code": 1,
+  "amount": 150000
+}
+```
+
+- **Aturan Pemrosesan:**
+  - Server wajib memverifikasi ulang status transaksi ke API iPaymu (`PaymentGatewayAdapter`) sebelum mengubah status pesanan ke `paid` (`ADR-004`).
+  - Idempoten lewat tabel `webhook_events` (`provider_event_id` unik): duplikat callback tetap mengembalikan `200 OK` tanpa memicu mutasi ulang (`SR-402-04`).
+
+**Response (`200 OK`):**
+
+```json
+{
+  "ok": true
+}
+```
