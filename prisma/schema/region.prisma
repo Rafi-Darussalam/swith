@@ -1,0 +1,28 @@
+model Regency {
+  id        String     @id @db.VarChar(16)
+  name      String     @unique @db.VarChar(100)
+  isActive  Boolean    @default(true) @map("is_active")
+  districts District[]
+
+  supplierSubmissions SupplierProfileSubmission[]
+  requesterProfiles   RequesterProfile[]
+  listings            Listing[]
+
+  @@map("regencies")
+}
+
+model District {
+  id        String  @id @db.VarChar(16)
+  regencyId String  @map("regency_id") @db.VarChar(16)
+  name      String  @db.VarChar(100)
+  isActive  Boolean @default(true) @map("is_active")
+
+  regency             Regency                     @relation(fields: [regencyId], references: [id])
+  supplierSubmissions SupplierProfileSubmission[]
+  requesterProfiles   RequesterProfile[]
+  listings            Listing[]
+
+  @@unique([regencyId, name])
+  @@unique([id, regencyId])
+  @@map("districts")
+}
