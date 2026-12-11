@@ -91,4 +91,5 @@ pnpm dev
 - **Inisiasi Proyek (Visi, Masalah, Ruang Lingkup):** [docs/01-initiation/](docs/01-initiation/)
 - **Kebutuhan Produk & Keamanan:** [docs/02-requirements/](docs/02-requirements/)
 - **Desain Sistem:** [docs/03-system-design/README.md](docs/03-system-design/README.md)
+- **Panduan Development & Coding Standards:** [docs/04-development/README.md](docs/04-development/README.md)
 - **Architecture Decision Records (ADR):** [docs/03-system-design/08-adr/](docs/03-system-design/08-adr/)
