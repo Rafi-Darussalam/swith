@@ -1,7 +1,7 @@
 # Component Architecture (C4 Level 3)
 
 **Nama project:** Swith  
-**Status:** Draft Terkonsolidasi (`ADR-011`, `ADR-012`, `ADR-013` berstatus `Accepted`)  
+**Status:** Accepted  
 **Dokumen terkait:** [002-container-architecture.md](./002-container-architecture.md), [004-data-flow.md](./004-data-flow.md), [09-frontend/001-ui-component-architecture.md](../09-frontend/001-ui-component-architecture.md), [09-frontend/002-data-fetching-and-state-management.md](../09-frontend/002-data-fetching-and-state-management.md)
 
 ---

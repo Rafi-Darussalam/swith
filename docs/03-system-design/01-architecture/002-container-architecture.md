@@ -1,7 +1,7 @@
 # Container Architecture (C4 Level 2)
 
 **Nama project:** Swith  
-**Status:** Draft Terkonsolidasi (Next.js App Router, Prisma 7, Server Actions + Route Handlers Selektif, TanStack Query, dan shadcn/ui berstatus `Accepted`)  
+**Status:** Accepted  
 **Dokumen terkait:** [001-system-context.md](./001-system-context.md), [003-component-architecture.md](./003-component-architecture.md), [09-frontend/001-ui-component-architecture.md](../09-frontend/001-ui-component-architecture.md), [09-frontend/002-data-fetching-and-state-management.md](../09-frontend/002-data-fetching-and-state-management.md), [ADR-001](../08-adr/ADR-001-architecture-style.md), [ADR-002](../08-adr/ADR-002-web-framework-and-hosting.md), [ADR-011](../08-adr/ADR-011-backend-server-actions-and-api-boundaries.md), [ADR-012](../08-adr/ADR-012-data-fetching-tanstack-query.md), [ADR-013](../08-adr/ADR-013-ui-components-shadcn-ui.md)
 
 ---

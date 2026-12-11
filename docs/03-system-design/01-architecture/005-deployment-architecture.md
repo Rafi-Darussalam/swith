@@ -1,7 +1,7 @@
 # Deployment Architecture
 
 **Nama project:** Swith  
-**Status:** Draft (Belum Disetujui Tim — pilihan hosting masih `Proposed` di [ADR-002](../08-adr/ADR-002-web-framework-and-hosting.md))  
+**Status:** Accepted  
 **Dokumen terkait:** [002-container-architecture.md](./002-container-architecture.md), [07-infrastructure/003-deployment-and-ci-cd.md](../07-infrastructure/003-deployment-and-ci-cd.md)
 
 ---

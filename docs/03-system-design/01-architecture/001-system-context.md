@@ -1,7 +1,7 @@
 # System Context (C4 Level 1)
 
 **Nama project:** Swith  
-**Status:** Draft (Belum Disetujui Tim — masih dapat berubah)  
+**Status:** Accepted  
 **Dokumen terkait:** [001-project-vision.md](../../01-initiation/001-project-vision.md), [003-project-scope.md](../../01-initiation/003-project-scope.md), [002-container-architecture.md](./002-container-architecture.md)
 
 ---

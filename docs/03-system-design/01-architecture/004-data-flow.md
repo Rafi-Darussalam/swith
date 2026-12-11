@@ -1,7 +1,7 @@
 # Data Flow
 
 **Nama project:** Swith  
-**Status:** Draft Terkonsolidasi (`ADR-011`, `ADR-012` berstatus `Accepted`)  
+**Status:** Accepted  
 **Dokumen terkait:** [003-component-architecture.md](./003-component-architecture.md), [09-frontend/002-data-fetching-and-state-management.md](../09-frontend/002-data-fetching-and-state-management.md), [06-business-workflows/003-paid-order-and-escrow.md](../06-business-workflows/003-paid-order-and-escrow.md)
 
 ---
