@@ -62,7 +62,7 @@ Route Handlers hanya dipertahankan untuk kebutuhan autentikasi, integrasi ekster
 | `POST /api/auth/sign-up/email` | Publik | `US-101`, `SR-015`–`SR-017` | Registrasi email + kata sandi (8–128 char) + `role` (`pemasok`\|`peminta`) via Better Auth. |
 | `POST /api/auth/sign-in/email` | Publik | `US-102`, `SR-001`, `SR-003`, `SR-005` | Login via Better Auth; sesi baru mengganti lama; respons gagal identik. |
 | `POST /api/auth/sign-out` | Authenticated | `US-102`, `SR-002` | Invalidasi sesi di DB & hapus cookie (klien wajib menjalankan `queryClient.clear()`). |
-| `POST /api/v1/files/verification` | Pemasok | `US-103`, `US-105`, `SR-025`, `SR-031` | Unggah 1 berkas multipart JPG/PNG/PDF (maks 4 MB, `ADR-005`), cek _magic bytes_, header `429 Retry-After`. |
+| `POST /api/v1/files/verification` | Pemasok | `US-103`, `US-105`, `SR-025`, `SR-031` | Unggah 1 berkas multipart JPG/PNG/PDF (usulan maks 4 MB, `ADR-005`), cek _magic bytes_, header `429 Retry-After`. |
 | `GET /api/v1/files/verification/{fileId}` | Pemilik, Admin | `US-103`, `US-104`, `SR-025`, `SR-026` | Stream unduhan biner dari private bucket (`Content-Disposition: attachment`). |
 | `POST /api/v1/files/listing-photos` | Pemasok terverifikasi | `US-201`, `US-203`, `SR-059`, `SR-060` | Unggah foto barang multipart **JPG/PNG saja** (cek _magic bytes_, maks 5 foto). |
 | `POST /api/v1/webhooks/payment` | Payment Provider (Signature) | `US-402`, `SR-402-03`–`05` | Callback pembayaran/settlement (_fail-closed_ + idempoten via `webhook_events`). |
