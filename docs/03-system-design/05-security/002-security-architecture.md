@@ -1,7 +1,7 @@
 # Security Architecture and Trust Boundaries
 
 **Nama project:** Swith  
-**Status:** Draft (Belum Disetujui Tim — bukan klaim kepatuhan ASVS penuh; kontrol berstatus *Unverified*)  
+**Status:** Draft (Belum Disetujui Tim — bukan klaim kepatuhan ASVS penuh; kontrol berstatus _Unverified_)  
 **Dokumen terkait:** [001-threat-modeling.md](./001-threat-modeling.md), [003-application-security.md](./003-application-security.md)
 
 ---
@@ -45,9 +45,9 @@ flowchart LR
     PGW -- "HTTPS Webhook + Signature" --> Proxy
 ```
 
-## 2. Prinsip Pertahanan Berlapis (*Defense-in-Depth*)
+## 2. Prinsip Pertahanan Berlapis (_Defense-in-Depth_)
 
 1. **Edge Layer:** Memaksa HTTPS (`SR-010`), header anti-clickjacking (`SR-055`), dan ekstraksi IP klien dari proxy tepercaya.
-2. **Application Layer:** Validasi `Origin` pada seluruh mutasi (`SR-035`), *rate limiting*, validasi skema whitelist (`SR-028`, `SR-038`, `SR-049`, `SR-058`, `SR-063`), dan proyeksi field daftar putih (`SR-027`, `SR-052`, `SR-062`).
-3. **Database Layer:** Penegakan invarian akhir melalui `CHECK (stock_quantity >= 0)`, *partial unique index*, `SELECT ... FOR UPDATE`, dan *optimistic locking* (`SR-039`, `SR-043`, `SR-044`, `SR-047`, `SR-061`, `SR-401-04`).
+2. **Application Layer:** Validasi `Origin` pada seluruh mutasi (`SR-035`), _rate limiting_, validasi skema whitelist (`SR-028`, `SR-038`, `SR-049`, `SR-058`, `SR-063`), dan proyeksi field daftar putih (`SR-027`, `SR-052`, `SR-062`).
+3. **Database Layer:** Penegakan invarian akhir melalui `CHECK (stock_quantity >= 0)`, _partial unique index_, `SELECT ... FOR UPDATE`, dan _optimistic locking_ (`SR-039`, `SR-043`, `SR-044`, `SR-047`, `SR-061`, `SR-401-04`).
 4. **Fail-Closed External Integrations:** Kegagalan verifikasi webhook atau error gateway tidak pernah mengubah status transaksi/settlement menjadi berhasil (`SR-402-05`).

@@ -20,21 +20,21 @@ flowchart TB
 ```
 
 | Lapisan | Framework | Target Utama | Ketergantungan DB / Browser | Waktu Eksekusi di CI |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | **Unit Testing** | **Vitest** | Skema Zod `strict()`, fungsi murni, state machine, validator file, error mapper, domain service dg mock. | Tanpa DB, tanpa browser. | Sangat cepat (detik) — setiap PR. |
-| **Integration Testing** | **Vitest** | Domain Services + Prisma 7 + PostgreSQL constraint (`CHECK`, *partial unique index*, *row lock*), kontrol keamanan `SR-*`, webhook & cron idempotency. | PostgreSQL uji terisolasi (tanpa browser). | Cepat (< 1 menit) — setiap PR. |
-| **End-to-End Testing** | **Playwright** | *Critical user journeys* lintas peran (`US-101`–`US-505`), cookie sesi `HttpOnly`, upload berkas, alur pembayaran/escrow + webhook, isolasi akses antar peran. | Aplikasi Next.js ter-build + PostgreSQL uji + Chromium (Desktop & Mobile). | Menengah (1–3 menit) — setiap PR ke `master`. |
+| **Integration Testing** | **Vitest** | Domain Services + Prisma 7 + PostgreSQL constraint (`CHECK`, _partial unique index_, _row lock_), kontrol keamanan `SR-*`, webhook & cron idempotency. | PostgreSQL uji terisolasi (tanpa browser). | Cepat (< 1 menit) — setiap PR. |
+| **End-to-End Testing** | **Playwright** | _Critical user journeys_ lintas peran (`US-101`–`US-505`), cookie sesi `HttpOnly`, upload berkas, alur pembayaran/escrow + webhook, isolasi akses antar peran. | Aplikasi Next.js ter-build + PostgreSQL uji + Chromium (Desktop & Mobile). | Menengah (1–3 menit) — setiap PR ke `master`. |
 
 ## 2. Prinsip Anti-Duplikasi & Cakupan Realistis (MVP 14 Hari)
 
-1. **Jangan menguji ulang detail validasi di Playwright:** Kasus tepi validasi input (misal jumlah `0`, desimal, `1e3`, karakter ilegal `SR-049`/`SR-063`, *mass assignment* `SR-038`/`SR-058`) diuji tuntas di **Vitest** — bukan dengan mengulang puluhan submission form di Playwright.
-2. **Jangan menguji transaksi SQL dengan mock:** Konkurensi stok (`SR-046`, `SR-047`, `SR-401-04`), *partial unique index* (`SR-039`, `SR-043`, `SR-044`), dan `CHECK (stock_quantity >= 0)` wajib diuji di **Vitest Integration** terhadap PostgreSQL uji nyata.
+1. **Jangan menguji ulang detail validasi di Playwright:** Kasus tepi validasi input (misal jumlah `0`, desimal, `1e3`, karakter ilegal `SR-049`/`SR-063`, _mass assignment_ `SR-038`/`SR-058`) diuji tuntas di **Vitest** — bukan dengan mengulang puluhan submission form di Playwright.
+2. **Jangan menguji transaksi SQL dengan mock:** Konkurensi stok (`SR-046`, `SR-047`, `SR-401-04`), _partial unique index_ (`SR-039`, `SR-043`, `SR-044`), dan `CHECK (stock_quantity >= 0)` wajib diuji di **Vitest Integration** terhadap PostgreSQL uji nyata.
 3. **Jangan memaksa unit test untuk komponen presentasional `shadcn/ui`:** Primitif di `src/components/ui/` tidak wajib memiliki unit test; perilaku interaktif nyata diuji melalui **Playwright**.
-4. **Keterlacakan Persyaratan:** Setiap suite pengujian diberi referensi eksplisit ke ID `US-*` atau `SR-*` pada deskripsi `describe`/`test` agar status verifikasi kontrol di [05-security/003-application-security.md](../05-security/003-application-security.md) dapat dilacak dari *Unverified* menjadi *Verified*.
+4. **Keterlacakan Persyaratan:** Setiap suite pengujian diberi referensi eksplisit ke ID `US-*` atau `SR-*` pada deskripsi `describe`/`test` agar status verifikasi kontrol di [05-security/003-application-security.md](../05-security/003-application-security.md) dapat dilacak dari _Unverified_ menjadi _Verified_.
 
 ## 3. Lingkungan Uji & Isolasi
 
-- **Database Uji Terdedikasi:** Menggunakan `TEST_DATABASE_URL` (instance PostgreSQL terpisah melalui Docker Compose lokal atau *service container* di GitHub Actions) — **tidak pernah** menyentuh database staging atau produksi.
+- **Database Uji Terdedikasi:** Menggunakan `TEST_DATABASE_URL` (instance PostgreSQL terpisah melalui Docker Compose lokal atau _service container_ di GitHub Actions) — **tidak pernah** menyentuh database staging atau produksi.
 - **Adapter Eksternal Terisolasi:**
   - `PAYMENT_ADAPTER=mock` mengaktifkan implementasi deterministik dari `PaymentGatewayAdapter` (`ADR-004`).
   - `STORAGE_ADAPTER=local-test` (atau bucket uji terisolasi) untuk verifikasi upload/download berkas tanpa ketergantungan jaringan eksternal.

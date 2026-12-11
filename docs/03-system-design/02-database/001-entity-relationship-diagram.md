@@ -47,7 +47,7 @@ erDiagram
 ## 2. Ringkasan Relasi dan Kardinalitas
 
 | Relasi | Kardinalitas | Keterangan Bisnis |
-|---|---|---|
+| --- | --- | --- |
 | `users` → `supplier_profiles` | `1 : 0..1` | Hanya pengguna ber-role `pemasok`. Admin tidak punya profil (`SR-030`). |
 | `users` → `requester_profiles` | `1 : 0..1` | Hanya pengguna ber-role `peminta`. |
 | `supplier_profiles` → `supplier_profile_submissions` | `1 : 0..N` | Riwayat seluruh pengajuan pertama & revisi; maksimal 1 berstatus `pending` (`SR-039`). |

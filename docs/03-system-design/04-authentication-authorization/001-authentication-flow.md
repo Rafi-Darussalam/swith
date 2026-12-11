@@ -8,16 +8,16 @@
 
 ## 1. Registrasi (`US-101`)
 
-1. Server menerapkan *rate limit* per IP (`SR-016`), menormalisasi email (`trim` + `lowercase`), dan memvalidasi format serta keunikan email (`SR-017`).
+1. Server menerapkan _rate limit_ per IP (`SR-016`), menormalisasi email (`trim` + `lowercase`), dan memvalidasi format serta keunikan email (`SR-017`).
 2. Server hanya menerima `role` = `pemasok` atau `peminta`; permintaan dengan `admin` atau field status ditolak/diabaikan (`SR-015`).
-3. Kata sandi divalidasi panjang `8..128` karakter tanpa aturan komposisi, tanpa pemotongan, dan tanpa perubahan huruf (mendukung spasi & Unicode, `SR-011`). Input HTML bertipe `password`, mengizinkan paste dan *password manager* (`SR-013`).
+3. Kata sandi divalidasi panjang `8..128` karakter tanpa aturan komposisi, tanpa pemotongan, dan tanpa perubahan huruf (mendukung spasi & Unicode, `SR-011`). Input HTML bertipe `password`, mengizinkan paste dan _password manager_ (`SR-013`).
 4. Kata sandi di-hash dengan fungsi berbiaya tinggi (`scrypt`, `SR-012`); akun `pemasok` otomatis mendapat baris `supplier_profiles` berstatus `unsubmitted`.
 
 ## 2. Login, Logout, & Redirect Aman (`US-102`)
 
 - **Rate Limit & Respons Generik:** Lebih dari `[5]` kegagalan dalam `[15]` menit dari klien yang sama ditolak sementara (`429`) tanpa mengunci akun permanen (`SR-001`). Respons gagal (status HTTP & pesan) identik untuk email tidak terdaftar maupun kata sandi salah (`SR-005`).
-- **Rotasi & Invalidasi Sesi:** Login membuat sesi baru dan mengakhiri sesi lama (`SR-003`); logout menghapus sesi di server (`SR-002`) dan halaman terautentikasi mengirim `Cache-Control: no-store, private` + penanganan `pageshow` untuk mencegah *bfcache* pasca tombol Back (`US-102`).
-- **Redirect Pasca Login (`SR-009`):** Hanya menerima *relative internal path* (`/…`) yang sesuai peran pengguna. Jika tidak valid/tidak berhak, arahkan ke halaman default:
+- **Rotasi & Invalidasi Sesi:** Login membuat sesi baru dan mengakhiri sesi lama (`SR-003`); logout menghapus sesi di server (`SR-002`) dan halaman terautentikasi mengirim `Cache-Control: no-store, private` + penanganan `pageshow` untuk mencegah _bfcache_ pasca tombol Back (`US-102`).
+- **Redirect Pasca Login (`SR-009`):** Hanya menerima _relative internal path_ (`/…`) yang sesuai peran pengguna. Jika tidak valid/tidak berhak, arahkan ke halaman default:
   - `pemasok` terverifikasi → `/supplier/listings`
   - `pemasok` belum terverifikasi → `/supplier/verification-status`
   - `peminta` → `/listings`

@@ -3,6 +3,7 @@
 **Nama project:** Swith  
 **Status:** Draft Terkonsolidasi (Keputusan `Accepted`: **Next.js App Router**, **Prisma 7 ORM**, **Server Actions + Route Handlers Selektif (`ADR-011`)**, **TanStack Query (`ADR-012`)**, **shadcn/ui + Tailwind CSS v4 (`ADR-013`)**, **Vitest (`ADR-014`)**, **Playwright (`ADR-015`)**; keputusan vendor/infrastruktur pada `ADR-001`–`ADR-010` masih `Proposed`)  
 **Dokumen hulu:**
+
 - [001-project-vision.md](../01-initiation/001-project-vision.md)
 - [002-problem-statement.md](../01-initiation/002-problem-statement.md)
 - [003-project-scope.md](../01-initiation/003-project-scope.md)
@@ -16,7 +17,7 @@
 ## Struktur Dokumentasi
 
 | Folder | Fokus | Dokumen |
-|---|---|---|
+| --- | --- | --- |
 | `01-architecture/` | Konteks, container, komponen, aliran data, deployment | [001-system-context.md](./01-architecture/001-system-context.md), [002-container-architecture.md](./01-architecture/002-container-architecture.md), [003-component-architecture.md](./01-architecture/003-component-architecture.md), [004-data-flow.md](./01-architecture/004-data-flow.md), [005-deployment-architecture.md](./01-architecture/005-deployment-architecture.md) |
 | `02-database/` | ERD, skema tabel, integritas, indexing, siklus hidup | [001-entity-relationship-diagram.md](./02-database/001-entity-relationship-diagram.md), [002-database-schema.md](./02-database/002-database-schema.md), [003-data-integrity-and-constraints.md](./02-database/003-data-integrity-and-constraints.md), [004-indexing-and-performance.md](./02-database/004-indexing-and-performance.md), [005-data-lifecycle.md](./02-database/005-data-lifecycle.md) |
 | `03-api/` | Batas Server Actions vs Route Handlers, katalog operasi, kontrak, error, pagination | [001-api-overview.md](./03-api/001-api-overview.md), [002-api-endpoints.md](./03-api/002-api-endpoints.md), [003-request-response-contracts.md](./03-api/003-request-response-contracts.md), [004-error-handling.md](./03-api/004-error-handling.md), [005-pagination-filtering-sorting.md](./03-api/005-pagination-filtering-sorting.md) |

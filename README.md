@@ -28,11 +28,11 @@ pnpm dev
 
 ## Skrip yang Tersedia
 
-| Perintah | Deskripsi |
-| --- | --- |
-| `pnpm dev` | Menjalankan server pengembangan Next.js (`next dev`) |
-| `pnpm build` | Membangun aplikasi untuk produksi (`next build`) |
-| `pnpm start` | Menjalankan server produksi (`next start`) |
+| Perintah     | Deskripsi                                            |
+| ------------ | ---------------------------------------------------- |
+| `pnpm dev`   | Menjalankan server pengembangan Next.js (`next dev`) |
+| `pnpm build` | Membangun aplikasi untuk produksi (`next build`)     |
+| `pnpm start` | Menjalankan server produksi (`next start`)           |
 
 ## Struktur Proyek
 

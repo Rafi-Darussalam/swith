@@ -2,23 +2,23 @@
 
 - **ID:** `ADR-016`
 - **Status:** `Proposed`
-- **Konteks:** Proyek membutuhkan *linting* dan *formatting* kode JavaScript/TypeScript yang cepat, ketat, dan konsisten, baik untuk pengembangan manual maupun alur kerja berbantuan AI *coding agent*. Konfigurasi linter tradisional sering kali memakan waktu untuk dirawat dan lambat ketika basis kode membesar. Pengecekan tipe penuh (*typecheck*) di CI tetap dijalankan menggunakan `tsc --noEmit`, sementara Ultracite + Oxlint berfokus pada *linting* dan *formatting* (kecuali mode `--type-aware` diaktifkan secara eksplisit).
-- **Pernyataan Masalah:** *Toolchain* linter dan formatter apa yang digunakan untuk menjaga kualitas dan konsistensi kode secara otomatis tanpa beban konfigurasi manual yang kompleks?
+- **Konteks:** Proyek membutuhkan _linting_ dan _formatting_ kode JavaScript/TypeScript yang cepat, ketat, dan konsisten, baik untuk pengembangan manual maupun alur kerja berbantuan AI _coding agent_. Konfigurasi linter tradisional sering kali memakan waktu untuk dirawat dan lambat ketika basis kode membesar. Pengecekan tipe penuh (_typecheck_) di CI tetap dijalankan menggunakan `tsc --noEmit`, sementara Ultracite + Oxlint berfokus pada _linting_ dan _formatting_ (kecuali mode `--type-aware` diaktifkan secara eksplisit).
+- **Pernyataan Masalah:** _Toolchain_ linter dan formatter apa yang digunakan untuk menjaga kualitas dan konsistensi kode secara otomatis tanpa beban konfigurasi manual yang kompleks?
 - **Keputusan:**
-  - Menggunakan **Ultracite** sebagai lapisan preset *zero-configuration* yang diinisialisasi dengan *toolchain* **Oxlint** dan preset framework Swith (`npx ultracite init --linter oxlint --frameworks next react`, menggunakan preset `ultracite/oxlint/next` dan `react`).
-  - Mengaktifkan **475+ aturan** *linting* ketat (mencakup TypeScript, React, Next.js, Unicorn, Import, dan Promise) melalui konfigurasi minimal di `oxlint.config.ts`.
-  - Memasangkan **Oxlint** dengan **Oxfmt** (`oxfmt.config.ts`) agar aturan *formatting* dan *linting* selaras tanpa konflik.
-  - Menambahkan aturan *ignore* / pengecualian pada konfigurasi untuk menghindari *lint error* pada kode bawaan library atau hasil *generate*:
-    - `components/ui/**` (komponen *copy-and-own* dari `shadcn/ui`, [ADR-013](./ADR-013-ui-components-shadcn-ui.md)).
-    - Hasil *generate* Prisma 7 serta folder *build* (`.next/`, `coverage/`).
+  - Menggunakan **Ultracite** sebagai lapisan preset _zero-configuration_ yang diinisialisasi dengan _toolchain_ **Oxlint** dan preset framework Swith (`npx ultracite init --linter oxlint --frameworks next react`, menggunakan preset `ultracite/oxlint/next` dan `react`).
+  - Mengaktifkan **475+ aturan** _linting_ ketat (mencakup TypeScript, React, Next.js, Unicorn, Import, dan Promise) melalui konfigurasi minimal di `oxlint.config.ts`.
+  - Memasangkan **Oxlint** dengan **Oxfmt** (`oxfmt.config.ts`) agar aturan _formatting_ dan _linting_ selaras tanpa konflik.
+  - Menambahkan aturan _ignore_ / pengecualian pada konfigurasi untuk menghindari _lint error_ pada kode bawaan library atau hasil _generate_:
+    - `components/ui/**` (komponen _copy-and-own_ dari `shadcn/ui`, [ADR-013](./ADR-013-ui-components-shadcn-ui.md)).
+    - Hasil _generate_ Prisma 7 serta folder _build_ (`.next/`, `coverage/`).
     - Penyesuaian/pelonggaran aturan pada file tes (`*.test.ts`, `e2e/**`) apabila ada aturan yang terlalu kaku untuk kebutuhan pengujian.
-  - Menggunakan `ultracite check` pada *pipeline* CI/CD untuk validasi tanpa modifikasi berkas (bersamaan dengan `tsc --noEmit` untuk *typecheck*), dan `ultracite fix` pada lingkungan lokal (atau integrasi *editor*/*agent*) untuk perbaikan otomatis.
+  - Menggunakan `ultracite check` pada _pipeline_ CI/CD untuk validasi tanpa modifikasi berkas (bersamaan dengan `tsc --noEmit` untuk _typecheck_), dan `ultracite fix` pada lingkungan lokal (atau integrasi _editor_/_agent_) untuk perbaikan otomatis.
 - **Alternatif yang Dipertimbangkan:**
-  - *ESLint + Prettier*: Ekosistem sangat matang dan luas, namun performa eksekusinya lebih lambat pada proyek skala menengah-besar serta membutuhkan pemeliharaan banyak plugin dan konfigurasi manual agar tidak saling bertabrakan.
-  - *Biome*: Cepat dan terintegrasi dalam satu biner (serta juga didukung oleh Ultracite), namun kelengkapan aturan *linting* Oxlint (**475+ rules**, termasuk Unicorn, Promise, Next.js, dan Import) lebih komprehensif untuk menjaga kualitas kode proyek secara ketat.
+  - _ESLint + Prettier_: Ekosistem sangat matang dan luas, namun performa eksekusinya lebih lambat pada proyek skala menengah-besar serta membutuhkan pemeliharaan banyak plugin dan konfigurasi manual agar tidak saling bertabrakan.
+  - _Biome_: Cepat dan terintegrasi dalam satu biner (serta juga didukung oleh Ultracite), namun kelengkapan aturan _linting_ Oxlint (**475+ rules**, termasuk Unicorn, Promise, Next.js, dan Import) lebih komprehensif untuk menjaga kualitas kode proyek secara ketat.
 - **Konsekuensi:**
-  - **Positif:** Kecepatan *linting* dan *formatting* sangat tinggi (berbasis Rust), konfigurasi proyek tetap ringkas (*zero-config*), standar kode ketat sejak awal, dan siap digunakan oleh AI *coding agent*.
-  - **Negatif & Mitigasi:** Tim bergantung pada ekosistem Oxc (`oxlint`/`oxfmt`) dan preset Ultracite. **Oxfmt** masih tergolong baru (dukungan plugin terbatas dan belum memformat file `.prisma`). Apabila ada aturan ketat yang menghambat atau belum tersedia/sesuai, tim dapat melakukan *override* atau pengecualian aturan secara eksplisit di `oxlint.config.ts` selama disepakati bersama.
+  - **Positif:** Kecepatan _linting_ dan _formatting_ sangat tinggi (berbasis Rust), konfigurasi proyek tetap ringkas (_zero-config_), standar kode ketat sejak awal, dan siap digunakan oleh AI _coding agent_.
+  - **Negatif & Mitigasi:** Tim bergantung pada ekosistem Oxc (`oxlint`/`oxfmt`) dan preset Ultracite. **Oxfmt** masih tergolong baru (dukungan plugin terbatas dan belum memformat file `.prisma`). Apabila ada aturan ketat yang menghambat atau belum tersedia/sesuai, tim dapat melakukan _override_ atau pengecualian aturan secara eksplisit di `oxlint.config.ts` selama disepakati bersama.
 - **Dokumen Terkait:**
   - [07-infrastructure/001-technology-stack.md](../07-infrastructure/001-technology-stack.md)
   - [07-infrastructure/003-deployment-and-ci-cd.md](../07-infrastructure/003-deployment-and-ci-cd.md)

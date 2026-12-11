@@ -1,8 +1,7 @@
 # Problem Statement
 
 **Nama project:** Swith  
-**Status:** Disetujui
-**Dokumen terkait:** `project-vision.md`, `project-scope.md`
+**Status:** Disetujui **Dokumen terkait:** `project-vision.md`, `project-scope.md`
 
 ---
 
@@ -17,7 +16,7 @@ Bahan sisa produksi, barang berlebih, dan barang bekas yang masih layak pakai se
 ## 3. Pihak yang Terdampak
 
 | Pihak | Masalah yang dihadapi |
-|---|---|
+| --- | --- |
 | **Pemasok** (pabrik, toko, bengkel/usaha) | Barang sisa atau berlebih tidak tersalurkan, menumpuk, atau terbuang sebagai limbah. |
 | **Peminta** (UMKM, pengrajin, pengepul) | Sulit menemukan sumber bahan murah yang sesuai kebutuhan. |
 

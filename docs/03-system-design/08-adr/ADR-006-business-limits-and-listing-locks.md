@@ -6,10 +6,10 @@
 - **Keputusan (Usulan):** Mengusulkan nilai berikut pada modul konfigurasi server (masih dapat disesuaikan tim):
 
 | Parameter | Rujukan | Nilai Usulan |
-|---|---|---|
+| --- | --- | --- |
 | Login gagal maksimal / jendela | `US-102`, `SR-001` | `5` kali / `15` menit per IP |
 | Registrasi maksimal / jendela | `US-101`, `SR-016` | `5` kali / `15` menit per IP |
-| Masa sesi tidak aktif (*idle*) | `US-102`, `SR-006` | `7` hari (`updateAge: 1` hari) |
+| Masa sesi tidak aktif (_idle_) | `US-102`, `SR-006` | `7` hari (`updateAge: 1` hari) |
 | Berkas verifikasi Pemasok | `US-103`, `SR-025`, `SR-031` | 1–3 berkas, **JPG/PNG/PDF**, maks `4 MB` (usulan Vercel), laju `10` / `10` menit |
 | Foto barang publik (`US-201`) | `US-201`, `US-203`, `SR-059` | 1–5 foto per postingan, **JPG atau PNG saja** (sesuai `SR-059`), maks `4 MB` (usulan Vercel) |
 | Laju edit profil / revisi | `US-105`, `SR-041` | `3` perubahan / `24` jam per akun |

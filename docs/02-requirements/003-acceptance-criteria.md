@@ -11,6 +11,7 @@ Setiap bagian di bawah berisi acceptance criteria untuk satu user story, diurutk
 ## Epic E1: Akun & Verifikasi
 
 ### US-101: Registrasi
+
 - Pendaftaran memakai email dan kata sandi.
 - Email dibandingkan tanpa membedakan huruf besar atau kecil, dan spasi di awal dan akhir diabaikan. Format email yang tidak valid ditolak. Email harus unik (SR-017).
 - Pengguna memilih satu peran: hanya Pemasok atau Peminta yang bisa dipilih. Permintaan pendaftaran yang menyertakan peran lain (misalnya Admin) ditolak (SR-015).
@@ -25,6 +26,7 @@ Setiap bagian di bawah berisi acceptance criteria untuk satu user story, diurutk
 - Tidak ada akun Admin dengan kredensial bawaan. Akun Admin pertama dibuat lewat proses terkontrol, bukan pendaftaran publik (SR-014).
 
 ### US-102: Login dan logout
+
 - Login dengan kredensial valid mengembalikan pengguna ke halaman yang tadi dia akses, selama halaman itu boleh diakses oleh perannya (SR-009).
 - Jika halaman tadi tidak boleh diakses oleh perannya, atau tidak ada halaman sebelumnya, pengguna diarahkan ke halaman default sesuai perannya:
   - Pemasok ke daftar postingan saya.
@@ -42,9 +44,11 @@ Setiap bagian di bawah berisi acceptance criteria untuk satu user story, diurutk
 - Sesi pengguna tidak dapat dibaca oleh skrip di halaman (SR-007).
 
 ### US-103: Profil usaha
+
 Profil memiliki dua jalur menurut peran. Pemasok melalui verifikasi Admin. Peminta menyimpan profil langsung tanpa verifikasi.
 
 **Berlaku untuk keduanya**
+
 - Nama berupa teks sepanjang 2 sampai 100 karakter (nama usaha bagi Pemasok, nama usaha atau nama pengrajin bagi Peminta).
 - Kota/kabupaten dan kecamatan dipilih dari daftar wilayah cakupan (Bandung dan sekitarnya). Pilihan kecamatan mengikuti kota/kabupaten yang dipilih. Daftar wilayah yang sama dipakai di US-201 dan filter US-304.
 - Kontak berupa nomor WhatsApp Indonesia yang diawali 08, +62, atau 62. Spasi dan tanda hubung diabaikan, dan nomor disimpan dalam satu format seragam. Panjang nomor 10 sampai 14 digit, tidak termasuk spasi dan tanda hubung.
@@ -55,6 +59,7 @@ Profil memiliki dua jalur menurut peran. Pemasok melalui verifikasi Admin. Pemin
 - Permintaan yang mengubah data (misalnya kirim profil dan unggah berkas) hanya diterima dari aplikasi ini sendiri, bukan dari situs lain (SR-035).
 
 **Pemasok**
+
 - Semua field wajib: nama usaha, jenis usaha, kota/kabupaten dan kecamatan, kontak (WhatsApp), dan berkas pendukung identitas usaha.
 - Jenis usaha dipilih dari daftar, tidak diketik bebas: Pabrik, Toko, Bengkel, Lainnya.
 - Berkas pendukung berjumlah 1 sampai 3 per profil, berupa foto tempat usaha atau dokumen usaha (misalnya NIB). Jenis berkas yang diterima hanya JPG, PNG, atau PDF, dengan ukuran maksimal [5 MB] per berkas. Formulir menjelaskan jenis berkas yang diterima dan bahwa KTP pribadi tidak diminta (SR-025).
@@ -67,6 +72,7 @@ Profil memiliki dua jalur menurut peran. Pemasok melalui verifikasi Admin. Pemin
 - Pemasok yang ditolak dapat memperbaiki profil dan mengirim ulang. Profil masuk antrean lagi, dan alasan penolakan sebelumnya tetap terlihat.
 
 **Peminta**
+
 - Semua field wajib: nama, jenis, kota/kabupaten dan kecamatan, dan kontak (WhatsApp). Jenis dipilih dari daftar, tidak diketik bebas: UMKM, Pengrajin, Pengepul, Lainnya. Tidak ada berkas dan tidak ada review Admin.
 - Profil tersimpan langsung. Profil dianggap lengkap bila semua field wajib terisi dan valid. Kelengkapan dihitung server, bukan dikirim klien.
 - Hanya Peminta dengan profil lengkap yang dapat memesan (US-401) dan meminta barang gratis (US-501). Peminta tanpa profil lengkap diarahkan ke halaman "lengkapi profil".
@@ -74,6 +80,7 @@ Profil memiliki dua jalur menurut peran. Pemasok melalui verifikasi Admin. Pemin
 - Permintaan Peminta yang menyertakan berkas atau status verifikasi ditolak atau diabaikan (SR-030).
 
 ### US-104: Verifikasi oleh Admin
+
 - Antrean verifikasi dan aksi setuju atau tolak hanya dapat diakses Admin. Pemasok, Peminta, dan pengunjung yang membuka antrean atau mengirim keputusan ditolak (SR-032).
 - Antrean hanya berisi Pemasok. Admin melihat daftar pengiriman profil Pemasok (pengajuan pertama atau revisi dari US-105) yang berstatus "menunggu verifikasi", diurutkan dari yang paling lama dikirim. Setiap baris menampilkan nama usaha, jenis usaha, kota/kabupaten, tanggal kirim, dan penanda "pengajuan pertama" atau "revisi". Bila tidak ada, tampil pesan "Tidak ada pengguna yang menunggu verifikasi".
 - Admin dapat membuka profil lengkap beserta berkasnya (berkas dibuka sebagai unduhan, SR-025) dan riwayat keputusan sebelumnya pada profil itu. Untuk revisi, Admin juga melihat perbandingan nilai lama dan baru sebagai teks (SR-029).
@@ -87,6 +94,7 @@ Profil memiliki dua jalur menurut peran. Pemasok melalui verifikasi Admin. Pemin
 ### US-105: Edit profil
 
 **Pemasok**
+
 - Edit profil hanya tersedia bagi Pemasok yang sudah terverifikasi (punya profil aktif). Pemasok berstatus lain mengikuti US-103: belum kirim mengisi profil pertama, menunggu terkunci, ditolak mengirim ulang pengajuan pertama.
 - Edit tidak mengubah profil aktif. Edit membuat revisi berstatus "menunggu verifikasi". Selama revisi menunggu, lencana, halaman publik, postingan, dan pesanan tetap memakai profil aktif, dan status akun tetap "terverifikasi" (SR-040).
 - Semua field profil Pemasok (nama usaha, jenis usaha, kota/kabupaten dan kecamatan, WhatsApp, berkas pendukung) dapat direvisi. Perubahan pada field mana pun membutuhkan persetujuan Admin. Revisi yang isinya sama persis dengan profil aktif ditolak dengan pesan "tidak ada perubahan".
@@ -98,11 +106,13 @@ Profil memiliki dua jalur menurut peran. Pemasok melalui verifikasi Admin. Pemin
 - Pemilik melihat status revisinya (menunggu, disetujui, ditolak) terpisah dari status akunnya.
 
 **Peminta**
+
 - Peminta mengubah profilnya langsung. Perubahan tersimpan tanpa review Admin.
 - Profil harus tetap lengkap dan valid setelah perubahan. Mengosongkan field wajib ditolak.
 - Perubahan tidak memengaruhi pesanan atau permintaan yang sudah berjalan, karena nama dan WhatsApp Peminta pada pesanan atau permintaan itu disalin saat dibuat (SR-045).
 
 **Berlaku untuk keduanya**
+
 - Perubahan memakai aturan isian dan validasi yang sama dengan US-103 (SR-028, SR-029).
 - Hanya pemilik profil yang dapat mengubahnya. Identitas pemilik ditentukan dari sesi, bukan dari data yang dikirim klien. Pengguna lain, walaupun sudah login dan mengetahui alamat atau ID-nya, ditolak (SR-037).
 - Permintaan edit hanya menerima field profil yang diizinkan. Peran, status, ID pengguna, ID profil, ID revisi, dan tanggal yang dikirim klien ditolak atau diabaikan (SR-038).
@@ -179,6 +189,7 @@ Profil memiliki dua jalur menurut peran. Pemasok melalui verifikasi Admin. Pemin
 ## Epic E4: Transaksi Berbayar (Escrow)
 
 ### US-401: Membuat pesanan
+
 - Hanya pengguna dengan peran Peminta yang memiliki profil lengkap (US-103) yang dapat membuat pesanan. Peminta dengan profil belum lengkap diarahkan ke halaman "lengkapi profil". Kelengkapan profil dihitung di server dan perubahan profil berlaku pada permintaan berikutnya tanpa perlu login ulang. Pengguna belum login, Pemasok, dan Admin ditolak (SR-401-01, SR-034).
 - Pesanan hanya dapat dibuat untuk barang berbayar yang berstatus "aktif" (bukan barang gratis, "ditutup", atau "habis") (SR-401-01, SR-401-02).
 - Jumlah pesanan harus berupa bilangan bulat minimal 1 dan tidak melebihi stok tersisa. Permintaan dengan jumlah kurang dari 1, bukan bilangan bulat, atau melebihi stok tersisa ditolak dengan keterangan penyebabnya tanpa membuat pesanan (SR-401-02).
@@ -192,6 +203,7 @@ Profil memiliki dua jalur menurut peran. Pemasok melalui verifikasi Admin. Pemin
 - Permintaan yang mengubah data hanya diterima dari aplikasi ini sendiri, bukan dari situs lain (SR-035).
 
 ### US-402: Pembayaran escrow (sandbox)
+
 - Hanya Peminta pemilik pesanan yang dapat memulai pembayaran atau membatalkan pesanan, dan hanya ketika pesanan berstatus "Menunggu pembayaran". Permintaan dari pengguna lain atau pada status selain "Menunggu pembayaran" ditolak tanpa mengubah status pesanan (SR-402-01, SR-402-02).
 - Saat memulai pembayaran, Peminta diarahkan ke halaman pembayaran penyedia pembayaran berlisensi (sandbox) dengan nominal sesuai total harga yang terkunci saat pesanan dibuat; perubahan harga barang setelah pesanan dibuat tidak mengubah nominal pembayaran tersebut (SR-401-02).
 - Status pesanan hanya berubah menjadi "Dibayar" (dengan dana tertahan) setelah konfirmasi keberhasilan diterima secara sah dari penyedia pembayaran, bukan dari perubahan alamat atau parameter di browser pengguna; bila verifikasi konfirmasi gagal atau error, status tidak berubah (SR-402-03, SR-402-05).
@@ -203,6 +215,7 @@ Profil memiliki dua jalur menurut peran. Pemasok melalui verifikasi Admin. Pemin
 - Permintaan pengguna yang mengubah data (memulai pembayaran dan membatalkan pesanan) hanya diterima dari aplikasi ini sendiri, bukan dari situs lain (SR-035).
 
 ### US-403: Konfirmasi barang diterima
+
 - Hanya Peminta pemilik pesanan yang dapat mengonfirmasi penerimaan barang, dan hanya ketika pesanan berstatus "Dibayar". Permintaan dari pihak lain (termasuk Pemasok atau Peminta lain) maupun pada status selain "Dibayar" ditolak tanpa mengubah status pesanan atau melepas dana (SR-402-01, SR-402-02).
 - Setelah dikonfirmasi, sistem memproses pelepasan dana ke Pemasok melalui penyedia pembayaran; status pelepasan dana dilacak terpisah sesuai kondisi aktual (Menunggu, Diproses, Gagal, Berhasil).
 - Status pesanan berubah menjadi "Selesai" hanya setelah pelepasan dana terkonfirmasi berhasil oleh penyedia pembayaran; apabila proses pelepasan dana gagal atau tertunda, status pesanan tetap "Dibayar" agar dapat dicoba ulang secara aman (SR-402-02, SR-402-03, SR-402-05).
@@ -210,12 +223,14 @@ Profil memiliki dua jalur menurut peran. Pemasok melalui verifikasi Admin. Pemin
 - Permintaan yang mengubah data hanya diterima dari aplikasi ini sendiri, bukan dari situs lain (SR-035).
 
 ### US-404: Pesanan masuk (Pemasok)
+
 - Pemasok hanya dapat melihat daftar dan detail pesanan untuk barang miliknya sendiri; akses terhadap pesanan milik Pemasok lain ditolak (SR-402-01, SR-026).
 - Pesanan tampil di daftar pesanan masuk Pemasok sejak berstatus "Menunggu pembayaran" dengan informasi barang, jumlah, total harga, status pesanan, serta nama, jenis, dan wilayah Peminta dari salinan pada pesanan (ditampilkan sebagai teks, bukan HTML atau skrip), tanpa informasi sensitif pembayaran (SR-045, SR-026, SR-029, SR-404-01).
 - Kontak (WhatsApp) Peminta dan Pemasok disembunyikan (tidak dikirimkan ke halaman pengguna) selama pesanan berstatus "Menunggu pembayaran" dan tetap tersembunyi jika pesanan menjadi "Dibatalkan" (SR-026, SR-404-01, SR-404-02).
 - Setelah status "Dibayar" hingga transaksi berakhir ("Selesai" atau "Dikembalikan"), kontak WhatsApp Peminta (dari salinan pada pesanan) terlihat oleh Pemasok dan kontak WhatsApp Pemasok (dari profil aktif Pemasok) terlihat oleh Peminta, agar pengambilan barang dapat dikoordinasikan (SR-045, SR-040, SR-026, SR-404-02).
 
 ### US-405: Laporkan masalah
+
 - Hanya Peminta pemilik pesanan yang dapat mengirim laporan, dan hanya pada pesanan berstatus "Dibayar" yang belum memulai proses pelepasan dana. Pengajuan dari pihak lain, pada status selain "Dibayar", saat pelepasan dana sudah dimulai (status pelepasan dana Menunggu, Diproses, Gagal, atau Berhasil), atau laporan ganda untuk pesanan yang sama ditolak (SR-402-01, SR-402-02, SR-401-04).
 - Alasan tertulis wajib diisi (tidak kosong atau hanya berisi spasi) dengan batas panjang sesuai ketentuan (`[N]`–`[M]` karakter), tanpa kewajiban melampirkan foto, dan ditampilkan sebagai teks bukan HTML atau skrip (SR-405-01, SR-029).
 - Setelah laporan dikirim, status pesanan menjadi "Dilaporkan", dana tetap tertahan, dan penghitungan konfirmasi otomatis berhenti (SR-402-02).
@@ -227,18 +242,21 @@ Profil memiliki dua jalur menurut peran. Pemasok melalui verifikasi Admin. Pemin
 - Permintaan yang mengubah data (kirim laporan dan penetapan keputusan Admin) hanya diterima dari aplikasi ini sendiri, bukan dari situs lain (SR-035).
 
 ### US-406: Konfirmasi otomatis
+
 - Pesanan yang tetap berstatus "Dibayar" selama `[7]` hari sejak waktu pembayaran berhasil dikonfirmasi, tanpa konfirmasi penerimaan, laporan masalah, maupun proses pelepasan dana yang sudah berjalan, otomatis memproses pelepasan dana ke Pemasok dan mengubah status pesanan menjadi "Selesai" setelah pelepasan dana berhasil dikonfirmasi (SR-402-02, SR-402-03, SR-402-05).
 - Konfirmasi otomatis tidak berjalan apabila pesanan sudah berstatus "Dilaporkan", "Selesai", atau "Dikembalikan", maupun apabila konfirmasi manual (termasuk saat pelepasan dana masih berstatus Menunggu, Diproses, atau Gagal) atau laporan masalah sudah masuk dan mengunci pesanan lebih dulu (SR-402-02, SR-401-04).
 - Begitu proses pelepasan dana dari konfirmasi otomatis dimulai (status pelepasan dana Menunggu, Diproses, atau Gagal), pengajuan laporan masalah maupun pemicu pelepasan dana baru ditolak meskipun status pesanan masih "Dibayar"; pelepasan dana yang tertunda atau gagal hanya diselesaikan melalui percobaan ulang idempoten dan tidak pernah melepas dana lebih dari satu kali (SR-401-04, SR-402-02, SR-402-04).
 
 ### US-407: Riwayat pesanan
+
 - Peminta hanya dapat melihat daftar dan detail riwayat pesanan miliknya sendiri; akses terhadap detail pesanan milik Peminta lain ditolak (SR-402-01).
-- Daftar riwayat pesanan diurutkan dari pesanan terbaru dan menampilkan maksimal `[30]` data per halaman; jika jumlah riwayat melebihi `[30]` data, sisa riwayat tersedia pada halaman berikutnya melalui navigasi halaman (*pagination*) (SR-407-01).
+- Daftar riwayat pesanan diurutkan dari pesanan terbaru dan menampilkan maksimal `[30]` data per halaman; jika jumlah riwayat melebihi `[30]` data, sisa riwayat tersedia pada halaman berikutnya melalui navigasi halaman (_pagination_) (SR-407-01).
 - Batas maksimal `[30]` data per halaman dan parameter halaman divalidasi di server: permintaan ukuran halaman melebihi `[30]` atau nomor halaman kurang dari 1 (atau bukan bilangan bulat) ditolak atau dibatasi ke maksimal `[30]` di server, sedangkan permintaan halaman yang melebihi total halaman menampilkan daftar kosong atau halaman terakhir tanpa error (SR-407-01).
 - Setiap entri menampilkan nama barang, jumlah, total harga, status pesanan, serta status pelepasan atau pengembalian dana jika ada, tanpa informasi sensitif pembayaran dan hanya menampilkan kontak Pemasok sesuai aturan status pada US-404 (SR-404-01, SR-404-02).
 - Jika Peminta belum memiliki pesanan, ditampilkan keterangan bahwa belum ada riwayat pesanan.
 
 ### US-408: Notifikasi status pesanan
+
 - Pemasok menerima notifikasi di dalam aplikasi saat ada pesanan masuk ("Menunggu pembayaran") dan saat status pesanan berubah menjadi "Dibayar", "Dibatalkan", "Dilaporkan", "Selesai", atau "Dikembalikan".
 - Peminta menerima notifikasi di dalam aplikasi setiap kali status pesanannya berubah (termasuk "Dibayar", "Dibatalkan", "Dilaporkan", "Selesai", dan "Dikembalikan") serta saat proses pengembalian dana berhasil.
 - Pengulangan pemicu perubahan status yang sama tidak menghasilkan notifikasi duplikat (SR-402-04).
@@ -251,6 +269,7 @@ Profil memiliki dua jalur menurut peran. Pemasok melalui verifikasi Admin. Pemin
 ## Epic E5: Barang Gratis
 
 ### US-501: Ajukan permintaan barang gratis
+
 - Peminta mengisi jumlah yang dibutuhkan dan catatan singkat (opsional). Satuan barang ditampilkan di samping isian jumlah. Formulir menyatakan bahwa Pemasok berhak menyetujui atau menolak permintaan. Tidak ada verifikasi penggunaan barang.
 - Jumlah berupa bilangan bulat positif dan tidak boleh melebihi stok tersisa saat pengajuan. Nol, negatif, desimal, notasi lain (misalnya `1e3`), dan nilai bukan angka ditolak dengan pesan yang jelas (SR-049).
 - Catatan boleh dikosongkan. Bila diisi, panjangnya 2 sampai 300 karakter dan berupa teks biasa. Catatan tampil apa adanya sebagai teks, tanpa tautan aktif, dan tidak dijalankan (SR-029).
@@ -266,6 +285,7 @@ Profil memiliki dua jalur menurut peran. Pemasok melalui verifikasi Admin. Pemin
 - Permintaan yang mengubah data hanya diterima dari aplikasi ini sendiri, bukan dari situs lain (SR-035).
 
 ### US-502: Setujui atau tolak permintaan
+
 - Pemasok melihat daftar permintaan pada setiap barang gratis miliknya, diurutkan dari yang paling lama. Setiap permintaan menampilkan nama, jenis, dan wilayah Peminta (dari salinan, SR-045), label "Peminta belum diverifikasi", jumlah beserta satuan, catatan, tanggal kirim, dan status. WhatsApp Peminta tidak tampil sebelum permintaan disetujui (SR-026, SR-051). Hanya Pemasok pemilik barang yang dapat melihat daftar ini (SR-048).
 - Admin dan pengguna lain tidak memiliki akses ke permintaan barang gratis (SR-048).
 - Pemasok dapat menyetujui atau menolak permintaan "Menunggu", satu per satu. Persetujuan hanya untuk jumlah penuh yang diminta. Keputusan pada satu permintaan tidak membatalkan permintaan lain.
@@ -281,6 +301,7 @@ Profil memiliki dua jalur menurut peran. Pemasok melalui verifikasi Admin. Pemin
 - Permintaan yang mengubah data hanya diterima dari aplikasi ini sendiri, bukan dari situs lain (SR-035).
 
 ### US-503: Kontak terbuka setelah disetujui
+
 - Pada permintaan "Disetujui", Peminta melihat kontak Pemasok (tautan WhatsApp) dan Pemasok melihat kontak Peminta. Kontak hanya tampil selama status "Disetujui". Setelah persetujuan dibatalkan, kontak tidak tampil lagi (SR-051).
 - Kontak Pemasok dibaca dari profil aktif (SR-040). Kontak Peminta dibaca dari salinan pada permintaan (SR-045).
 - Kontak tidak pernah tampil bagi Peminta atau Pemasok lain, dan tidak ikut dikirim pada daftar permintaan sebelum disetujui (SR-051).
@@ -288,11 +309,13 @@ Profil memiliki dua jalur menurut peran. Pemasok melalui verifikasi Admin. Pemin
 - Pengambilan barang diatur sendiri di luar platform. Tidak ada status "Selesai" di dalam aplikasi.
 
 ### US-504: Notifikasi permintaan
+
 - Pemasok mendapat notifikasi saat ada permintaan masuk. Permintaan baru pada barang yang sama digabung menjadi satu notifikasi beserta jumlah permintaan barunya, supaya Pemasok tidak dibanjiri.
 - Peminta mendapat notifikasi saat permintaannya disetujui, ditolak (termasuk penolakan otomatis karena postingan ditutup), kedaluwarsa, atau persetujuannya dibatalkan.
 - Notifikasi tampil di dalam aplikasi sebagai teks dan tidak memuat WhatsApp (SR-029, SR-051).
 
 ### US-505: Permintaan saya
+
 - Peminta melihat daftar permintaannya: barang, jumlah beserta satuan, status, tanggal kirim, dan alasan penolakan bila ada. Daftar diurutkan dari yang terbaru dan hanya memuat permintaan miliknya (SR-048, SR-052). Daftar tidak disimpan bersama pengguna lain (SR-054).
 - Permintaan "Disetujui" menampilkan kontak Pemasok (US-503).
 - Peminta dapat membatalkan permintaan "Menunggu". Status menjadi "Dibatalkan", jatah permintaan kembali, dan pengajuan ulang pada barang yang sama ditolak sementara sesuai US-501 (SR-044).

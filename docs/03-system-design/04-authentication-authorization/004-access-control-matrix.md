@@ -9,7 +9,7 @@
 ## Matriks Kontrol Akses per Peran & Status Akun
 
 | Resource / Aksi | Pengunjung | Pemasok (Belum Terverifikasi) | Pemasok (Terverifikasi) | Peminta (Profil Belum Lengkap) | Peminta (Profil Lengkap) | Admin |
-|---|:---:|:---:|:---:|:---:|:---:|:---:|
+| --- | :-: | :-: | :-: | :-: | :-: | :-: |
 | Lihat & cari katalog barang publik (`US-301`–`304`, `SR-062`, `SR-063`) | Ya | Dialihkan ke status | Ya | Ya | Ya | Ya |
 | Lihat status verifikasi & isi profil pertama (`US-103`) | Tidak | Ya (sendiri) | Ya (lihat profil) | Ya (lengkapi) | Ya (lihat profil) | Tidak (`SR-030`) |
 | Edit profil / kirim revisi + re-auth (`US-105`, `SR-042`) | Tidak | Tidak (kirim ulang jika ditolak) | Ya (revisi ke Admin) | Tidak | Ya (langsung) | Tidak |
