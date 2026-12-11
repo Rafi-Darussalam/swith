@@ -21,12 +21,12 @@ flowchart TB
     Features --> Shared["Shared UI Patterns<br/>(src/components/shared/)<br/>StatusBadge, ConfirmDialog, EmptyState, PaginationBar, FileUploadField"]
     Features --> UI["UI Primitives (shadcn/ui — Copy-and-Own)<br/>(src/components/ui/)<br/>Button, Input, Dialog, Sheet, Select, Form, Table, Badge, Toast"]
     Shared --> UI
-    UI --> Radix["Radix UI Primitives + Tailwind CSS v4 Tokens"]
+    UI --> BaseUI["Base UI (@base-ui/react) + Tailwind CSS v4 Tokens"]
 ```
 
 | Lapisan | Lokasi | Kepemilikan & Aturan |
 | --- | --- | --- |
-| **UI Primitives (`shadcn/ui`)** | `src/components/ui/` | **Bebas logika bisnis & domain.** Hanya berisi primitif tampilan, varian `cva`, dan aksesibilitas Radix. Kustomisasi dilakukan melalui token CSS atau varian eksplisit, bukan _hardcode_ logika fitur. |
+| **UI Primitives (`shadcn/ui`)** | `src/components/ui/` | **Bebas logika bisnis & domain.** Hanya berisi primitif tampilan, varian `cva`, dan aksesibilitas Base UI. Kustomisasi dilakukan melalui token CSS atau varian eksplisit, bukan _hardcode_ logika fitur. |
 | **Shared UI Patterns** | `src/components/shared/` | Komposisi lintas epic yang dapat dipakai ulang: `StatusBadge` (status pesanan/permintaan/verifikasi), `ConfirmDialog` (konfirmasi aksi destruktif seperti tutup postingan `US-204` atau batal persetujuan `US-502`), `EmptyState`, `ErrorAlert`, `PaginationBar`, `FileUploadField`. |
 | **Feature Components** | `src/features/<domain>/components/` | Komponen spesifik domain (`auth`, `profile`, `listing`, `order`, `free-request`, `notification`, `admin`). Diperbolehkan mengikat _Server Actions_, _TanStack Query hooks_, dan skema validasi Zod domain. |
 
@@ -53,6 +53,6 @@ Seluruh formulir kompleks Swith (registrasi `US-101`, profil usaha & revisi `US-
 
 ## 6. Aksesibilitas & Keamanan Rendering (`SR-029`)
 
-- **Aksesibilitas (WAI-ARIA):** Memanfaatkan perilaku bawaan Radix UI (_focus trap_ pada `Dialog`/`AlertDialog`/`Sheet`, navigasi keyboard pada `Select`/`DropdownMenu`, asosiasi `aria-describedby` & `aria-invalid` pada field form error).
+- **Aksesibilitas (WAI-ARIA):** Memanfaatkan perilaku bawaan Base UI (_focus trap_ pada `Dialog`/`AlertDialog`/`Sheet`, navigasi keyboard pada `Select`/`DropdownMenu`, asosiasi `aria-describedby` & `aria-invalid` pada field form error).
 - **Responsif Mobile-First:** Filter katalog (`US-304`) menggunakan `Sheet` (drawer) pada viewport mobile (`390px`) dan panel samping pada desktop; tabel dashboard menggunakan wrapper _horizontal scroll_ atau _card list_ pada mobile.
 - **Pencegahan XSS (`SR-029`):** Seluruh teks dari pengguna (nama usaha, deskripsi barang, catatan, alasan penolakan/sengketa) wajib dirender sebagai JSX text biasa — **dilarang** menggunakan `dangerouslySetInnerHTML`. Tautan WhatsApp (`US-503`) wajib menggunakan `rel="noopener noreferrer"` (`SR-050`).
