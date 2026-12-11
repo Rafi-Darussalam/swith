@@ -34,6 +34,7 @@
   },
   "devDependencies": {
     "@interfere/landmines": "^0.1.1",
+    "@playwright/test": "^1.65.2",
     "@shadcn/lint": "^0.2.5",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
