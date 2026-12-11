@@ -1,6 +1,6 @@
 # ADR-009: Usulan Mekanisme Scheduler Cron 5 Menit (`pg_cron` / `cron-job.org`) & Retry Idempoten
 
-- **Status:** `Proposed` (Draft — belum disetujui tim, masih dapat berubah)
+- **Status:** `Accepted`
 - **Konteks:** Paket gratis (Hobby) Vercel membatasi Vercel Cron menjadi 1× per hari, sedangkan kedaluwarsa pesanan berbayar (`60` menit, `US-402`) dan retry payout/refund membutuhkan interval yang lebih rapat.
 - **Pernyataan Masalah:** Bagaimana menjalankan tugas terjadwal secara andal tanpa menambah infrastruktur message broker?
 - **Keputusan (Usulan):**

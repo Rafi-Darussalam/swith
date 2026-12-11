@@ -1,7 +1,7 @@
 # Workflow: Scheduler and Background Jobs
 
 **Nama project:** Swith  
-**Status:** Draft (Belum Disetujui Tim — mekanisme cron masih `Proposed` di [ADR-009](../08-adr/ADR-009-scheduler-and-idempotent-retry.md))  
+**Status:** Accepted ([ADR-009](../08-adr/ADR-009-scheduler-and-idempotent-retry.md))  
 **Story & SR:** `US-402`, `US-403`, `US-405`, `US-406`, `US-501`, `SR-043`, `SR-053`, `SR-402-04`
 
 ---

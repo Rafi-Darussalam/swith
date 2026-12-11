@@ -23,6 +23,6 @@
 | **Object Storage** | **Supabase Storage** (Private & Public Buckets; alt. Cloudflare R2) | `Proposed` | [ADR-005](../08-adr/ADR-005-file-storage-and-upload-limits.md) |
 | **Payment Gateway (Sandbox)** | **iPaymu Sandbox** via `PaymentGatewayAdapter` (alt. Xendit/Midtrans; `mock` di test) | `Proposed` | [ADR-004](../08-adr/ADR-004-payment-gateway-and-escrow.md) |
 | **Rate Limit Store** | Tabel PostgreSQL `rate_limit_buckets` (alt. Upstash Redis) | `Proposed` | [ADR-008](../08-adr/ADR-008-rate-limiting-strategy.md) |
-| **Scheduler / Cron** | **Supabase `pg_cron`** / **`cron-job.org`** tiap 5 menit | `Proposed` | [ADR-009](../08-adr/ADR-009-scheduler-and-idempotent-retry.md) |
+| **Scheduler / Cron** | **Supabase `pg_cron`** / **`cron-job.org`** tiap 5 menit | **`Accepted`** | [ADR-009](../08-adr/ADR-009-scheduler-and-idempotent-retry.md) |
 | **Input Validation & Logging** | Zod (`strict()`) & `pino` (JSON structured logger) | `Proposed` | [ADR-007](../08-adr/ADR-007-auth-admin-provisioning-and-logging.md) |
 | **Linter & Formatter** | **Ultracite** + **Oxlint** / **Oxfmt** (`next`, `react`) | **`Accepted`** | [ADR-016](../08-adr/ADR-016-linter-ultracite-oxlint.md) |

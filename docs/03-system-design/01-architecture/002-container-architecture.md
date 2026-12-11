@@ -23,7 +23,7 @@ flowchart TB
     subgraph SwithBoundary["Swith Platform (Next.js App Router — Modular Monolith)"]
         web_app["Web Frontend (RSC + Client Components)<br/>Next.js App Router + shadcn/ui + Tailwind v4 + TanStack Query<br/>Halaman publik bebas data per pengguna (SR-054)"]
         backend_layer["Server Actions, Selective Route Handlers & Domain Services<br/>Node.js / TypeScript + Prisma 7 (Accepted)<br/>+ Better Auth (Proposed: ADR-007)"]
-        scheduler["Scheduled Cron Trigger<br/>(Proposed: pg_cron / cron-job.org tiap 5m — ADR-009)<br/>Expiry 60m, Auto-confirm 7d, Retry, Cleanup 14d"]
+        scheduler["Scheduled Cron Trigger<br/>(Accepted: pg_cron / cron-job.org tiap 5m — ADR-009)<br/>Expiry 60m, Auto-confirm 7d, Retry, Cleanup 14d"]
         db[("Relational Database<br/>(Proposed: Supabase PostgreSQL / alt. Neon — ADR-003)")]
         obj_storage[("Object Storage<br/>(Proposed: Supabase Storage Private & Public — ADR-005)")]
     end
