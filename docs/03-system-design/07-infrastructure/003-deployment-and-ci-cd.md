@@ -21,7 +21,7 @@
 
 ## 2. Provisioning Awal Lingkungan Produksi
 
-1. Jalankan seed master data wilayah (`regencies` & `districts` — usulan Kota Bandung per `ADR-010`).
+1. Jalankan seed master data wilayah (`regencies` & `districts` — Kota Bandung per `ADR-010`).
 2. Buat akun Admin pertama melalui skrip CLI terkontrol `scripts/create-admin.ts` (`SR-014`) — tidak pernah melalui seed publik atau registrasi web.
 3. Konfigurasikan URL webhook `https://<domain>/api/v1/webhooks/payment` di dashboard sandbox penyedia pembayaran.
 4. Aktifkan jadwal cron 5 menit (`pg_cron` atau `cron-job.org`) ke `POST /api/internal/cron/tick` dengan `X-Cron-Secret`.
