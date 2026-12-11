@@ -1,7 +1,7 @@
 # Access Control Matrix
 
 **Nama project:** Swith  
-**Status:** Draft (Belum Disetujui Tim — masih dapat berubah)  
+**Status:** Accepted  
 **Dokumen terkait:** [002-authorization-and-rbac.md](./002-authorization-and-rbac.md), [03-api/002-api-endpoints.md](../03-api/002-api-endpoints.md)
 
 ---

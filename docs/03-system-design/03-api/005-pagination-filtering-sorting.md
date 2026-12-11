@@ -1,7 +1,7 @@
 # Pagination, Filtering, and Sorting
 
 **Nama project:** Swith  
-**Status:** Draft (Belum Disetujui Tim — angka batas masih `Proposed` di [ADR-006](../08-adr/ADR-006-business-limits-and-listing-locks.md))  
+**Status:** Accepted  
 **Dokumen terkait:** [002-api-endpoints.md](./002-api-endpoints.md), [02-database/004-indexing-and-performance.md](../02-database/004-indexing-and-performance.md)
 
 ---

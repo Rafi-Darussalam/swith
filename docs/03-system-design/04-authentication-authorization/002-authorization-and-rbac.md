@@ -1,7 +1,7 @@
 # Authorization, RBAC, and Protected Resource Policies
 
 **Nama project:** Swith  
-**Status:** Draft (Belum Disetujui Tim — masih dapat berubah)  
+**Status:** Accepted  
 **Dokumen terkait:** [001-authentication-flow.md](./001-authentication-flow.md), [004-access-control-matrix.md](./004-access-control-matrix.md)
 
 ---

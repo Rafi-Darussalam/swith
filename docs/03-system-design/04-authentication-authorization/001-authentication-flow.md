@@ -1,7 +1,7 @@
 # Authentication Flow and Password Management
 
 **Nama project:** Swith  
-**Status:** Draft (Belum Disetujui Tim — konfigurasi Better Auth masih `Proposed` di [ADR-007](../08-adr/ADR-007-auth-admin-provisioning-and-logging.md))  
+**Status:** Accepted  
 **Dokumen terkait:** [002-authorization-and-rbac.md](./002-authorization-and-rbac.md), [003-session-management.md](./003-session-management.md)
 
 ---

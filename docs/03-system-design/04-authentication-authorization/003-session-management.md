@@ -1,7 +1,7 @@
 # Session Management and Account Lifecycle
 
 **Nama project:** Swith  
-**Status:** Draft (Belum Disetujui Tim — konfigurasi Better Auth masih `Proposed` di [ADR-007](../08-adr/ADR-007-auth-admin-provisioning-and-logging.md))  
+**Status:** Accepted  
 **Dokumen terkait:** [001-authentication-flow.md](./001-authentication-flow.md), [05-security/003-application-security.md](../05-security/003-application-security.md)
 
 ---
