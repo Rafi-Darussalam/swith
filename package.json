@@ -14,7 +14,8 @@
     "db:studio": "prisma studio",
     "check": "ultracite check",
     "fix": "ultracite fix",
-    "test": "vitest"
+    "test": "vitest",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
