@@ -56,6 +56,8 @@ pnpm dev
 | `pnpm start`       | Menjalankan server produksi (`next start`)           |
 | `pnpm check`       | Memeriksa format dan lint menggunakan Ultracite      |
 | `pnpm fix`         | Memperbaiki format dan lint otomatis via Ultracite   |
+| `pnpm typecheck`   | Memeriksa tipe TypeScript (`tsc --noEmit`)           |
+| `pnpm test`        | Menjalankan unit/integration test dengan Vitest      |
 | `pnpm db:generate` | Menghasilkan Prisma Client                           |
 | `pnpm db:migrate`  | Menjalankan migrasi database (`prisma migrate dev`)  |
 | `pnpm db:deploy`   | Menerapkan migrasi di produksi                       |
@@ -65,8 +67,8 @@ pnpm dev
 ## Struktur Proyek
 
 ```text
-├── .github/workflows/     # Workflow CI (Playwright)
-├── docs/                  # Dokumentasi inisiasi, kebutuhan, desain sistem, & ADR
+├── .github/workflows/     # Workflow CI (Ultracite, Typecheck, Vitest, & Playwright)
+├── docs/                  # Dokumentasi inisiasi, kebutuhan, desain sistem, ADR, & panduan development
 ├── e2e/                   # Pengujian End-to-End (Playwright)
 ├── prisma/                # Skema & migrasi database Prisma
 ├── public/                # Aset statis
@@ -83,7 +85,8 @@ pnpm dev
 ├── package.json           # Dependensi dan skrip proyek
 ├── playwright.config.ts   # Konfigurasi Playwright
 ├── prisma7.config.ts      # Konfigurasi Prisma 7
-└── tsconfig.json          # Konfigurasi TypeScript
+├── tsconfig.json          # Konfigurasi TypeScript
+└── vitest.config.ts       # Konfigurasi Vitest
 ```
 
 ## Dokumentasi
