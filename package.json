@@ -13,7 +13,8 @@
     "db:push": "prisma db push",
     "db:studio": "prisma studio",
     "check": "ultracite check",
-    "fix": "ultracite fix"
+    "fix": "ultracite fix",
+    "test": "vitest"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -48,7 +49,8 @@
     "prisma": "7.10.1",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
-    "ultracite": "8.3.2"
+    "ultracite": "8.3.2",
+    "vitest": "^5.1.2"
   },
   "packageManager": "pnpm@11.22.0"
 }
