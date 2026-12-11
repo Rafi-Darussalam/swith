@@ -1,7 +1,7 @@
 # Database Schema
 
 **Nama project:** Swith  
-**Status:** Draft (Belum Disetujui Tim — Prisma 7 ORM sudah pasti; penyedia PostgreSQL masih `Proposed` di [ADR-003](../08-adr/ADR-003-orm-and-database-selection.md))  
+**Status:** Accepted  
 **Dokumen terkait:** [001-entity-relationship-diagram.md](./001-entity-relationship-diagram.md), [003-data-integrity-and-constraints.md](./003-data-integrity-and-constraints.md)
 
 ---

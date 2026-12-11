@@ -1,7 +1,7 @@
 # Indexing and Performance
 
 **Nama project:** Swith  
-**Status:** Draft (Belum Disetujui Tim — masih dapat berubah)  
+**Status:** Accepted  
 **Dokumen terkait:** [002-database-schema.md](./002-database-schema.md), [03-api/005-pagination-filtering-sorting.md](../03-api/005-pagination-filtering-sorting.md)
 
 ---

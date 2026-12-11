@@ -1,7 +1,7 @@
 # Data Integrity, Constraints, and Transaction Boundaries
 
 **Nama project:** Swith  
-**Status:** Draft (Belum Disetujui Tim — masih dapat berubah)  
+**Status:** Accepted  
 **Dokumen terkait:** [002-database-schema.md](./002-database-schema.md), [004-indexing-and-performance.md](./004-indexing-and-performance.md)
 
 ---

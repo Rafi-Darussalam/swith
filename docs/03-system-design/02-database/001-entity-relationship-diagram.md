@@ -1,7 +1,7 @@
 # Entity Relationship Diagram (ERD)
 
 **Nama project:** Swith  
-**Status:** Draft (Belum Disetujui Tim — ORM Prisma 7 sudah pasti; penyedia PostgreSQL masih `Proposed` di [ADR-003](../08-adr/ADR-003-orm-and-database-selection.md))  
+**Status:** Accepted  
 **Dokumen terkait:** [002-database-schema.md](./002-database-schema.md), [003-data-integrity-and-constraints.md](./003-data-integrity-and-constraints.md)
 
 ---

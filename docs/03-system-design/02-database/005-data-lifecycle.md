@@ -1,7 +1,7 @@
 # Data Lifecycle, Immutability, and Retention
 
 **Nama project:** Swith  
-**Status:** Draft (Belum Disetujui Tim — masih dapat berubah)  
+**Status:** Accepted  
 **Dokumen terkait:** [002-database-schema.md](./002-database-schema.md), [004-security-requirements.md](../../02-requirements/004-security-requirements.md)
 
 ---
