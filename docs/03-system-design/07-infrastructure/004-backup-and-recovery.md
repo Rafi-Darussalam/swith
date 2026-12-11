@@ -1,7 +1,7 @@
 # Backup and Recovery
 
 **Nama project:** Swith  
-**Status:** Draft (Belum Disetujui Tim — masih dapat berubah)  
+**Status:** Accepted  
 **Dokumen terkait:** [02-database/005-data-lifecycle.md](../02-database/005-data-lifecycle.md), [05-security/004-data-protection.md](../05-security/004-data-protection.md)
 
 ---

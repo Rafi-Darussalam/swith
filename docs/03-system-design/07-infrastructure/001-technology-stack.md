@@ -1,7 +1,7 @@
 # Technology Stack
 
 **Nama project:** Swith  
-**Status:** Draft Terkonsolidasi (Keputusan `Accepted`: **Next.js App Router**, **Prisma 7 ORM**, **Server Actions + Selective Route Handlers**, **TanStack Query**, **shadcn/ui + Tailwind CSS v4**, **Vitest**, **Playwright**)  
+**Status:** Accepted  
 **Dokumen terkait:** [08-adr/ADR-002-web-framework-and-hosting.md](../08-adr/ADR-002-web-framework-and-hosting.md), [08-adr/ADR-003-orm-and-database-selection.md](../08-adr/ADR-003-orm-and-database-selection.md), [08-adr/ADR-011-backend-server-actions-and-api-boundaries.md](../08-adr/ADR-011-backend-server-actions-and-api-boundaries.md), [08-adr/ADR-012-data-fetching-tanstack-query.md](../08-adr/ADR-012-data-fetching-tanstack-query.md), [08-adr/ADR-013-ui-components-shadcn-ui.md](../08-adr/ADR-013-ui-components-shadcn-ui.md), [08-adr/ADR-014-unit-testing-vitest.md](../08-adr/ADR-014-unit-testing-vitest.md), [08-adr/ADR-015-e2e-testing-playwright.md](../08-adr/ADR-015-e2e-testing-playwright.md)
 
 ---

@@ -1,7 +1,7 @@
 # Observability
 
 **Nama project:** Swith  
-**Status:** Draft (Belum Disetujui Tim — masih dapat berubah)  
+**Status:** Accepted  
 **Dokumen terkait:** [05-security/005-security-monitoring-and-audit.md](../05-security/005-security-monitoring-and-audit.md), [08-adr/ADR-007-auth-admin-provisioning-and-logging.md](../08-adr/ADR-007-auth-admin-provisioning-and-logging.md)
 
 ---

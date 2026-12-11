@@ -1,7 +1,7 @@
 # System Design Documentation — Swith
 
 **Nama project:** Swith  
-**Status:** Draft Terkonsolidasi (Keputusan `Accepted`: **Next.js App Router**, **Prisma 7 ORM**, **Server Actions + Route Handlers Selektif (`ADR-011`)**, **TanStack Query (`ADR-012`)**, **shadcn/ui + Tailwind CSS v4 (`ADR-013`)**, **Vitest (`ADR-014`)**, **Playwright (`ADR-015`)**; keputusan vendor/infrastruktur pada `ADR-001`–`ADR-008` masih `Proposed`)  
+**Status:** Accepted  
 **Dokumen hulu:**
 
 - [001-project-vision.md](../01-initiation/001-project-vision.md)

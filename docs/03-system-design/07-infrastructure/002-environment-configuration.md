@@ -1,7 +1,7 @@
 # Environment Configuration and Secrets
 
 **Nama project:** Swith  
-**Status:** Draft (Belum Disetujui Tim — masih dapat berubah)  
+**Status:** Accepted  
 **Dokumen terkait:** [05-security/004-data-protection.md](../05-security/004-data-protection.md), [003-deployment-and-ci-cd.md](./003-deployment-and-ci-cd.md)
 
 ---

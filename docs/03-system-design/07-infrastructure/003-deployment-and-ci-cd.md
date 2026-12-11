@@ -1,7 +1,7 @@
 # Deployment and CI/CD
 
 **Nama project:** Swith  
-**Status:** Draft Terkonsolidasi (Pipeline Vitest & Playwright berstatus `Accepted` di `ADR-014` & `ADR-015`; pilihan hosting masih `Proposed` di [ADR-002](../08-adr/ADR-002-web-framework-and-hosting.md))  
+**Status:** Accepted  
 **Dokumen terkait:** [01-architecture/005-deployment-architecture.md](../01-architecture/005-deployment-architecture.md), [002-environment-configuration.md](./002-environment-configuration.md), [10-testing/001-testing-strategy.md](../10-testing/001-testing-strategy.md)
 
 ---
