@@ -10,7 +10,7 @@
 
 ### 1.1 Server Actions (`ActionResult<T>`)
 
-Seluruh Server Actions mengembalikan *discriminated union* agar error bisnis dan *field errors* tersampaikan dengan aman di production build (`SR-024`):
+Seluruh Server Actions mengembalikan _discriminated union_ agar error bisnis dan _field errors_ tersampaikan dengan aman di production build (`SR-024`):
 
 ```ts
 type ActionResult<T> =
@@ -48,6 +48,7 @@ type ActionResult<T> =
 ### 2.1 Membuat Pesanan Berbayar (`createOrderAction` — Server Action, `US-401`)
 
 **Input:**
+
 ```json
 {
   "listingId": "0193d8b4-7c2a-7b10-9e4f-1a2b3c4d5e6f",
@@ -57,6 +58,7 @@ type ActionResult<T> =
 ```
 
 **Return (`ActionResult<CreateOrderOutput>` — Sukses):**
+
 ```json
 {
   "ok": true,
@@ -76,6 +78,7 @@ type ActionResult<T> =
 ```
 
 **Return (`ActionResult` — Harga Berubah, `SR-401-02`):**
+
 ```json
 {
   "ok": false,
@@ -92,6 +95,7 @@ type ActionResult<T> =
 ### 2.2 Keputusan Verifikasi Admin (`decideSupplierVerificationAction` — Server Action, `US-104`)
 
 **Input:**
+
 ```json
 {
   "submissionId": "0193d801-1122-7a00-8899-aabbccddeeff",
@@ -101,6 +105,7 @@ type ActionResult<T> =
 ```
 
 **Return (`ActionResult<VerificationDecisionOutput>`):**
+
 ```json
 {
   "ok": true,
@@ -115,6 +120,7 @@ type ActionResult<T> =
 ### 2.3 Katalog Barang Publik (`GET /api/v1/listings` — Selective Route Handler untuk TanStack Query, `US-301`, `US-304`, `SR-027`, `SR-062`)
 
 **Response (`200 OK` — bebas WhatsApp, berkas, rekening, dan data per pengguna):**
+
 ```json
 {
   "data": [
@@ -150,6 +156,7 @@ type ActionResult<T> =
 ### 2.4 Mengambil Kontak Lawan Transaksi Barang Gratis (`GET /api/v1/free-requests/{id}/contact` — Selective Route Handler, `US-503`, `SR-050`, `SR-051`)
 
 **Response (`200 OK`, `Cache-Control: no-store, private`, hanya saat `status === 'approved'`):**
+
 ```json
 {
   "data": {

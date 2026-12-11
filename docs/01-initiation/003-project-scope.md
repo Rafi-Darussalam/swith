@@ -1,17 +1,16 @@
 # Project Scope
 
 **Nama project:** Swith  
-**Status:** Disetujui
-**Dokumen terkait:** `project-vision.md`, `problem-statement.md`
+**Status:** Disetujui **Dokumen terkait:** `project-vision.md`, `problem-statement.md`
 
 ---
 
 ## 1. Pengguna Sasaran
 
-| Sisi | Siapa |
-|---|---|
-| **Pemasok** (pemilik surplus) | Pabrik, toko, bengkel/usaha (B2B/UMKM) |
-| **Peminta** (pihak yang butuh) | UMKM, pengrajin, pengepul |
+| Sisi                           | Siapa                                  |
+| ------------------------------ | -------------------------------------- |
+| **Pemasok** (pemilik surplus)  | Pabrik, toko, bengkel/usaha (B2B/UMKM) |
+| **Peminta** (pihak yang butuh) | UMKM, pengrajin, pengepul              |
 
 ## 2. Jenis Barang
 

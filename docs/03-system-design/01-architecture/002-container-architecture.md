@@ -9,8 +9,9 @@
 ## 1. Gaya Arsitektur (Usulan: ADR-001)
 
 Swith diusulkan menggunakan **Modular Monolith** dalam satu repositori **Next.js (App Router)**. Justifikasi:
+
 - **Transaksi ACID lintas domain:** Pembuatan pesanan (`US-401`), persetujuan permintaan gratis (`US-502`), dan penutupan postingan (`US-204`) membutuhkan transaksi atomik antara `listings`, `orders`/`free_requests`, dan `notifications` (`SR-046`, `SR-047`, `SR-061`, `SR-401-04`).
-- **Batas waktu MVP 14 hari:** Menghindari overhead *distributed transaction*, orkestrasi microservices, dan deployment terpisah.
+- **Batas waktu MVP 14 hari:** Menghindari overhead _distributed transaction_, orkestrasi microservices, dan deployment terpisah.
 - **Batas modul tegas:** Memisahkan lapisan transport (RSC, Server Actions, Route Handlers selektif) dari **Domain Services**, memudahkan pengujian dengan Vitest (`ADR-014`) dan ekstraksi layanan di masa depan jika skala nasional terwujud.
 
 ## 2. Diagram Container
@@ -41,9 +42,9 @@ flowchart TB
 ## 3. Tanggung Jawab Tiap Container
 
 | Container | Teknologi | Status | Peran Utama |
-|---|---|---|---|
-| **Web Frontend (RSC + Client UI)** | Next.js App Router + `shadcn/ui` + Tailwind CSS v4 + TanStack Query + React Hook Form | `Accepted` (`ADR-002`, `ADR-012`, `ADR-013`) | Rendering RSC untuk *initial load*, UI responsif *copy-and-own*, *client-side server state* dinamis via TanStack Query; halaman publik bebas data per pengguna (`SR-054`, `SR-062`). |
+| --- | --- | --- | --- |
+| **Web Frontend (RSC + Client UI)** | Next.js App Router + `shadcn/ui` + Tailwind CSS v4 + TanStack Query + React Hook Form | `Accepted` (`ADR-002`, `ADR-012`, `ADR-013`) | Rendering RSC untuk _initial load_, UI responsif _copy-and-own_, _client-side server state_ dinamis via TanStack Query; halaman publik bebas data per pengguna (`SR-054`, `SR-062`). |
 | **Server Actions, Selective Route Handlers & Domain Services** | Next.js Server Actions + Route Handlers selektif + Prisma 7 + Better Auth | Next.js, Server Actions & Prisma 7 `Accepted` (`ADR-002`, `ADR-003`, `ADR-011`); Better Auth `Proposed` | Guard keamanan terpusat (Origin/CSRF, sesi DB, rate limit, Zod `strict()`), logika domain & state machine terpisah, transaksi stok atomik, webhook, cron, upload/stream file, dan endpoint `GET` selektif. |
-| **Relational Database** | PostgreSQL (usulan Supabase / alt. Neon) | `Proposed` | Persistensi transaksional ACID, *partial unique index*, *row locking*, dan `rate_limit_buckets`. |
+| **Relational Database** | PostgreSQL (usulan Supabase / alt. Neon) | `Proposed` | Persistensi transaksional ACID, _partial unique index_, _row locking_, dan `rate_limit_buckets`. |
 | **Object Storage** | Usulan Supabase Storage | `Proposed` | Bucket privat berkas verifikasi Pemasok & bucket publik foto barang. |
-| **Scheduled Cron Trigger** | Usulan `pg_cron` / `cron-job.org` | `Proposed` | Memicu endpoint internal idempoten tiap 5 menit (melengkapi evaluasi *lazy* runtime per `SR-053`). |
+| **Scheduled Cron Trigger** | Usulan `pg_cron` / `cron-job.org` | `Proposed` | Memicu endpoint internal idempoten tiap 5 menit (melengkapi evaluasi _lazy_ runtime per `SR-053`). |

@@ -15,11 +15,11 @@
 
 ### Peran
 
-| Peran | Keterangan |
-|---|---|
-| **Pemasok** | Pabrik, toko, bengkel/usaha pemilik surplus |
-| **Peminta** | UMKM, pengrajin, pengepul yang membutuhkan barang |
-| **Admin** | Memverifikasi Pemasok dan memutuskan laporan masalah |
+| Peran       | Keterangan                                           |
+| ----------- | ---------------------------------------------------- |
+| **Pemasok** | Pabrik, toko, bengkel/usaha pemilik surplus          |
+| **Peminta** | UMKM, pengrajin, pengepul yang membutuhkan barang    |
+| **Admin**   | Memverifikasi Pemasok dan memutuskan laporan masalah |
 
 ### Aturan Lintas Epic
 
@@ -31,9 +31,9 @@
 
 ### Skala Prioritas dan Estimasi
 
-| Prioritas | Arti |
-|---|---|
-| **Must** | Wajib ada untuk MVP |
+| Prioritas  | Arti                                           |
+| ---------- | ---------------------------------------------- |
+| **Must**   | Wajib ada untuk MVP                            |
 | **Should** | Penting, dikerjakan setelah semua Must selesai |
 
 Tidak ada prioritas Could, karena waktu pengerjaan hanya 14 hari.
@@ -46,14 +46,14 @@ Tidak ada prioritas Could, karena waktu pengerjaan hanya 14 hari.
 
 ## 2. Ringkasan Epic
 
-| ID | Epic | Must (SP) | Should (SP) | Total SP |
-|---|---|---|---|---|
-| E1 | Akun & Verifikasi | 11 | 5 | 16 |
-| E2 | Pengelolaan Barang | 12 | 0 | 12 |
-| E3 | Pencarian & Penemuan | 12 | 0 | 12 |
-| E4 | Transaksi Berbayar (Escrow) | 21 | 13 | 34 |
-| E5 | Barang Gratis | 17 | 2 | 19 |
-| | **Total** | **73** | **20** | **93** |
+| ID  | Epic                        | Must (SP) | Should (SP) | Total SP |
+| --- | --------------------------- | --------- | ----------- | -------- |
+| E1  | Akun & Verifikasi           | 11        | 5           | 16       |
+| E2  | Pengelolaan Barang          | 12        | 0           | 12       |
+| E3  | Pencarian & Penemuan        | 12        | 0           | 12       |
+| E4  | Transaksi Berbayar (Escrow) | 21        | 13          | 34       |
+| E5  | Barang Gratis               | 17        | 2           | 19       |
+|     | **Total**                   | **73**    | **20**      | **93**   |
 
 ---
 
@@ -62,7 +62,7 @@ Tidak ada prioritas Could, karena waktu pengerjaan hanya 14 hari.
 Diurutkan per epic, Must lebih dulu. Rincian story ada di `user-story.md`, acceptance criteria di `acceptance-criteria.md`.
 
 | No | ID | Epic | Judul | Prioritas | Kriteria | SP |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | 1 | US-101 | E1 | Registrasi | Must | K2 | 3 |
 | 2 | US-102 | E1 | Login dan logout | Must | K2 | 2 |
 | 3 | US-103 | E1 | Profil usaha | Must | K1, K2 | 3 |

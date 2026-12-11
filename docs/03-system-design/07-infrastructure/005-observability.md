@@ -15,7 +15,7 @@
 ## 2. Indikator Kesehatan & Pemantauan Kritis (MVP)
 
 | Area | Sinyal yang Dipantau | Tujuan |
-|---|---|---|
+| --- | --- | --- |
 | **Ketersediaan Web (`K2`)** | HTTP 5xx rate & latensi p95 pada `/listings` dan `/api/v1/*` | Memastikan aplikasi lancar saat dinilai juri. |
 | **Webhook & Escrow (`E4`)** | Jumlah verifikasi webhook gagal (`SR-402-05`) & `escrow_settlements` berstatus `failed` berulang | Deteksi dini masalah integrasi sandbox atau percobaan pemalsuan callback. |
 | **Cron Job (`ADR-009`)** | Status HTTP & durasi eksekusi `POST /api/internal/cron/tick` tiap 5 menit | Memastikan expiry pesanan 60m, auto-confirm 7h, dan retry settlement berjalan. |

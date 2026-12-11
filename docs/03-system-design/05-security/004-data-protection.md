@@ -10,7 +10,7 @@
 
 - **Data in Transit (`SR-010`):** Wajib HTTPS (TLS 1.2/1.3) dengan HSTS dan pengalihan HTTP → HTTPS. Koneksi ke PostgreSQL, Object Storage, dan Payment Provider menggunakan TLS.
 - **Data at Rest:** Kata sandi di-hash dengan `scrypt` (`SR-012`); enkripsi disk aktif di managed PostgreSQL dan Object Storage.
-- **Secrets Management:** Seluruh rahasia (`DATABASE_URL`, `BETTER_AUTH_SECRET`, storage service key, API key & webhook secret payment gateway, `CRON_SECRET`) disimpan hanya di *environment variables* / *secret manager* platform hosting—tidak pernah di-commit ke Git.
+- **Secrets Management:** Seluruh rahasia (`DATABASE_URL`, `BETTER_AUTH_SECRET`, storage service key, API key & webhook secret payment gateway, `CRON_SECRET`) disimpan hanya di _environment variables_ / _secret manager_ platform hosting—tidak pernah di-commit ke Git.
 
 ## 2. Minimisasi Data & Daftar Putih Field
 

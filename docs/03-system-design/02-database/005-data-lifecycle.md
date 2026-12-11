@@ -15,6 +15,7 @@
 ## 2. Retensi dan Pembersihan Data
 
 Mengacu pada deviasi sadar di `004-security-requirements.md` §4:
+
 - **Berkas Verifikasi Pemasok (`verification_files`):** Retensi dan penghapusan otomatis berkas lama setelah revisi disetujui belum ditetapkan untuk MVP lomba dengan data demo. Berkas lama tetap dipertahankan di bucket privat untuk keterlacakan riwayat keputusan (`SR-036`).
 - **Salinan PII (`SR-045`):** Salinan nama dan WhatsApp Peminta pada `orders` dan `free_requests` belum memiliki jadwal pembersihan otomatis di MVP; kebijakan retensi/anonimisasi wajib ditetapkan sebelum operasional produksi di luar lomba.
 - **Data Ephemeral (Dibersihkan Cron):** Baris `sessions` yang kedaluwarsa (`expires_at < NOW()`) dan `rate_limit_buckets` yang `window_ends_at < NOW()` dibersihkan berkala oleh cron job ([06-business-workflows/006-scheduler-and-background-jobs.md](../06-business-workflows/006-scheduler-and-background-jobs.md)).

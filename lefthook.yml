@@ -1,0 +1,6 @@
+pre-commit:
+  parallel: true
+  jobs:
+    - name: ultracite check
+      glob: "*.{js,jsx,ts,tsx,json,css,md,mdx}"
+      run: pnpm exec ultracite check {staged_files}

@@ -27,12 +27,12 @@ flowchart LR
 ## 2. Aliran Data Snapshot vs Referensi Aktif (`SR-040`, `SR-045`, `SR-401-02`)
 
 | Jenis Data | Pola Aliran | Alasan |
-|---|---|---|
+| --- | --- | --- |
 | **Profil Pemasok di Katalog & Kontak** | Dibaca live melalui `supplier_profiles.active_submission_id` (`SR-040`). | Revisi menunggu Admin tidak bocor ke publik; begitu disetujui Admin, nilai baru langsung berlaku tanpa login ulang (`SR-034`). |
-| **Data Peminta pada Pesanan & Permintaan Gratis** | Disalin (*snapshot*) ke `orders` / `free_requests` saat dibuat (`SR-045`). | Peminta tidak diverifikasi Admin; perubahan profil Peminta sesudahnya tidak mengubah data pada transaksi berjalan. |
-| **Harga, Nama, & Satuan Barang pada Transaksi** | Disalin (*snapshot*) ke `orders` (`unit_price_snapshot`, `total_amount`, `title`, `unit`) dan `free_requests` (`title`, `unit`) saat dibuat (`SR-401-02`, `US-203`). | Edit postingan oleh Pemasok tidak mengubah nilai pesanan atau permintaan yang sudah berjalan. |
+| **Data Peminta pada Pesanan & Permintaan Gratis** | Disalin (_snapshot_) ke `orders` / `free_requests` saat dibuat (`SR-045`). | Peminta tidak diverifikasi Admin; perubahan profil Peminta sesudahnya tidak mengubah data pada transaksi berjalan. |
+| **Harga, Nama, & Satuan Barang pada Transaksi** | Disalin (_snapshot_) ke `orders` (`unit_price_snapshot`, `total_amount`, `title`, `unit`) dan `free_requests` (`title`, `unit`) saat dibuat (`SR-401-02`, `US-203`). | Edit postingan oleh Pemasok tidak mengubah nilai pesanan atau permintaan yang sudah berjalan. |
 
 ## 3. Aliran Berkas Verifikasi vs Foto Barang (`SR-025`, `SR-026`, `SR-059`)
 
-1. **Berkas Verifikasi Pemasok (Privat — JPG/PNG/PDF):** Browser → Route Handler (`POST /api/v1/files/verification`) → cek ukuran & *magic bytes* → tulis key UUID ke **Private Bucket** → simpan metadata di `verification_files`. Unduhan selalu melewati `GET /api/v1/files/verification/{fileId}` (cek pemilik/Admin + `Content-Disposition: attachment`).
-2. **Foto Barang (Publik — JPG/PNG saja per `SR-059`):** Browser → Route Handler (`POST /api/v1/files/listing-photos`) → cek status Pemasok terverifikasi (`SR-060`), ukuran, & *magic bytes* JPG/PNG → tulis key UUID ke **Public Bucket** → disajikan sebagai gambar statis (bukan konten aktif).
+1. **Berkas Verifikasi Pemasok (Privat — JPG/PNG/PDF):** Browser → Route Handler (`POST /api/v1/files/verification`) → cek ukuran & _magic bytes_ → tulis key UUID ke **Private Bucket** → simpan metadata di `verification_files`. Unduhan selalu melewati `GET /api/v1/files/verification/{fileId}` (cek pemilik/Admin + `Content-Disposition: attachment`).
+2. **Foto Barang (Publik — JPG/PNG saja per `SR-059`):** Browser → Route Handler (`POST /api/v1/files/listing-photos`) → cek status Pemasok terverifikasi (`SR-060`), ukuran, & _magic bytes_ JPG/PNG → tulis key UUID ke **Public Bucket** → disajikan sebagai gambar statis (bukan konten aktif).

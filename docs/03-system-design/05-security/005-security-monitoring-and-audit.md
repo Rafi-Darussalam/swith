@@ -1,14 +1,14 @@
 # Security Monitoring, Audit Trails, and Security Testing
 
 **Nama project:** Swith  
-**Status:** Draft (Belum Disetujui Tim — kontrol berstatus *Unverified*)  
+**Status:** Draft (Belum Disetujui Tim — kontrol berstatus _Unverified_)  
 **Dokumen terkait:** [004-security-requirements.md](../../02-requirements/004-security-requirements.md), [07-infrastructure/005-observability.md](../07-infrastructure/005-observability.md)
 
 ---
 
 ## 1. Structured Security Logging (`SR-008`, `SR-018`–`SR-024`)
 
-- **Format:** Logger JSON terstruktur (usulan `pino`, `ADR-007`) untuk mencegah *log injection* (`SR-023`).
+- **Format:** Logger JSON terstruktur (usulan `pino`, `ADR-007`) untuk mencegah _log injection_ (`SR-023`).
 - **Field Wajib (`SR-018`):** `timestamp` (UTC ISO-8601), `component`, `actorId` (atau IP klien terpercaya), `event`, `outcome` (`success`|`denied`|`error`), `requestId`.
 - **Kejadian yang Dicatat:**
   - Semua operasi autentikasi berhasil & gagal (`SR-008`).
