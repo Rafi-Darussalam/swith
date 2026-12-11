@@ -1,7 +1,7 @@
 # Threat Modeling
 
 **Nama project:** Swith  
-**Status:** Draft (Belum Disetujui Tim — seluruh kontrol berstatus _Unverified_ sampai diuji)  
+**Status:** Accepted (Desain disetujui — seluruh kontrol berstatus _Unverified_ sampai diuji)  
 **Dokumen terkait:** [004-security-requirements.md](../../02-requirements/004-security-requirements.md), [002-security-architecture.md](./002-security-architecture.md)
 
 ---
@@ -25,8 +25,10 @@
 | **Denial of Service / Abuse** | Menahan stok tanpa bayar, spam permintaan gratis, spam unggahan. | Kuota & expiry pesanan (`SR-043`), kuota/jeda permintaan gratis (`SR-044`), rate limit unggahan & edit profil (`SR-031`, `SR-041`). | OWASP A04, ASVS 2.4.1 |
 | **Elevation of Privilege** | _Verification laundering_ lewat edit profil, atau non-Admin mengakses antrean Admin / barang Pemasok lain. | Revisi terpisah dari profil aktif (`SR-040`), cek peran & kepemilikan di server (`SR-032`, `SR-060`, `SR-405-01`), tanpa `cookieCache` (`SR-034`). | OWASP A01, ASVS 8.3.1, 8.3.2 |
 
-## 3. Ancaman Terbuka (`004-security-requirements.md` §7.6)
+## 3. Ancaman Terbuka & Residual Risk MVP (`004-security-requirements.md` §7.6)
 
-- **Kolusi Peminta–Pemasok** pada sengketa/refund sandbox belum dimodelkan penuh.
-- **Kegagalan berulang layanan payout** penyedia pembayaran melewati batas retry perlu SOP eskalasi.
-- **Pola pembatalan manual berulang** pada banyak barang oleh satu Peminta untuk mengganggu stok sementara (di bawah batas kuota `SR-043`) perlu dipantau.
+Untuk fase MVP, ketiga butir berikut diterima sebagai _accepted residual risk_ dengan pemantauan log audit (`SR-020`, audit E4) dan SOP eskalasi manual Admin:
+
+- **Kolusi Peminta–Pemasok** pada sengketa/refund sandbox belum dimodelkan penuh; dipantau melalui jejak audit keputusan sengketa Admin.
+- **Kegagalan berulang layanan payout** penyedia pembayaran melewati batas retry ditangani melalui SOP eskalasi manual Admin berdasarkan log audit E4.
+- **Pola pembatalan manual berulang** pada banyak barang oleh satu Peminta untuk mengganggu stok sementara (di bawah batas kuota `SR-043`) dipantau lewat log keamanan `SR-020`.
