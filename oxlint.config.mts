@@ -26,7 +26,13 @@ export default defineConfig({
     landmines,
     antiSlop,
   ],
-  ignorePatterns: [...core.ignorePatterns, "src/components/ui/**"],
+  ignorePatterns: [
+    ...core.ignorePatterns,
+    "docs/**",
+    ".github/**",
+    "*.config.*",
+    "src/components/ui/**",
+  ],
   jsPlugins: [
     ...jsPlugins.jsPlugins,
     ...shadcn.jsPlugins,
