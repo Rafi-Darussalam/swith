@@ -1,6 +1,10 @@
 pre-commit:
   parallel: true
   jobs:
+    - name: ultracite fix
+      glob: "{src,e2e}/**/*.{js,jsx,ts,tsx,css}"
+      run: pnpm exec ultracite fix {staged_files}
+      stage_fixed: true
     - name: ultracite check
       glob: "{src,e2e}/**/*.{js,jsx,ts,tsx,css}"
       run: pnpm exec ultracite check {staged_files}
