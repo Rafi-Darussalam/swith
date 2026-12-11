@@ -1,0 +1,122 @@
+enum VerificationStatus {
+  unsubmitted
+  pending
+  verified
+  rejected
+}
+
+enum SubmissionType {
+  initial
+  revision
+}
+
+enum BusinessType {
+  pabrik
+  toko
+  bengkel
+  lainnya
+}
+
+enum SubmissionStatus {
+  pending
+  approved
+  rejected
+}
+
+enum RequesterType {
+  umkm
+  pengrajin
+  pengepul
+  lainnya
+}
+
+model SupplierProfile {
+  id                 String             @id @default(uuid()) @db.Uuid
+  userId             String             @unique @map("user_id")
+  verificationStatus VerificationStatus @default(unsubmitted) @map("verification_status")
+  activeSubmissionId String?            @unique @map("active_submission_id") @db.Uuid
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime           @updatedAt @map("updated_at") @db.Timestamptz
+
+  user             User                        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activeSubmission SupplierProfileSubmission?  @relation("ActiveSubmission", fields: [activeSubmissionId], references: [id])
+  submissions      SupplierProfileSubmission[] @relation("ProfileSubmissions")
+
+  @@map("supplier_profiles")
+}
+
+model SupplierProfileSubmission {
+  id                  String           @id @default(uuid()) @db.Uuid
+  supplierProfileId   String           @map("supplier_profile_id") @db.Uuid
+  submissionType      SubmissionType   @map("submission_type")
+  businessName        String           @map("business_name") @db.VarChar(100)
+  businessType        BusinessType     @map("business_type")
+  regencyId           String           @map("regency_id") @db.VarChar(16)
+  districtId          String           @map("district_id") @db.VarChar(16)
+  whatsappNumber      String           @map("whatsapp_number") @db.VarChar(20)
+  payoutChannel       String           @map("payout_channel") @db.VarChar(50)
+  payoutAccountNumber String           @map("payout_account_number") @db.VarChar(50)
+  payoutAccountHolder String           @map("payout_account_holder") @db.VarChar(100)
+  status              SubmissionStatus @default(pending)
+  reviewedByAdminId   String?          @map("reviewed_by_admin_id")
+  reviewedAt          DateTime?        @map("reviewed_at") @db.Timestamptz
+  rejectionReason     String?          @map("rejection_reason") @db.VarChar(500)
+  createdAt           DateTime         @default(now()) @map("created_at") @db.Timestamptz
+
+  supplierProfile SupplierProfile  @relation("ProfileSubmissions", fields: [supplierProfileId], references: [id], onDelete: Cascade)
+  activeFor       SupplierProfile? @relation("ActiveSubmission")
+  regency         Regency          @relation(fields: [regencyId], references: [id])
+  district        District         @relation(fields: [districtId], references: [id])
+  reviewedByAdmin User?            @relation("ReviewedByAdmin", fields: [reviewedByAdminId], references: [id])
+  files           SubmissionFile[]
+
+  @@index([supplierProfileId])
+  @@index([status])
+  @@map("supplier_profile_submissions")
+}
+
+model VerificationFile {
+  id          String   @id @default(uuid()) @db.Uuid
+  ownerUserId String   @map("owner_user_id")
+  storageKey  String   @unique @map("storage_key") @db.VarChar(255)
+  mimeType    String   @map("mime_type") @db.VarChar(64)
+  sizeBytes   Int      @map("size_bytes")
+  sha256Hash  String   @map("sha256_hash") @db.Char(64)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  owner           User             @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+  submissionFiles SubmissionFile[]
+
+  @@index([ownerUserId])
+  @@map("verification_files")
+}
+
+model SubmissionFile {
+  submissionId String @map("submission_id") @db.Uuid
+  fileId       String @map("file_id") @db.Uuid
+  sortOrder    Int    @map("sort_order") @db.SmallInt
+
+  submission SupplierProfileSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  file       VerificationFile          @relation(fields: [fileId], references: [id], onDelete: Cascade)
+
+  @@id([submissionId, fileId])
+  @@map("submission_files")
+}
+
+model RequesterProfile {
+  id             String        @id @default(uuid()) @db.Uuid
+  userId         String        @unique @map("user_id")
+  name           String        @db.VarChar(100)
+  requesterType  RequesterType @map("requester_type")
+  regencyId      String        @map("regency_id") @db.VarChar(16)
+  districtId     String        @map("district_id") @db.VarChar(16)
+  whatsappNumber String        @map("whatsapp_number") @db.VarChar(20)
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  regency  Regency  @relation(fields: [regencyId], references: [id])
+  district District @relation(fields: [districtId], references: [id])
+
+  @@map("requester_profiles")
+}
