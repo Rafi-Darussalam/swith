@@ -10,7 +10,7 @@ import {
   disconnectTestPrisma,
   getTestPrisma,
   resetRateLimitBuckets,
-} from "../helpers/db";
+} from "../../../test/helpers/db";
 
 const createRealLimiter = () => {
   const prisma = getTestPrisma();

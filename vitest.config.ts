@@ -19,7 +19,7 @@ export default defineConfig({
           name: "unit",
           environment: "node",
           include: ["src/**/*.unit.test.{ts,tsx}"],
-          setupFiles: ["tests/setup/unit.setup.ts"],
+          setupFiles: ["test/setup/unit.setup.ts"],
         },
       },
       {
@@ -27,8 +27,8 @@ export default defineConfig({
         test: {
           name: "integration",
           environment: "node",
-          include: ["tests/integration/**/*.integration.test.ts"],
-          setupFiles: ["tests/setup/integration.setup.ts"],
+          include: ["src/**/tests/**/*.integration.test.ts", "test/integration/**/*.integration.test.ts"],
+          setupFiles: ["test/setup/integration.setup.ts"],
           fileParallelism: false,
         },
       },

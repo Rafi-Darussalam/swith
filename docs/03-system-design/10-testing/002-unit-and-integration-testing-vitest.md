@@ -12,9 +12,9 @@ Vitest dikonfigurasi melalui `vitest.config.ts` dengan dua _workspace project_ t
 
 | Properti | Project `unit` | Project `integration` |
 | --- | --- | --- |
-| **Pattern File** | `src/**/*.unit.test.ts`, `src/**/*.unit.test.tsx` | `tests/integration/**/*.integration.test.ts` |
+| **Pattern File** | `src/**/*.unit.test.ts`, `src/**/*.unit.test.tsx` | `src/**/tests/**/*.integration.test.ts`, `test/integration/**/*.integration.test.ts` |
 | **Environment** | `node` (default); `jsdom` hanya per-file via directive `// @vitest-environment jsdom` untuk komponen klien kompleks | `node` |
-| **Setup File** | `tests/setup/unit.setup.ts` | `tests/setup/integration.setup.ts` (cek `TEST_DATABASE_URL`, migrasi Prisma, helper `truncateAllTables`) |
+| **Setup File** | `test/setup/unit.setup.ts` | `test/setup/integration.setup.ts` (cek `TEST_DATABASE_URL`, migrasi Prisma, helper `truncateAllTables`) |
 | **Eksekusi Paralel** | Penuh (_multi-thread_) | `fileParallelism: false` (sekuensial antar file untuk mencegah konflik `TRUNCATE` DB uji) |
 | **Path Alias** | Sinkron dengan `tsconfig.json` (`@/*` → `src/*`) melalui `vite-tsconfig-paths` | Sinkron dengan `tsconfig.json` |
 
@@ -25,13 +25,13 @@ Vitest dikonfigurasi melalui `vitest.config.ts` dengan dua _workspace project_ t
   - `src/modules/order/order-state-machine.unit.test.ts`
   - `src/modules/storage/magic-bytes.unit.test.ts`
   - `src/modules/free-request/whatsapp-link.unit.test.ts`
-- **Dedicated Integration Tests:** Diletakkan di `tests/integration/` per domain:
-  - `tests/integration/auth-and-rate-limit.integration.test.ts`
-  - `tests/integration/profile-verification.integration.test.ts`
-  - `tests/integration/listing-concurrency.integration.test.ts`
-  - `tests/integration/order-escrow-webhook.integration.test.ts`
-  - `tests/integration/free-request-quota-expiry.integration.test.ts`
-  - `tests/integration/security-access-control.integration.test.ts`
+- **Dedicated Integration Tests:** Diletakkan di `src/<module>/tests/` untuk integration test dengan implementation owner; `test/integration/` untuk test lintas-modul:
+  - `src/lib/tests/rate-limit.integration.test.ts`
+  - `test/integration/profile-verification.integration.test.ts`
+  - `test/integration/listing-concurrency.integration.test.ts`
+  - `test/integration/order-escrow-webhook.integration.test.ts`
+  - `test/integration/free-request-quota-expiry.integration.test.ts`
+  - `test/integration/security-access-control.integration.test.ts`
 
 ## 3. Cakupan Lapisan Aplikasi
 
@@ -56,7 +56,7 @@ Tidak semua komponen atau fungsi wajib memiliki unit test. Berikut pemetaan caku
 
 ## 5. Utilitas Uji & Konfigurasi Coverage
 
-- **Testing Utilities (`tests/helpers/`):**
+- **Testing Utilities (`test/helpers/`):**
   - `factories.ts`: pembuat data deterministik (`createVerifiedSupplier`, `createCompleteRequester`, `createActiveListing`, `createPaidOrder`).
   - `db.ts`: koneksi Prisma 7 khusus `TEST_DATABASE_URL` dan helper `resetTransactionalTables()`.
   - `webhook.ts`: penandatangan HMAC payload webhook sesuai spesifikasi adapter uji.
