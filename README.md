@@ -17,6 +17,16 @@ Swith mengangkat dua nilai yang selaras dengan **SDG 8 (Decent Work and Economic
 
 Detail kebutuhan dan batasan produk tersedia di [dokumentasi kebutuhan](docs/02-requirements/).
 
+## Di Luar Cakupan (Out of Scope)
+
+Hal-hal berikut bukan bagian dari cakupan Swith saat ini:
+
+- **Pengiriman dan logistik:** pengaturan pengiriman atau pengambilan barang dilakukan sendiri oleh pemasok dan peminta di luar platform.
+- **Platform sebagai pemegang dana:** pembayaran escrow untuk barang berbayar menggunakan penyedia pembayaran berlisensi; Swith tidak menahan atau mengelola dana pengguna secara mandiri.
+- **Konsumen individu dan barang rumah tangga umum:** target platform adalah transaksi B2B/UMKM, bukan marketplace barang bekas rumah tangga untuk konsumen individu.
+- **Limbah berbahaya (B3):** tidak diterima karena memerlukan perizinan khusus dan memiliki risiko penanganan.
+- **Ekspansi nasional:** cakupan awal dibatasi pada Bandung dan sekitarnya, Jawa Barat.
+
 ## Tech Stack
 
 - **Framework:** Next.js 16 (App Router)
