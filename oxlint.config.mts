@@ -40,5 +40,14 @@ export default defineConfig({
     ...landmines.jsPlugins,
   ],
   options: { typeAware: true },
+  overrides: [
+    {
+      files: ["tests/**"],
+      rules: {
+        "landmines-structure/colocated-tests": "off",
+        "landmines-structure/test-file-names": "off",
+      },
+    },
+  ],
   settings: jsPluginSettings,
 });

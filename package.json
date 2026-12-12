@@ -15,6 +15,8 @@
     "check": "ultracite check",
     "fix": "ultracite fix",
     "test": "vitest",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
