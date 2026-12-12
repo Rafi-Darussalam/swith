@@ -2,9 +2,10 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
 import {
+  PublicListingsValidationError,
   getPublicListings,
   publicListingsQuerySchema,
-} from "@/lib/listings/public-listings";
+} from "@/features/listing/public-listings";
 
 const extractSearchParams = (searchParams: URLSearchParams) => {
   const getParam = (key: string) => {
@@ -45,7 +46,19 @@ export const GET = async (request: NextRequest) => {
     const result = await getPublicListings(parsed.data);
 
     return NextResponse.json(result, { status: 200 });
-  } catch {
+  } catch (error) {
+    if (error instanceof PublicListingsValidationError) {
+      return NextResponse.json(
+        {
+          error: {
+            code: "VALIDATION_ERROR",
+            message: error.message,
+          },
+        },
+        { status: 400 }
+      );
+    }
+
     return NextResponse.json(
       {
         error: {

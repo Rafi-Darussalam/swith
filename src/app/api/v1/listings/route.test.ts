@@ -4,18 +4,42 @@ import { z } from "zod";
 
 import { GET } from "./route";
 
-const successResponseSchema = z.object({
-  data: z.array(z.unknown()),
-  meta: z.object({
-    page: z.number(),
-    limit: z.number(),
-    total: z.number(),
-    totalPages: z.number(),
+const publicListingItemSchema = z.strictObject({
+  id: z.uuid(),
+  title: z.string(),
+  category: z.enum([
+    "bahan_sisa_produksi",
+    "barang_berlebih",
+    "barang_bekas_layak_pakai",
+  ]),
+  listingType: z.enum(["paid", "free"]),
+  stockQuantity: z.number().int(),
+  unit: z.string(),
+  pricePerUnit: z.number().nullable(),
+  location: z.strictObject({
+    regencyName: z.string(),
+    districtName: z.string(),
+  }),
+  thumbnailUrl: z.string().nullable(),
+  supplier: z.strictObject({
+    businessName: z.string(),
+    businessType: z.enum(["pabrik", "toko", "bengkel", "lainnya"]),
+    isVerified: z.boolean(),
   }),
 });
 
-const errorResponseSchema = z.object({
-  error: z.object({
+const successResponseSchema = z.strictObject({
+  data: z.array(publicListingItemSchema),
+  meta: z.strictObject({
+    page: z.number().int().min(1),
+    limit: z.number().int().min(1).max(30),
+    total: z.number().int().min(0),
+    totalPages: z.number().int().min(0),
+  }),
+});
+
+const errorResponseSchema = z.strictObject({
+  error: z.strictObject({
     code: z.string(),
     message: z.string(),
   }),
@@ -52,12 +76,12 @@ describe("GET /api/v1/listings", () => {
   });
 
   it("returns empty data with 200 OK when page exceeds totalPages", async () => {
-    const response = await GET(createRequest("page=999999&limit=20"));
+    const response = await GET(createRequest("page=1000&limit=20"));
     const body = successResponseSchema.parse(await response.json());
 
     expect(response.status).toBe(200);
     expect(body.data).toEqual([]);
-    expect(body.meta.page).toBe(999_999);
+    expect(body.meta.page).toBe(1000);
     expect(body.meta.limit).toBe(20);
   });
 
@@ -66,6 +90,7 @@ describe("GET /api/v1/listings", () => {
       "page=0",
       "page=-1",
       "page=abc",
+      "page=1001",
       "limit=31",
       "limit=0",
       "type=invalid",
