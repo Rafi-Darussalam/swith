@@ -4,8 +4,8 @@ import { z } from "zod";
 
 import { GET } from "./route";
 
-const errorResponseSchema = z.object({
-  error: z.object({
+const errorResponseSchema = z.strictObject({
+  error: z.strictObject({
     code: z.string(),
     message: z.string(),
   }),

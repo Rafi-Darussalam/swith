@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import {
   getPublicListingDetail,
   listingIdSchema,
-} from "@/lib/listings/public-listing-detail";
+} from "@/features/listing/public-listing-detail";
 
 export const GET = async (
   _request: NextRequest,
