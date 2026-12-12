@@ -26,7 +26,7 @@ sequenceDiagram
     API->>DB: BEGIN TX: Cek tidak ada pending submission (SR-039), cek kepemilikan file (SR-037)
     Note right of API: Jika revisi (US-105): wajib verifikasi currentPassword (SR-042) & cek diff != kosong
     API->>DB: Insert supplier_profile_submissions (status='pending') + COMMIT
-    API-->>Pemasok: 201 Created (status: pending; profil aktif tidak berubah, SR-040)
+    API-->>Pemasok: 201 Created (status: pending, profil aktif tidak berubah, SR-040)
 
     Admin->>API: RSC /admin/verifications (Domain Service, terlama dulu)
     API-->>Admin: 200 OK (daftar pending + diff jika revisi)

@@ -19,6 +19,8 @@ jobs:
           cache: pnpm
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+      - name: Generate Prisma Client
+        run: pnpm db:generate
       - name: Run Ultracite check
         run: pnpm check
       - name: Run TypeScript typecheck

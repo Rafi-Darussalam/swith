@@ -30,6 +30,7 @@ export default defineConfig({
     ...core.ignorePatterns,
     "docs/**",
     ".github/**",
+    "prisma/**",
     "*.config.*",
     "src/components/ui/**",
   ],

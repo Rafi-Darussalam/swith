@@ -1,7 +1,7 @@
 # Security Architecture and Trust Boundaries
 
 **Nama project:** Swith  
-**Status:** Draft (Belum Disetujui Tim — bukan klaim kepatuhan ASVS penuh; kontrol berstatus _Unverified_)  
+**Status:** Accepted (Desain disetujui — bukan klaim kepatuhan ASVS penuh; kontrol berstatus _Unverified_ sampai diuji)  
 **Dokumen terkait:** [001-threat-modeling.md](./001-threat-modeling.md), [003-application-security.md](./003-application-security.md)
 
 ---

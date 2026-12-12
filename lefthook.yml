@@ -1,9 +1,27 @@
 pre-commit:
   parallel: true
   jobs:
+    - name: ultracite fix
+      glob: "{src,e2e}/**/*.{js,jsx,ts,tsx,css}"
+      run: pnpm exec ultracite fix {staged_files}
+      stage_fixed: true
     - name: ultracite check
       glob: "{src,e2e}/**/*.{js,jsx,ts,tsx,css}"
       run: pnpm exec ultracite check {staged_files}
     - name: typecheck
       glob: "*.{ts,tsx}"
       run: pnpm exec tsc --noEmit
+
+commit-msg:
+  jobs:
+    - name: conventional commits
+      run: |
+        node -e "const fs = require('fs'); const msg = fs.readFileSync(process.argv[1], 'utf8').trim(); if (!/^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9,-]+\))?!?: .+/.test(msg)) { console.error('Commit message must follow Conventional Commits (e.g. feat: add login)'); process.exit(1); }" {1}
+
+pre-push:
+  parallel: true
+  jobs:
+    - name: unit-test
+      run: pnpm exec vitest run --passWithNoTests
+    - name: prisma-validate
+      run: pnpm exec prisma validate

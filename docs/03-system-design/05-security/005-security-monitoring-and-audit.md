@@ -1,7 +1,7 @@
 # Security Monitoring, Audit Trails, and Security Testing
 
 **Nama project:** Swith  
-**Status:** Draft (Belum Disetujui Tim — kontrol berstatus _Unverified_)  
+**Status:** Accepted (Desain disetujui — kontrol berstatus _Unverified_ hingga diuji)  
 **Dokumen terkait:** [004-security-requirements.md](../../02-requirements/004-security-requirements.md), [07-infrastructure/005-observability.md](../07-infrastructure/005-observability.md)
 
 ---

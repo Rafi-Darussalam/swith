@@ -1,0 +1,101 @@
+enum FreeRequestStatus {
+  pending
+  approved
+  rejected
+  cancelled
+  expired
+  cancelled_by_supplier
+}
+
+enum ActorType {
+  requester
+  supplier
+  system
+}
+
+enum NotificationEntityType {
+  order
+  free_request
+  listing
+}
+
+model FreeRequest {
+  id                            String            @id @default(uuid()) @db.Uuid
+  listingId                     String            @map("listing_id") @db.Uuid
+  supplierUserId                String            @map("supplier_user_id")
+  requesterUserId               String            @map("requester_user_id")
+  quantity                      Int
+  note                          String?           @db.VarChar(300)
+  listingTitleSnapshot          String            @map("listing_title_snapshot") @db.VarChar(150)
+  listingUnitSnapshot           String            @map("listing_unit_snapshot") @db.VarChar(30)
+  requesterNameSnapshot         String            @map("requester_name_snapshot") @db.VarChar(100)
+  requesterTypeSnapshot         String            @map("requester_type_snapshot") @db.VarChar(30)
+  requesterRegencyNameSnapshot  String            @map("requester_regency_name_snapshot") @db.VarChar(100)
+  requesterDistrictNameSnapshot String            @map("requester_district_name_snapshot") @db.VarChar(100)
+  requesterWhatsappSnapshot     String            @map("requester_whatsapp_snapshot") @db.VarChar(20)
+  status                        FreeRequestStatus @default(pending)
+  rejectionReason               String?           @map("rejection_reason") @db.VarChar(300)
+  expiresAt                     DateTime          @map("expires_at") @db.Timestamptz
+  decidedAt                     DateTime?         @map("decided_at") @db.Timestamptz
+  cancelledAt                   DateTime?         @map("cancelled_at") @db.Timestamptz
+  createdAt                     DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt                     DateTime          @updatedAt @map("updated_at") @db.Timestamptz
+
+  listing   Listing                    @relation(fields: [listingId], references: [id])
+  supplier  User                       @relation("SupplierFreeRequests", fields: [supplierUserId], references: [id])
+  requester User                       @relation("RequesterFreeRequests", fields: [requesterUserId], references: [id])
+  history   FreeRequestStatusHistory[]
+
+  @@index([supplierUserId, status])
+  @@index([requesterUserId, status])
+  @@index([status, expiresAt])
+  @@map("free_requests")
+}
+
+model FreeRequestStatusHistory {
+  id            String             @id @default(uuid()) @db.Uuid
+  freeRequestId String             @map("free_request_id") @db.Uuid
+  actorType     ActorType          @map("actor_type")
+  actorUserId   String?            @map("actor_user_id")
+  fromStatus    FreeRequestStatus? @map("from_status")
+  toStatus      FreeRequestStatus  @map("to_status")
+  systemReason  String?            @map("system_reason") @db.VarChar(255)
+  createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz
+
+  freeRequest FreeRequest @relation(fields: [freeRequestId], references: [id], onDelete: Cascade)
+  actorUser   User?       @relation(fields: [actorUserId], references: [id])
+
+  @@index([freeRequestId, createdAt])
+  @@map("free_request_status_history")
+}
+
+model Notification {
+  id              String                 @id @default(uuid()) @db.Uuid
+  recipientUserId String                 @map("recipient_user_id")
+  category        String                 @db.VarChar(64)
+  entityType      NotificationEntityType @map("entity_type")
+  entityId        String                 @map("entity_id") @db.Uuid
+  dedupKey        String?                @unique @map("dedup_key") @db.VarChar(128)
+  title           String                 @db.VarChar(150)
+  body            String                 @db.VarChar(500)
+  aggregatedCount Int                    @default(1) @map("aggregated_count")
+  isRead          Boolean                @default(false) @map("is_read")
+  readAt          DateTime?              @map("read_at") @db.Timestamptz
+  createdAt       DateTime               @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime               @updatedAt @map("updated_at") @db.Timestamptz
+
+  recipient User @relation(fields: [recipientUserId], references: [id], onDelete: Cascade)
+
+  @@index([recipientUserId, isRead, createdAt(sort: Desc)])
+  @@map("notifications")
+}
+
+model RateLimitBucket {
+  bucketKey    String   @id @map("bucket_key") @db.VarChar(191)
+  hitCount     Int      @map("hit_count")
+  windowEndsAt DateTime @map("window_ends_at") @db.Timestamptz
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([windowEndsAt])
+  @@map("rate_limit_buckets")
+}

@@ -7,6 +7,7 @@ export default defineConfig({
     ...(ultracite.ignorePatterns ?? []),
     "docs/**",
     ".github/**",
+    "prisma/**",
     "*.config.*",
     "*.md",
   ],

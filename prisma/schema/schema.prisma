@@ -1,0 +1,92 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  pemasok
+  peminta
+  admin
+}
+
+model User {
+  id            String    @id
+  name          String
+  email         String
+  emailVerified Boolean   @default(false)
+  image         String?
+  role          UserRole  @default(peminta)
+  createdAt     DateTime  @default(now()) @db.Timestamptz
+  updatedAt     DateTime  @updatedAt @db.Timestamptz
+  sessions      Session[]
+  accounts      Account[]
+
+  supplierProfile       SupplierProfile?
+  reviewedSubmissions   SupplierProfileSubmission[] @relation("ReviewedByAdmin")
+  verificationFiles     VerificationFile[]
+  requesterProfile      RequesterProfile?
+  listings              Listing[]
+  supplierOrders        Order[]                     @relation("SupplierOrders")
+  requesterOrders       Order[]                     @relation("RequesterOrders")
+  orderDisputes         OrderDispute[]              @relation("DisputeRequester")
+  decidedDisputes       OrderDispute[]              @relation("DisputeAdmin")
+  supplierFreeRequests  FreeRequest[]               @relation("SupplierFreeRequests")
+  requesterFreeRequests FreeRequest[]               @relation("RequesterFreeRequests")
+  freeRequestHistories  FreeRequestStatusHistory[]
+  notifications         Notification[]
+
+  @@unique([email])
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime @db.Timestamptz
+  token     String
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([token])
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime? @db.Timestamptz
+  refreshTokenExpiresAt DateTime? @db.Timestamptz
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now()) @db.Timestamptz
+  updatedAt             DateTime  @updatedAt @db.Timestamptz
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime @db.Timestamptz
+  createdAt  DateTime @default(now()) @db.Timestamptz
+  updatedAt  DateTime @updatedAt @db.Timestamptz
+
+  @@index([identifier])
+  @@map("verification")
+}

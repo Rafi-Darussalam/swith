@@ -30,7 +30,7 @@ sequenceDiagram
 
     Peminta->>API: createOrderAction (Server Action: listingId, quantity, expectedUnitPrice)
     API->>DB: BEGIN TX: Cek profil lengkap, kuota pending <=3 & 1/barang, lock listing
-    API->>DB: Cek aktif, paid, harga cocok, stok >= qty; kurangi stok; insert orders (snapshot) + COMMIT
+    API->>DB: Cek aktif, paid, harga cocok, stok >= qty, kurangi stok, insert orders (snapshot) + COMMIT
     API-->>Peminta: 201 Created (pending_payment)
 
     Peminta->>API: initiateOrderPaymentAction (Server Action)

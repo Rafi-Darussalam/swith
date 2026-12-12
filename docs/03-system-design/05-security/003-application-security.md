@@ -1,7 +1,7 @@
 # Application Security Controls
 
 **Nama project:** Swith  
-**Status:** Draft (Belum Disetujui Tim — seluruh kontrol berstatus _Unverified_ hingga diuji)  
+**Status:** Accepted (Desain disetujui — seluruh kontrol berstatus _Unverified_ hingga diuji)  
 **Dokumen terkait:** [002-security-architecture.md](./002-security-architecture.md), [004-data-protection.md](./004-data-protection.md)
 
 ---

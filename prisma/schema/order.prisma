@@ -1,0 +1,151 @@
+enum OrderStatus {
+  pending_payment
+  paid
+  completed
+  cancelled
+  disputed
+  refunded
+}
+
+enum PaymentStatus {
+  initiated
+  paid
+  failed
+  expired
+  late_paid
+}
+
+enum SettlementType {
+  payout
+  refund
+}
+
+enum SettlementTrigger {
+  manual_confirm
+  auto_confirm
+  admin_dispute_release
+  admin_dispute_refund
+  late_payment_refund
+}
+
+enum SettlementStatus {
+  pending
+  processing
+  failed
+  succeeded
+}
+
+enum DisputeDecision {
+  release_to_supplier
+  refund_to_requester
+}
+
+model Order {
+  id                             String      @id @default(uuid()) @db.Uuid
+  orderCode                      String      @unique @map("order_code") @db.VarChar(32)
+  listingId                      String      @map("listing_id") @db.Uuid
+  supplierUserId                 String      @map("supplier_user_id")
+  requesterUserId                String      @map("requester_user_id")
+  quantity                       Int
+  unitPriceSnapshot              BigInt      @map("unit_price_snapshot")
+  totalAmount                    BigInt      @map("total_amount")
+  listingTitleSnapshot           String      @map("listing_title_snapshot") @db.VarChar(150)
+  listingUnitSnapshot            String      @map("listing_unit_snapshot") @db.VarChar(30)
+  requesterNameSnapshot          String      @map("requester_name_snapshot") @db.VarChar(100)
+  requesterTypeSnapshot          String      @map("requester_type_snapshot") @db.VarChar(30)
+  requesterRegencyNameSnapshot   String      @map("requester_regency_name_snapshot") @db.VarChar(100)
+  requesterDistrictNameSnapshot  String      @map("requester_district_name_snapshot") @db.VarChar(100)
+  requesterWhatsappSnapshot      String      @map("requester_whatsapp_snapshot") @db.VarChar(20)
+  status                         OrderStatus @default(pending_payment)
+  paymentExpiresAt               DateTime    @map("payment_expires_at") @db.Timestamptz
+  paidAt                         DateTime?   @map("paid_at") @db.Timestamptz
+  autoConfirmAt                  DateTime?   @map("auto_confirm_at") @db.Timestamptz
+  completedAt                    DateTime?   @map("completed_at") @db.Timestamptz
+  cancelledAt                    DateTime?   @map("cancelled_at") @db.Timestamptz
+  cancelReason                   String?     @map("cancel_reason") @db.VarChar(300)
+  createdAt                      DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt                      DateTime    @updatedAt @map("updated_at") @db.Timestamptz
+
+  listing             Listing              @relation(fields: [listingId], references: [id])
+  supplier            User                 @relation("SupplierOrders", fields: [supplierUserId], references: [id])
+  requester           User                 @relation("RequesterOrders", fields: [requesterUserId], references: [id])
+  paymentTransactions PaymentTransaction[]
+  escrowSettlement    EscrowSettlement?
+  dispute             OrderDispute?
+
+  @@index([supplierUserId, status])
+  @@index([requesterUserId, status])
+  @@index([status, paymentExpiresAt])
+  @@index([status, autoConfirmAt])
+  @@map("orders")
+}
+
+model PaymentTransaction {
+  id                  String        @id @default(uuid()) @db.Uuid
+  orderId             String        @map("order_id") @db.Uuid
+  provider            String        @db.VarChar(32)
+  providerReferenceId String?       @unique @map("provider_reference_id") @db.VarChar(128)
+  idempotencyKey      String        @unique @map("idempotency_key") @db.VarChar(128)
+  amount              BigInt
+  status              PaymentStatus @default(initiated)
+  checkoutUrl         String?       @map("checkout_url") @db.Text
+  paidAt              DateTime?     @map("paid_at") @db.Timestamptz
+  createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@map("payment_transactions")
+}
+
+model EscrowSettlement {
+  id                  String            @id @default(uuid()) @db.Uuid
+  orderId             String            @unique @map("order_id") @db.Uuid
+  settlementType      SettlementType    @map("settlement_type")
+  triggerSource       SettlementTrigger @map("trigger_source")
+  amount              BigInt
+  status              SettlementStatus  @default(pending)
+  idempotencyKey      String            @unique @map("idempotency_key") @db.VarChar(128)
+  providerReferenceId String?           @unique @map("provider_reference_id") @db.VarChar(128)
+  retryCount          Int               @default(0) @map("retry_count") @db.SmallInt
+  lastErrorCode       String?           @map("last_error_code") @db.VarChar(64)
+  settledAt           DateTime?         @map("settled_at") @db.Timestamptz
+  createdAt           DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime          @updatedAt @map("updated_at") @db.Timestamptz
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+  @@map("escrow_settlements")
+}
+
+model OrderDispute {
+  id               String           @id @default(uuid()) @db.Uuid
+  orderId          String           @unique @map("order_id") @db.Uuid
+  requesterUserId  String           @map("requester_user_id")
+  reason           String           @db.Text
+  decision         DisputeDecision?
+  decisionNote     String?          @map("decision_note") @db.VarChar(500)
+  decidedByAdminId String?          @map("decided_by_admin_id")
+  decidedAt        DateTime?        @map("decided_at") @db.Timestamptz
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz
+
+  order          Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  requester      User  @relation("DisputeRequester", fields: [requesterUserId], references: [id])
+  decidedByAdmin User? @relation("DisputeAdmin", fields: [decidedByAdminId], references: [id])
+
+  @@map("order_disputes")
+}
+
+model WebhookEvent {
+  id              String   @id @default(uuid()) @db.Uuid
+  provider        String   @db.VarChar(32)
+  providerEventId String   @map("provider_event_id") @db.VarChar(128)
+  eventType       String   @map("event_type") @db.VarChar(64)
+  payloadSha256   String   @map("payload_sha256") @db.Char(64)
+  processedAt     DateTime @default(now()) @map("processed_at") @db.Timestamptz
+
+  @@unique([provider, providerEventId])
+  @@map("webhook_events")
+}

@@ -1,56 +1,27 @@
-# Performance and Dependency Management
+# Performa dan Manajemen Dependensi
 
-## 13. Performance
-
-Performance improvements SHOULD be based on actual needs and measurable bottlenecks.
+## 13. Performa
 
 ### 13.1 Frontend
 
-- Avoid unnecessary client-side JavaScript.
-- Prefer server rendering when client-side behavior is not required.
-- Avoid unnecessary re-renders and expensive computations.
-- Optimize rendering when there is a meaningful performance concern.
+- Gunakan komponen `<Image>` dari Next.js untuk optimasi gambar.
+- Minimalkan ukuran *Client Bundle* dengan mempertahankan *Server Components* sebagai default.
 
 ### 13.2 Database
 
-- Avoid N+1 queries.
-- Avoid unnecessary database requests.
-- Retrieve only required fields.
-- Use appropriate pagination and indexes.
+- Gunakan `select` untuk mengambil kolom yang benar-benar dibutuhkan.
+- Pastikan kolom yang sering difilter atau di-join memiliki indeks pada `prisma/schema.prisma`.
 
-### 13.3 Asynchronous operations
+### 13.3 Operasi Asinkron
 
-- Avoid blocking operations when asynchronous alternatives are appropriate.
-- Use concurrency for independent operations when safe.
-- Avoid unnecessary sequential requests.
+- Jalankan operasi independen secara paralel dengan `Promise.all` agar latensi tidak menumpuk.
 
-### 13.4 Resource management
+### 13.4 Manajemen Sumber Daya
 
-- Release resources when they are no longer needed.
-- Avoid unnecessary subscriptions and long-lived resources.
-- Ensure cleanup is handled appropriately for the resource lifecycle.
+- Gunakan *singleton* `prisma` dari `src/lib/prisma.ts` agar koneksi database tidak bocor saat *hot reload* pengembangan.
 
-Do not introduce caching, memoization, or complex optimization layers without a concrete reason.
+## 14. Manajemen Dependensi
 
-## 14. Dependency Management
-
-Dependencies MUST be reviewed before being introduced.
-
-Review SHOULD consider:
-
-1. **Necessity:** Is the dependency actually needed?
-2. **Maintenance:** Is the project actively maintained?
-3. **Security:** Are there known vulnerabilities or concerning security practices?
-4. **Compatibility:** Does it support the project's existing environment?
-5. **Complexity:** Does it introduce unnecessary abstraction or additional maintenance?
-6. **Alternatives:** Can the requirement be handled reasonably with existing tools or platform features?
-7. **License:** Is its license compatible with the project?
-
-Additional requirements:
-
-- Avoid dependencies that duplicate existing functionality without a meaningful advantage.
-- Avoid installing multiple libraries for the same responsibility without justification.
-- Review major version upgrades before adoption.
-- Keep dependency and lockfile changes consistent with the project's package management conventions.
-- Do not adopt a library solely because it is popular or recommended by an AI tool.
-
+- Gunakan `pnpm` sebagai satu-satunya *package manager* (`pnpm-lock.yaml`).
+- Hindari menambah dependensi baru jika kebutuhan dapat diselesaikan secara ringkas dengan API standar atau pustaka yang sudah ada.
+- Periksa lisensi, ukuran bundle, dan pemeliharaan aktif sebelum menambahkan paket baru.
