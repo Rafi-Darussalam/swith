@@ -33,6 +33,7 @@ export default defineConfig({
     "prisma/**",
     "*.config.*",
     "src/components/ui/**",
+    "scripts/check-commit-message.mjs",
   ],
   jsPlugins: [
     ...jsPlugins.jsPlugins,
