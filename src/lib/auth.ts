@@ -92,21 +92,21 @@ export const auth = betterAuth({
               });
             }
 
-            return {
+            return await Promise.resolve({
               data: {
                 ...user,
                 email,
                 role: parsedBody.data.role,
               },
-            };
+            });
           }
 
-          return {
+          return await Promise.resolve({
             data: {
               ...user,
               email,
             },
-          };
+          });
         },
         after: async (user) => {
           const parsedUser = createdUserRoleSchema.safeParse(user);
@@ -129,7 +129,7 @@ export const auth = betterAuth({
             });
           }
 
-          return { data: user };
+          return await Promise.resolve({ data: user });
         },
       },
     },

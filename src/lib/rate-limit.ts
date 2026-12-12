@@ -86,6 +86,7 @@ export const checkRateLimit = async (input: RateLimitCheckInput) => {
 
     if (row.hit_count > input.limit) {
       const remainingMs = new Date(row.window_ends_at).getTime() - Date.now();
+
       const retryAfterSeconds = Math.max(
         MIN_RETRY_AFTER_SECONDS,
         Math.ceil(remainingMs / MS_PER_SECOND)

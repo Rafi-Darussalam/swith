@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
-import { hashIdentifier, type SecurityLogEntry } from "@/lib/logger";
+import type { SecurityLogEntry } from "@/lib/logger";
+import { hashIdentifier } from "@/lib/logger";
 import type { RateLimitResult } from "@/lib/rate-limit";
 
 import { createAuthRouteHandlers } from "./handler";
@@ -41,17 +42,15 @@ const createTestHarness = (rateLimitResult: RateLimitResult) => {
 
   const handlers = createAuthRouteHandlers({
     authHandler: {
-      GET: async () => new Response(null, { status: 200 }),
-      POST: async (request) => {
+      GET: () => new Response(null, { status: 200 }),
+      POST: (request) => {
         forwardedRequests.push(request);
 
-        return new Response(JSON.stringify({ user: { id: "u1" } }), {
-          status: 200,
-        });
+        return Response.json({ user: { id: "u1" } }, { status: 200 });
       },
     },
     buildIpRateLimitKey: () => "sign-up:ip:test-hash",
-    checkRateLimit: async () => rateLimitResult,
+    checkRateLimit: () => rateLimitResult,
     getClientIp: () => "203.0.113.10",
     hashIdentifier,
     logSecurityEvent: (entry) => {

@@ -21,11 +21,13 @@ const rawRegistrationProbeSchema = z.looseObject({
 
 export interface AuthRouteDependencies {
   authHandler: {
-    GET: (request: Request) => Promise<Response>;
-    POST: (request: Request) => Promise<Response>;
+    GET: (request: Request) => Promise<Response> | Response;
+    POST: (request: Request) => Promise<Response> | Response;
   };
   buildIpRateLimitKey: (action: string, headers: Headers) => string;
-  checkRateLimit: (input: RateLimitCheckInput) => Promise<RateLimitResult>;
+  checkRateLimit: (
+    input: RateLimitCheckInput
+  ) => Promise<RateLimitResult> | RateLimitResult;
   getClientIp: (headers: Headers) => string;
   hashIdentifier: (value: string) => string;
   logSecurityEvent: (entry: SecurityLogEntry) => void;
@@ -202,16 +204,16 @@ export const createAuthRouteHandlers = (deps: AuthRouteDependencies) => {
     return response;
   };
 
-  const GET = async (request: Request) => deps.authHandler.GET(request);
+  const GET = async (request: Request) => await deps.authHandler.GET(request);
 
   const POST = async (request: Request) => {
     const { pathname } = new URL(request.url);
 
     if (pathname === SIGN_UP_PATH) {
-      return handleSignUpEmail(request);
+      return await handleSignUpEmail(request);
     }
 
-    return deps.authHandler.POST(request);
+    return await deps.authHandler.POST(request);
   };
 
   return { GET, POST };

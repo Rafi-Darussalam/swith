@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 export const ALLOWED_REGISTRATION_ROLES = ["pemasok", "peminta"] as const;
+
 export type RegistrationRole = (typeof ALLOWED_REGISTRATION_ROLES)[number];
 
 export const PASSWORD_MIN_LENGTH = 8;
