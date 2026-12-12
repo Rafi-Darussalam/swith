@@ -29,31 +29,44 @@ export const MobileDock = () => {
   return (
     <nav
       aria-label="Navigasi utama"
-      className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex justify-center px-4"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-50 sm:hidden"
     >
-      <Dock className="pointer-events-auto">
-        {DOCK_ITEMS.map((item) => {
-          const Icon = item.icon;
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-32"
+      >
+        <div className="from-background via-background/70 absolute inset-0 bg-linear-to-t to-transparent" />
 
-          const isActive =
-            item.href === "/"
-              ? pathname === "/"
-              : pathname.startsWith(item.href);
+        <div className="absolute inset-0 mask-t-from-0% mask-t-to-100% backdrop-blur-xs" />
 
-          return (
-            <DockItem key={item.href} active={isActive}>
-              <Link
-                href={item.href}
-                aria-label={item.label}
-                aria-current={isActive ? "page" : undefined}
-                className="flex size-full items-center justify-center rounded-full"
-              >
-                <Icon className="size-5" aria-hidden="true" />
-              </Link>
-            </DockItem>
-          );
-        })}
-      </Dock>
+        <div className="absolute inset-0 mask-t-from-0% mask-t-to-60% backdrop-blur-sm" />
+      </div>
+
+      <div className="relative px-4 pb-4">
+        <Dock className="pointer-events-auto w-full items-center justify-around px-3 shadow-none">
+          {DOCK_ITEMS.map((item) => {
+            const Icon = item.icon;
+
+            const isActive =
+              item.href === "/"
+                ? pathname === "/"
+                : pathname.startsWith(item.href);
+
+            return (
+              <DockItem key={item.href} active={isActive}>
+                <Link
+                  href={item.href}
+                  aria-label={item.label}
+                  aria-current={isActive ? "page" : undefined}
+                  className="flex size-full items-center justify-center rounded-full"
+                >
+                  <Icon className="size-5" aria-hidden="true" />
+                </Link>
+              </DockItem>
+            );
+          })}
+        </Dock>
+      </div>
     </nav>
   );
 };

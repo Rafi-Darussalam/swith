@@ -29,14 +29,14 @@ flowchart TB
 | Lapisan | Lokasi | Kepemilikan & Aturan |
 | --- | --- | --- |
 | **UI Primitives (`shadcn/ui`)** | `src/components/ui/` | **Bebas logika bisnis & domain.** Hanya berisi primitif tampilan, varian `cva`, dan aksesibilitas Base UI. Kustomisasi dilakukan melalui token CSS atau varian eksplisit, bukan _hardcode_ logika fitur. |
-| **Shared UI Patterns** | `src/components/shared/` | Komposisi lintas epic yang dapat dipakai ulang: `StatusBadge` (status pesanan/permintaan/verifikasi), `ConfirmDialog` (konfirmasi aksi destruktif seperti tutup postingan `US-204` atau batal persetujuan `US-502`), `EmptyState`, `ErrorAlert`, `PaginationBar`, `FileUploadField`. |
+| **Shared UI Patterns** | `src/components/shared/` | Komposisi lintas epic yang dapat dipakai ulang: `SiteHeader` (navbar atas: logo + tautan di desktop, logo saja di mobile), `MobileDock` (navigasi bawah khusus mobile), `StatusBadge` (status pesanan/permintaan/verifikasi), `ConfirmDialog` (konfirmasi aksi destruktif seperti tutup postingan `US-204` atau batal persetujuan `US-502`), `EmptyState`, `ErrorAlert`, `PaginationBar`, `FileUploadField`. |
 | **Motion / Interaction Layer** | `src/components/motion/` | Primitif animasi dan interaksi reusable berbasis `motion` (mis. `Dock` untuk navigasi bawah `MobileDock`). Tanpa logika bisnis; hanya menerima props presentasional dan mengikuti preferensi `prefers-reduced-motion`. |
 | **Feature Components** | `src/features/<domain>/components/` | Komponen spesifik domain (`auth`, `profile`, `listing`, `order`, `free-request`, `notification`, `admin`). Diperbolehkan mengikat _Server Actions_, _TanStack Query hooks_, dan skema validasi Zod domain. |
 | **Shared Data & Schemas** | `src/shared/schemas/`, `src/shared/data/` | Skema Zod `strict()` lintas fitur dan data referensi domain-netral (mis. Region Master `M_Region`). Data referensi bersama tidak boleh tinggal di dalam satu fitur. |
 
 ### 2.1 Route Group App Router
 
-- `src/app/(main)/` adalah **route group** untuk halaman aplikasi yang sudah login. Ia menyediakan _shell_ bersama (layout dengan `MobileDock`) tanpa menambah segmen URL: `src/app/(main)/profile/page.tsx` tetap dilayani di `/profile`.
+- `src/app/(main)/` adalah **route group** untuk halaman aplikasi yang sudah login. Ia menyediakan _shell_ bersama (navbar `SiteHeader` yang _fixed_ + navigasi bawah `MobileDock` untuk mobile, dengan kontainer konten ber-`border` dan radius atas) tanpa menambah segmen URL: `src/app/(main)/profile/page.tsx` tetap dilayani di `/profile`.
 - Halaman autentikasi berdiri sendiri (`src/app/login`, `src/app/register`) dan tidak memakai _shell_ `(main)`.
 
 ## 3. Hubungan dengan Tailwind CSS v4 & Design Tokens
