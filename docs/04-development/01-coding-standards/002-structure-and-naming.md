@@ -2,10 +2,13 @@
 
 ## 3. Struktur Proyek
 
-- `src/app/`: Halaman, layout, dan Route Handlers Next.js App Router.
+- `src/app/`: Halaman, layout, dan Route Handlers Next.js App Router. Route group `(main)` membungkus halaman aplikasi ber-_shell_ (mis. `profile`) tanpa menambah segmen URL; halaman autentikasi (`login`, `register`) berdiri sendiri.
 - `src/components/ui/`: Primitif UI `shadcn/ui` (bebas logika bisnis).
 - `src/components/shared/`: Komponen UI bersama lintas fitur.
+- `src/components/motion/`: Primitif animasi/interaksi reusable (mis. `Dock`), tanpa logika bisnis.
 - `src/features/<domain>/`: Komponen, hook, dan logika spesifik domain fitur.
+- `src/shared/schemas/`: Skema validasi Zod lintas fitur (klien & Server Actions).
+- `src/shared/data/`: Data referensi domain-netral yang dipakai lintas fitur (mis. Region Master).
 - `src/lib/`: Utilitas inti dan inisialisasi klien (mis. `prisma.ts`, `utils.ts`).
 - `src/types/`: Deklarasi tipe TypeScript global.
 - `e2e/`: Pengujian End-to-End menggunakan Playwright.
