@@ -15,15 +15,15 @@ export default defineConfig({
         test: {
           name: "unit",
           include: ["src/**/*.unit.test.ts", "src/**/*.unit.test.tsx"],
-          setupFiles: ["tests/setup/unit.setup.ts"],
+          setupFiles: ["test/setup/unit.setup.ts"],
           environment: "node",
         },
       },
       {
         test: {
           name: "integration",
-          include: ["tests/integration/**/*.integration.test.ts"],
-          setupFiles: ["tests/setup/integration.setup.ts"],
+          include: ["test/integration/**/*.integration.test.ts"],
+          setupFiles: ["test/setup/integration.setup.ts"],
           environment: "node",
           fileParallelism: false,
         },
