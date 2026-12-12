@@ -343,23 +343,7 @@ export const createAuthRouteHandlers = (deps: AuthRouteDependencies) => {
       return buildInvalidCredentialsResponse();
     }
 
-    const sanitizedPayload: {
-      email: string;
-      password: string;
-      callbackURL?: string;
-      rememberMe?: boolean;
-    } = {
-      email: parsed.data.email,
-      password: parsed.data.password,
-    };
-
-    if (parsed.data.callbackURL !== undefined) {
-      sanitizedPayload.callbackURL = parsed.data.callbackURL;
-    }
-
-    if (parsed.data.rememberMe !== undefined) {
-      sanitizedPayload.rememberMe = parsed.data.rememberMe;
-    }
+    const sanitizedPayload = parsed.data;
 
     const forwardedHeaders = new Headers(request.headers);
 
