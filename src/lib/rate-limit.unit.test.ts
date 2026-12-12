@@ -42,15 +42,25 @@ const createInMemoryRateLimitStore = (now: () => number) => {
   } satisfies RateLimitStore;
 };
 
+const createUnitHarness = (store: RateLimitStore, now: () => number) => {
+  const loggedEvents: SecurityLogEntry[] = [];
+
+  const limiter = createRateLimiter({
+    store,
+    logSecurityEvent: (entry) => {
+      loggedEvents.push(entry);
+    },
+    now,
+  });
+
+  return { limiter, loggedEvents };
+};
+
 describe("createRateLimiter (unit)", () => {
   it("allows requests while within the configured limit", async () => {
     let currentMs = BASE_TIMESTAMP_MS;
     const store = createInMemoryRateLimitStore(() => currentMs);
-    const limiter = createRateLimiter({
-      store,
-      logSecurityEvent: () => undefined,
-      now: () => currentMs,
-    });
+    const { limiter } = createUnitHarness(store, () => currentMs);
 
     const first = await limiter.checkRateLimit({
       key: "sign-in:ip:alpha",
@@ -100,11 +110,7 @@ describe("createRateLimiter (unit)", () => {
   it("denies requests once the limit is exceeded", async () => {
     const currentMs = BASE_TIMESTAMP_MS;
     const store = createInMemoryRateLimitStore(() => currentMs);
-    const limiter = createRateLimiter({
-      store,
-      logSecurityEvent: () => undefined,
-      now: () => currentMs,
-    });
+    const { limiter } = createUnitHarness(store, () => currentMs);
 
     await limiter.checkRateLimit({
       key: "sign-up:ip:beta",
@@ -138,11 +144,7 @@ describe("createRateLimiter (unit)", () => {
   it("resets the bucket after the window expires", async () => {
     let currentMs = BASE_TIMESTAMP_MS;
     const store = createInMemoryRateLimitStore(() => currentMs);
-    const limiter = createRateLimiter({
-      store,
-      logSecurityEvent: () => undefined,
-      now: () => currentMs,
-    });
+    const { limiter } = createUnitHarness(store, () => currentMs);
 
     await limiter.checkRateLimit({
       key: "sign-in:ip:gamma",
@@ -180,21 +182,16 @@ describe("createRateLimiter (unit)", () => {
   });
 
   it("fails closed with unavailable=true and logs when database throws", async () => {
-    const loggedEvents: SecurityLogEntry[] = [];
-
     const failingStore: RateLimitStore = {
       upsertBucket: () => {
         throw new Error("Connection refused");
       },
     };
 
-    const limiter = createRateLimiter({
-      store: failingStore,
-      logSecurityEvent: (entry) => {
-        loggedEvents.push(entry);
-      },
-      now: () => BASE_TIMESTAMP_MS,
-    });
+    const { limiter, loggedEvents } = createUnitHarness(
+      failingStore,
+      () => BASE_TIMESTAMP_MS
+    );
 
     const result = await limiter.checkRateLimit({
       key: "sign-up:ip:delta",
@@ -218,11 +215,7 @@ describe("createRateLimiter (unit)", () => {
   it("computes retryAfterSeconds with ceiling and minimum 1 second", async () => {
     let currentMs = BASE_TIMESTAMP_MS;
     const store = createInMemoryRateLimitStore(() => currentMs);
-    const limiter = createRateLimiter({
-      store,
-      logSecurityEvent: () => undefined,
-      now: () => currentMs,
-    });
+    const { limiter } = createUnitHarness(store, () => currentMs);
 
     await limiter.checkRateLimit({
       key: "sign-in:ip:epsilon",
@@ -252,11 +245,10 @@ describe("createRateLimiter (unit)", () => {
       }),
     };
 
-    const nearExpiryLimiter = createRateLimiter({
-      store: nearExpiryStore,
-      logSecurityEvent: () => undefined,
-      now: () => currentMs,
-    });
+    const { limiter: nearExpiryLimiter } = createUnitHarness(
+      nearExpiryStore,
+      () => currentMs
+    );
 
     const minimumClamped = await nearExpiryLimiter.checkRateLimit({
       key: "sign-in:ip:epsilon",

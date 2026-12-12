@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
+import type { SecurityLogEntry } from "@/lib/logger";
 import {
   createPostgresRateLimitStore,
   createRateLimiter,
@@ -13,10 +14,13 @@ import {
 
 const createRealLimiter = () => {
   const prisma = getTestPrisma();
+  const loggedEvents: SecurityLogEntry[] = [];
 
   return createRateLimiter({
     store: createPostgresRateLimitStore(prisma),
-    logSecurityEvent: () => undefined,
+    logSecurityEvent: (entry) => {
+      loggedEvents.push(entry);
+    },
   });
 };
 
@@ -130,18 +134,21 @@ describe("PostgreSQL rate limiter (integration)", () => {
     const limit = 5;
 
     const results = await Promise.all(
-      Array.from({ length: totalRequests }, (_, index) =>
-        limiter.checkRateLimit({
-          key,
-          limit,
-          windowSeconds: 60,
-          requestId: `int-conc-${index}`,
-          actorId: "ip:conc",
-        })
+      Array.from(
+        { length: totalRequests },
+        async (_, index) =>
+          await limiter.checkRateLimit({
+            key,
+            limit,
+            windowSeconds: 60,
+            requestId: `int-conc-${index}`,
+            actorId: "ip:conc",
+          })
       )
     );
 
     const allowedCount = results.filter((result) => result.allowed).length;
+
     const deniedCount = results.filter(
       (result) => !result.allowed && !result.unavailable
     ).length;
