@@ -70,6 +70,7 @@ describe("GET /api/v1/listings", () => {
       "limit=0",
       "type=invalid",
       "category=unknown",
+      `q=${"a".repeat(101)}`,
     ];
 
     const responses = await Promise.all(
