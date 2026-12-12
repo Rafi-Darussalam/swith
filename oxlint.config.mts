@@ -42,7 +42,7 @@ export default defineConfig({
   options: { typeAware: true },
   overrides: [
     {
-      files: ["tests/**"],
+      files: ["**/tests/**/*.{ts,tsx,js,jsx,mts,cts,mjs,cjs}"],
       rules: {
         "landmines-structure/colocated-tests": "off",
         "landmines-structure/test-file-names": "off",
