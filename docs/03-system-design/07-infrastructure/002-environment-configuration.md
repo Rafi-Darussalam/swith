@@ -1,17 +1,17 @@
 # Environment Configuration and Secrets
 
 **Nama project:** Swith  
-**Status:** Draft (Belum Disetujui Tim — masih dapat berubah)  
+**Status:** Accepted  
 **Dokumen terkait:** [05-security/004-data-protection.md](../05-security/004-data-protection.md), [003-deployment-and-ci-cd.md](./003-deployment-and-ci-cd.md)
 
 ---
 
 ## 1. Daftar Environment Variables
 
-Seluruh variabel rahasia wajib disimpan pada *environment variables* / *secret manager* platform hosting (dilarang di-commit ke Git; repositori hanya memuat `.env.example` tanpa nilai rahasia).
+Seluruh variabel rahasia wajib disimpan pada _environment variables_ / _secret manager_ platform hosting (dilarang di-commit ke Git; repositori hanya memuat `.env.example` tanpa nilai rahasia).
 
 | Variabel | Sifat | Kegunaan |
-|---|---|---|
+| --- | --- | --- |
 | `APP_URL` | Publik | Base URL HTTPS produksi (misal `https://swith.app`), dipakai `useSecureCookies` (`SR-004`, `SR-010`). |
 | `TRUSTED_ORIGINS` | Konfigurasi | Daftar origin produksi yang diizinkan (tanpa `localhost` di produksi, `SR-035`). |
 | `DATABASE_URL` | **Rahasia** | URL koneksi pooled PostgreSQL (TLS wajib) untuk Prisma 7 runtime. |

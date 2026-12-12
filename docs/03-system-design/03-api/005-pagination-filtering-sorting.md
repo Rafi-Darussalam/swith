@@ -1,7 +1,7 @@
 # Pagination, Filtering, and Sorting
 
 **Nama project:** Swith  
-**Status:** Draft (Belum Disetujui Tim — angka batas masih `Proposed` di [ADR-006](../08-adr/ADR-006-business-limits-and-listing-locks.md))  
+**Status:** Accepted  
 **Dokumen terkait:** [002-api-endpoints.md](./002-api-endpoints.md), [02-database/004-indexing-and-performance.md](../02-database/004-indexing-and-performance.md)
 
 ---
@@ -15,7 +15,8 @@
 ## 2. Filtering & Pencarian Katalog (`US-304`, `SR-028`, `SR-063`)
 
 Parameter yang diizinkan pada `GET /api/v1/listings` (parameter lain diabaikan/ditolak secara aman):
-- `q`: kata kunci pencarian pada `title` dan `description` (teks biasa, trimmed, maks 100 karakter, diproses via *parameterized query*).
+
+- `q`: kata kunci pencarian pada `title` dan `description` (teks biasa, trimmed, maks 100 karakter, diproses via _parameterized query_).
 - `category`: daftar putih `bahan_sisa_produksi` | `barang_berlebih` | `barang_bekas_layak_pakai`.
 - `type`: daftar putih `paid` | `free`.
 - `regencyId`, `districtId`: divalidasi terhadap tabel master wilayah (`SR-028`).
@@ -24,7 +25,7 @@ Parameter yang diizinkan pada `GET /api/v1/listings` (parameter lain diabaikan/d
 ## 3. Aturan Sorting Default
 
 | Daftar | Mekanisme Baca | Urutan Default | Rujukan |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Katalog publik | RSC `/listings` & `GET /api/v1/listings` (TanStack Query) | `created_at DESC` (terbaru) | `US-301` |
 | Riwayat pesanan Peminta | RSC `/orders` (Domain Service) | `created_at DESC` (terbaru) | `US-407` |
 | Permintaan saya | RSC `/free-requests` (Domain Service) | `created_at DESC` (terbaru) | `US-505` |

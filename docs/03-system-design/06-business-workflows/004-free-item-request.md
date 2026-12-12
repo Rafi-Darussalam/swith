@@ -1,7 +1,7 @@
 # Workflow: Free Item Request and Contact Unlock (Epic E5)
 
 **Nama project:** Swith  
-**Status:** Draft (Belum Disetujui Tim — masih dapat berubah)  
+**Status:** Accepted  
 **Story & SR:** `US-501`–`US-505`, `SR-044`–`SR-053`, `SR-056`, `SR-057`
 
 ---

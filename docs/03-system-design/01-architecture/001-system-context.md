@@ -1,7 +1,7 @@
 # System Context (C4 Level 1)
 
 **Nama project:** Swith  
-**Status:** Draft (Belum Disetujui Tim — masih dapat berubah)  
+**Status:** Accepted  
 **Dokumen terkait:** [001-project-vision.md](../../01-initiation/001-project-vision.md), [003-project-scope.md](../../01-initiation/003-project-scope.md), [002-container-architecture.md](./002-container-architecture.md)
 
 ---
@@ -11,6 +11,7 @@
 Swith adalah aplikasi web marketplace B2B/UMKM yang mempertemukan **Pemasok** (pabrik, toko, bengkel/usaha pemilik bahan sisa produksi, overstock, dan barang bekas layak pakai) dengan **Peminta** (UMKM, pengrajin, pengepul).
 
 Batasan cakupan utama (`003-project-scope.md`):
+
 - **In-Scope:** Penawaran barang dijual (escrow via penyedia pembayaran berlisensi sandbox) dan gratis, verifikasi Pemasok oleh Admin, profil dasar Peminta, serta notifikasi in-app.
 - **Non-Goals:** Logistik/pengiriman (diatur di luar platform), platform memegang uang sendiri, konsumen rumah tangga individu, limbah berbahaya (B3), dan chat dalam aplikasi.
 
@@ -48,7 +49,7 @@ flowchart TB
 ## 3. Integrasi Eksternal
 
 | Integrasi | Tujuan | Pengamanan | Status |
-|---|---|---|---|
-| **Penyedia Pembayaran Sandbox (Usulan: iPaymu)** | Pembayaran masuk escrow, webhook konfirmasi, payout ke Pemasok, refund ke Peminta (`US-402`–`US-406`). | HTTPS, verifikasi signature *fail-closed*, *idempotency key* (`SR-402-03`–`SR-402-05`). | `Proposed` ([ADR-004](../08-adr/ADR-004-payment-gateway-and-escrow.md)) |
+| --- | --- | --- | --- |
+| **Penyedia Pembayaran Sandbox (Usulan: iPaymu)** | Pembayaran masuk escrow, webhook konfirmasi, payout ke Pemasok, refund ke Peminta (`US-402`–`US-406`). | HTTPS, verifikasi signature _fail-closed_, _idempotency key_ (`SR-402-03`–`SR-402-05`). | `Proposed` ([ADR-004](../08-adr/ADR-004-payment-gateway-and-escrow.md)) |
 | **Object Storage (Usulan: Supabase Storage)** | Bucket privat untuk berkas verifikasi Pemasok (`SR-025`, `SR-026`) dan bucket publik untuk foto barang (`US-201`, `SR-059`). | Akses bucket privat hanya via proxy server terotorisasi + `Content-Disposition: attachment`. | `Proposed` ([ADR-005](../08-adr/ADR-005-file-storage-and-upload-limits.md)) |
 | **WhatsApp (`wa.me`)** | Koordinasi pengambilan barang di luar platform (`US-404`, `US-503`). | Bukan API; host tetap `https://wa.me/<digit>`, teks di-encode, `rel="noopener noreferrer"` (`SR-050`). | Mengacu Requirements |

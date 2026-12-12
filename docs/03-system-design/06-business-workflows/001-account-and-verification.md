@@ -1,7 +1,7 @@
 # Workflow: Account, Profile, and Admin Verification (Epic E1)
 
 **Nama project:** Swith  
-**Status:** Draft (Belum Disetujui Tim — masih dapat berubah)  
+**Status:** Accepted  
 **Story & SR:** `US-101`–`US-105`, `SR-001`–`SR-017`, `SR-025`–`SR-042`
 
 ---

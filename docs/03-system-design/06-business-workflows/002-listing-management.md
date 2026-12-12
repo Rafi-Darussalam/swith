@@ -1,7 +1,7 @@
 # Workflow: Listing Management and Public Discovery (Epic E2 & E3)
 
 **Nama project:** Swith  
-**Status:** Draft (Belum Disetujui Tim — masih dapat berubah)  
+**Status:** Accepted  
 **Story & SR:** `US-201`–`US-204`, `US-301`–`US-304`, `SR-027`, `SR-046`, `SR-047`, `SR-057`–`SR-063`
 
 ---
@@ -20,11 +20,11 @@ stateDiagram-v2
 
 ## 2. Aturan Alur Pengelolaan Barang
 
-1. **Posting (`US-201`):** Hanya Pemasok berstatus `verified` di DB (`SR-060`). Semua field divalidasi di server (`SR-058`). Minimal 1 foto **JPG/PNG** tervalidasi *magic bytes* (`SR-059`).
+1. **Posting (`US-201`):** Hanya Pemasok berstatus `verified` di DB (`SR-060`). Semua field divalidasi di server (`SR-058`). Minimal 1 foto **JPG/PNG** tervalidasi _magic bytes_ (`SR-059`).
 2. **Edit (`US-203`):**
    - Cek kepemilikan berbasis sesi (`SR-060`).
    - `listing_type` (`paid`/`free`) dan `unit` terkunci bila ada permintaan gratis `pending`/`approved` (`SR-057`) atau pesanan berbayar aktif (`ADR-006`).
-   - Edit stok memakai *optimistic lock* `version`; bila stok sudah berubah sejak formulir dimuat, server menolak (`409 STALE_VERSION`) agar formulir memuat ulang stok terbaru (`SR-047`).
+   - Edit stok memakai _optimistic lock_ `version`; bila stok sudah berubah sejak formulir dimuat, server menolak (`409 STALE_VERSION`) agar formulir memuat ulang stok terbaru (`SR-047`).
    - Penggantian foto melewati validasi `SR-059` yang sama.
 3. **Tutup Postingan (`US-204`):** Dalam satu transaksi atomik (`SR-046`, `SR-061`), status menjadi `closed`, postingan hilang dari katalog publik (`SR-062`), dan seluruh permintaan gratis berstatus `pending` otomatis berubah menjadi `rejected` dengan alasan sistem.
 4. **Katalog & Pencarian Publik (`US-301`–`US-304`):** Hanya menampilkan barang `status = 'active'` dengan field daftar putih (`SR-062`), profil aktif Pemasok (`SR-040`, `SR-027`), dan filter tervalidasi (`SR-063`).

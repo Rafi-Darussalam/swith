@@ -1,7 +1,7 @@
 # Entity Relationship Diagram (ERD)
 
 **Nama project:** Swith  
-**Status:** Draft (Belum Disetujui Tim — ORM Prisma 7 sudah pasti; penyedia PostgreSQL masih `Proposed` di [ADR-003](../08-adr/ADR-003-orm-and-database-selection.md))  
+**Status:** Accepted  
 **Dokumen terkait:** [002-database-schema.md](./002-database-schema.md), [003-data-integrity-and-constraints.md](./003-data-integrity-and-constraints.md)
 
 ---
@@ -47,7 +47,7 @@ erDiagram
 ## 2. Ringkasan Relasi dan Kardinalitas
 
 | Relasi | Kardinalitas | Keterangan Bisnis |
-|---|---|---|
+| --- | --- | --- |
 | `users` → `supplier_profiles` | `1 : 0..1` | Hanya pengguna ber-role `pemasok`. Admin tidak punya profil (`SR-030`). |
 | `users` → `requester_profiles` | `1 : 0..1` | Hanya pengguna ber-role `peminta`. |
 | `supplier_profiles` → `supplier_profile_submissions` | `1 : 0..N` | Riwayat seluruh pengajuan pertama & revisi; maksimal 1 berstatus `pending` (`SR-039`). |

@@ -1,7 +1,7 @@
 # Data Integrity, Constraints, and Transaction Boundaries
 
 **Nama project:** Swith  
-**Status:** Draft (Belum Disetujui Tim — masih dapat berubah)  
+**Status:** Accepted  
 **Dokumen terkait:** [002-database-schema.md](./002-database-schema.md), [004-indexing-and-performance.md](./004-indexing-and-performance.md)
 
 ---
@@ -42,7 +42,7 @@ CREATE UNIQUE INDEX uq_notif_unread_free_req_per_listing
 ## 3. Batas Transaksi (ACID Transaction Boundaries)
 
 | Operasi | Tabel yang Dikunci & Diubah dalam 1 `prisma.$transaction` | SR Terkait |
-|---|---|---|
+| --- | --- | --- |
 | **Buat Pesanan (`US-401`)** | Lock `listings` (`FOR UPDATE`), validasi aktif/paid/harga/stok, kurangi stok (→ `out_of_stock` jika 0), cek kuota pending, insert `orders` + `notifications`. | `SR-043`, `SR-061`, `SR-401-02`, `SR-401-04` |
 | **Batalkan / Kedaluwarsa Pesanan (`US-402`)** | Lock `orders` (`WHERE status='pending_payment'`) & `listings`, ubah → `cancelled`, pulihkan stok & status `active` (kecuali `closed`), insert `notifications`. | `SR-043`, `SR-061`, `SR-401-04` |
 | **Webhook Pembayaran (`US-402`)** | Insert `webhook_events` (`ON CONFLICT DO NOTHING`), lock `orders`, update `payment_transactions`, ubah → `paid` (atau buat `escrow_settlements` refund jika `cancelled`), insert `notifications`. | `SR-402-03`, `SR-402-04` |

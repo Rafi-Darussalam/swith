@@ -1,7 +1,7 @@
 # Database Schema
 
 **Nama project:** Swith  
-**Status:** Draft (Belum Disetujui Tim — Prisma 7 ORM sudah pasti; penyedia PostgreSQL masih `Proposed` di [ADR-003](../08-adr/ADR-003-orm-and-database-selection.md))  
+**Status:** Accepted  
 **Dokumen terkait:** [001-entity-relationship-diagram.md](./001-entity-relationship-diagram.md), [003-data-integrity-and-constraints.md](./003-data-integrity-and-constraints.md)
 
 ---
@@ -26,15 +26,15 @@
 - **`supplier_profiles`**: `id` (UUID PK), `user_id` (UUID UNIQUE FK → `users.id`), `verification_status` (`'unsubmitted'|'pending'|'verified'|'rejected'`), `active_submission_id` (UUID NULL FK → `supplier_profile_submissions.id`, `SR-040`), `created_at`, `updated_at`.
 - **`supplier_profile_submissions`** (pengajuan pertama + revisi + riwayat keputusan Admin `SR-036`):
   - `id` (UUID PK), `supplier_profile_id` (FK), `submission_type` (`'initial'|'revision'`), `business_name` (2–100 char), `business_type` (`'pabrik'|'toko'|'bengkel'|'lainnya'`), `regency_id`, `district_id`, `whatsapp_number` (VARCHAR 20).
-  - *Usulan rekening pencairan (`ADR-004`, privat `SR-027`):* `payout_channel` (VARCHAR 50), `payout_account_number` (VARCHAR 50), `payout_account_holder` (VARCHAR 100).
-  - *Keputusan Admin:* `status` (`'pending'|'approved'|'rejected'`), `reviewed_by_admin_id` (UUID NULL FK), `reviewed_at` (TIMESTAMPTZ NULL), `rejection_reason` (VARCHAR 500 NULL, wajib 10–500 char jika ditolak), `created_at`.
+  - _Usulan rekening pencairan (`ADR-004`, privat `SR-027`):_ `payout_channel` (VARCHAR 50), `payout_account_number` (VARCHAR 50), `payout_account_holder` (VARCHAR 100).
+  - _Keputusan Admin:_ `status` (`'pending'|'approved'|'rejected'`), `reviewed_by_admin_id` (UUID NULL FK), `reviewed_at` (TIMESTAMPTZ NULL), `rejection_reason` (VARCHAR 500 NULL, wajib 10–500 char jika ditolak), `created_at`.
 - **`verification_files`**: `id` (UUID PK), `owner_user_id` (FK), `storage_key` (UNIQUE, nama acak sistem `SR-025`), `mime_type` (`'image/jpeg'|'image/png'|'application/pdf'`), `size_bytes` (`CHECK > 0 AND <= 4194304` usulan 4 MB `ADR-005` / 5 MB bila container), `sha256_hash` (CHAR 64), `created_at`.
 - **`submission_files`**: `submission_id` (FK), `file_id` (FK), `sort_order` (1–3). PK `(submission_id, file_id)`.
-- **`requester_profiles`**: `id` (UUID PK), `user_id` (UUID UNIQUE FK), `name` (2–100 char), `requester_type` (`'umkm'|'pengrajin'|'pengepul'|'lainnya'`), `regency_id`, `district_id`, `whatsapp_number`, `created_at`, `updated_at`. *(Kelengkapan dihitung server tanpa kolom boolean dari klien, `SR-034`.)*
+- **`requester_profiles`**: `id` (UUID PK), `user_id` (UUID UNIQUE FK), `name` (2–100 char), `requester_type` (`'umkm'|'pengrajin'|'pengepul'|'lainnya'`), `regency_id`, `district_id`, `whatsapp_number`, `created_at`, `updated_at`. _(Kelengkapan dihitung server tanpa kolom boolean dari klien, `SR-034`.)_
 
 ## 4. Domain Pengelolaan Barang (Epic E2 & E3)
 
-- **`listings`**: `id` (UUID PK), `supplier_user_id` (FK), `category` (`'bahan_sisa_produksi'|'barang_berlebih'|'barang_bekas_layak_pakai'`), `listing_type` (`'paid'|'free'`), `title` (VARCHAR 150), `description` (TEXT), `stock_quantity` (INT `CHECK >= 0`, `SR-061`), `unit` (VARCHAR 30), `price_per_unit` (BIGINT NULL, `CHECK` konsisten dengan `listing_type`), `regency_id`, `district_id`, `status` (`'active'|'out_of_stock'|'closed'`), `version` (INT DEFAULT 1 untuk *optimistic lock* `SR-047`), `closed_at`, `created_at`, `updated_at`.
+- **`listings`**: `id` (UUID PK), `supplier_user_id` (FK), `category` (`'bahan_sisa_produksi'|'barang_berlebih'|'barang_bekas_layak_pakai'`), `listing_type` (`'paid'|'free'`), `title` (VARCHAR 150), `description` (TEXT), `stock_quantity` (INT `CHECK >= 0`, `SR-061`), `unit` (VARCHAR 30), `price_per_unit` (BIGINT NULL, `CHECK` konsisten dengan `listing_type`), `regency_id`, `district_id`, `status` (`'active'|'out_of_stock'|'closed'`), `version` (INT DEFAULT 1 untuk _optimistic lock_ `SR-047`), `closed_at`, `created_at`, `updated_at`.
 - **`listing_photos`**: `id` (UUID PK), `listing_id` (FK ON DELETE CASCADE), `storage_key` (UNIQUE), `mime_type` (`'image/jpeg'|'image/png'`, hanya JPG/PNG sesuai `SR-059`), `size_bytes` (INT), `sort_order` (SMALLINT), `created_at`.
 
 ## 5. Domain Transaksi Berbayar / Escrow (Epic E4)
@@ -48,6 +48,6 @@
 ## 6. Domain Barang Gratis, Notifikasi, & Rate Limit
 
 - **`free_requests`**: `id` (UUID PK, `SR-048`), `listing_id` (FK), `supplier_user_id` (FK), `requester_user_id` (FK), `quantity` (INT `>= 1`), `note` (VARCHAR 300 NULL), `listing_title_snapshot`, `listing_unit_snapshot`, `requester_name_snapshot`, `requester_type_snapshot`, `requester_regency_name_snapshot`, `requester_district_name_snapshot`, `requester_whatsapp_snapshot` (`SR-045`), `status` (`'pending'|'approved'|'rejected'|'cancelled'|'expired'|'cancelled_by_supplier'`), `rejection_reason` (VARCHAR 300 NULL), `expires_at` (`created_at + 14 hari`, `SR-053`), `decided_at`, `cancelled_at`, `created_at`, `updated_at`.
-- **`free_request_status_history`** (*append-only*, `SR-056`): `id` (UUID PK), `free_request_id` (FK), `actor_type` (`'requester'|'supplier'|'system'`), `actor_user_id` (FK NULL), `from_status` (NULL), `to_status`, `system_reason` (NULL), `created_at`.
+- **`free_request_status_history`** (_append-only_, `SR-056`): `id` (UUID PK), `free_request_id` (FK), `actor_type` (`'requester'|'supplier'|'system'`), `actor_user_id` (FK NULL), `from_status` (NULL), `to_status`, `system_reason` (NULL), `created_at`.
 - **`notifications`**: `id` (UUID PK), `recipient_user_id` (FK), `category`, `entity_type` (`'order'|'free_request'|'listing'`), `entity_id` (UUID), `dedup_key` (VARCHAR 128 UNIQUE NULL, `SR-402-04`), `title` (VARCHAR 150), `body` (VARCHAR 500), `aggregated_count` (INT DEFAULT 1, `US-504`), `is_read` (BOOLEAN), `read_at`, `created_at`, `updated_at`.
 - **`rate_limit_buckets`** (usulan `ADR-008`): `bucket_key` (VARCHAR 191 PK), `hit_count` (INT), `window_ends_at` (TIMESTAMPTZ), `updated_at`.
