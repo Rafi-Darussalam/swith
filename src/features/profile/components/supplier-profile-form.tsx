@@ -1,13 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  AlertCircle,
-  Building2,
-  CheckCircle2,
-  Clock,
-  Phone,
-} from "lucide-react";
+import { AlertCircle, CheckCircle2, Clock, Phone } from "lucide-react";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 
@@ -99,20 +93,10 @@ export const SupplierProfileForm = ({
 
   return (
     <div className="space-y-6">
-      <div className="border-border flex items-start justify-between gap-4 border-b pb-5">
-        <div className="flex items-center gap-3.5">
-          <div className="border-border bg-muted/50 text-foreground flex size-11 shrink-0 items-center justify-center rounded-xl border">
-            <Building2 className="size-5" aria-hidden="true" />
-          </div>
-          <div>
-            <h1 className="text-lg font-semibold tracking-tight">
-              Profil Usaha Pemasok
-            </h1>
-            <p className="text-muted-foreground text-xs">
-              Data identitas usaha untuk verifikasi Admin
-            </p>
-          </div>
-        </div>
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="text-lg font-semibold tracking-tight">
+          Profil Usaha Pemasok
+        </h1>
         <StatusBadge status={status} />
       </div>
 
@@ -163,131 +147,139 @@ export const SupplierProfileForm = ({
         onSubmit={(e) => {
           void handleSubmit(onSubmit)(e);
         }}
-        className="space-y-6"
+        className="grid gap-6 lg:grid-cols-12 lg:items-start"
       >
-        <section className="border-border bg-card space-y-4 rounded-xl border p-4 sm:p-5">
-          <div>
-            <h2 className="text-sm font-semibold">Identitas Usaha</h2>
-            <p className="text-muted-foreground text-xs">
-              Nama dan jenis usaha akan tampil di halaman publik setelah
-              terverifikasi.
-            </p>
-          </div>
+        <div className="space-y-6 lg:col-span-8">
+          <section className="border-border bg-card space-y-4 rounded-xl border p-4 sm:p-5">
+            <div>
+              <h2 className="text-sm font-semibold">Identitas Usaha</h2>
+              <p className="text-muted-foreground text-xs">
+                Nama dan jenis usaha akan tampil di halaman publik setelah
+                terverifikasi.
+              </p>
+            </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field data-invalid={Boolean(errors.name)}>
-              <FieldLabel htmlFor="supplier-name">Nama Usaha</FieldLabel>
-              <Input
-                aria-invalid={Boolean(errors.name)}
-                disabled={isReadOnly}
-                id="supplier-name"
-                placeholder="Contoh: CV Sinar Tekstil"
-                {...register("name")}
-              />
-              <FieldError errors={[errors.name]} />
-            </Field>
+            <div className="grid gap-4 md:grid-cols-2">
+              <Field data-invalid={Boolean(errors.name)}>
+                <FieldLabel htmlFor="supplier-name">Nama Usaha</FieldLabel>
+                <Input
+                  aria-invalid={Boolean(errors.name)}
+                  disabled={isReadOnly}
+                  id="supplier-name"
+                  placeholder="Contoh: CV Sinar Tekstil"
+                  {...register("name")}
+                />
+                <FieldError errors={[errors.name]} />
+              </Field>
 
-            <Field data-invalid={Boolean(errors.businessType)}>
-              <FieldLabel htmlFor="supplier-business-type">
-                Jenis Usaha
-              </FieldLabel>
-              <Controller
-                name="businessType"
-                control={control}
-                render={({ field }) => (
-                  <Select
-                    value={field.value ?? ""}
-                    onValueChange={(value) => {
-                      field.onChange(value);
-                    }}
-                    disabled={isReadOnly}
-                  >
-                    <SelectTrigger
-                      id="supplier-business-type"
-                      aria-invalid={Boolean(errors.businessType)}
+              <Field data-invalid={Boolean(errors.businessType)}>
+                <FieldLabel htmlFor="supplier-business-type">
+                  Jenis Usaha
+                </FieldLabel>
+                <Controller
+                  name="businessType"
+                  control={control}
+                  render={({ field }) => (
+                    <Select
+                      value={field.value ?? ""}
+                      onValueChange={(value) => {
+                        field.onChange(value);
+                      }}
+                      disabled={isReadOnly}
                     >
-                      <SelectValue placeholder="Pilih jenis usaha" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {SUPPLIER_BUSINESS_TYPES.map((type) => (
-                        <SelectItem key={type} value={type}>
-                          {BUSINESS_TYPE_LABELS[type]}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-              />
-              <FieldError errors={[errors.businessType]} />
-            </Field>
-          </div>
-        </section>
+                      <SelectTrigger
+                        id="supplier-business-type"
+                        aria-invalid={Boolean(errors.businessType)}
+                      >
+                        <SelectValue placeholder="Pilih jenis usaha" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {SUPPLIER_BUSINESS_TYPES.map((type) => (
+                          <SelectItem key={type} value={type}>
+                            {BUSINESS_TYPE_LABELS[type]}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+                <FieldError errors={[errors.businessType]} />
+              </Field>
+            </div>
+          </section>
 
-        <section className="border-border bg-card space-y-4 rounded-xl border p-4 sm:p-5">
-          <div>
-            <h2 className="text-sm font-semibold">Lokasi & Kontak</h2>
-            <p className="text-muted-foreground text-xs">
-              Nomor WhatsApp tidak pernah ditampilkan di halaman publik.
-            </p>
-          </div>
+          <section className="border-border bg-card space-y-4 rounded-xl border p-4 sm:p-5">
+            <div>
+              <h2 className="text-sm font-semibold">Lokasi & Kontak</h2>
+              <p className="text-muted-foreground text-xs">
+                Nomor WhatsApp tidak pernah ditampilkan di halaman publik.
+              </p>
+            </div>
 
-          <Controller
-            name="regencyId"
-            control={control}
-            render={({ field: regencyField }) => (
-              <Controller
-                name="districtId"
-                control={control}
-                render={({ field: districtField }) => (
-                  <RegionSelectFields
-                    regencyId={regencyField.value}
-                    districtId={districtField.value}
-                    onRegencyChange={(value) => {
-                      regencyField.onChange(value);
-                    }}
-                    onDistrictChange={(value) => {
-                      districtField.onChange(value);
-                    }}
-                    disabled={isReadOnly}
-                    regencyError={errors.regencyId?.message}
-                    districtError={errors.districtId?.message}
+            <div className="grid gap-4 lg:grid-cols-3">
+              <div className="lg:col-span-2">
+                <Controller
+                  name="regencyId"
+                  control={control}
+                  render={({ field: regencyField }) => (
+                    <Controller
+                      name="districtId"
+                      control={control}
+                      render={({ field: districtField }) => (
+                        <RegionSelectFields
+                          regencyId={regencyField.value}
+                          districtId={districtField.value}
+                          onRegencyChange={(value) => {
+                            regencyField.onChange(value);
+                          }}
+                          onDistrictChange={(value) => {
+                            districtField.onChange(value);
+                          }}
+                          disabled={isReadOnly}
+                          regencyError={errors.regencyId?.message}
+                          districtError={errors.districtId?.message}
+                        />
+                      )}
+                    />
+                  )}
+                />
+              </div>
+
+              <Field data-invalid={Boolean(errors.whatsapp)}>
+                <FieldLabel htmlFor="supplier-whatsapp">
+                  <Phone
+                    className="text-muted-foreground size-3.5"
+                    aria-hidden="true"
                   />
-                )}
-              />
-            )}
-          />
+                  Nomor WhatsApp
+                </FieldLabel>
+                <Input
+                  id="supplier-whatsapp"
+                  type="tel"
+                  placeholder="081234567890 atau +6281234567890"
+                  disabled={isReadOnly}
+                  aria-invalid={Boolean(errors.whatsapp)}
+                  {...register("whatsapp")}
+                />
+                <FieldError errors={[errors.whatsapp]} />
+              </Field>
+            </div>
+          </section>
+        </div>
 
-          <Field data-invalid={Boolean(errors.whatsapp)}>
-            <FieldLabel htmlFor="supplier-whatsapp">
-              <Phone
-                className="text-muted-foreground size-3.5"
-                aria-hidden="true"
-              />
-              Nomor WhatsApp
-            </FieldLabel>
-            <Input
-              id="supplier-whatsapp"
-              type="tel"
-              placeholder="081234567890 atau +6281234567890"
+        <div className="lg:sticky lg:top-20 lg:col-span-4">
+          <section className="border-border bg-card rounded-xl border p-4 sm:p-5">
+            <FileUploadField
+              value={files}
+              onChange={handleFilesChange}
               disabled={isReadOnly}
-              aria-invalid={Boolean(errors.whatsapp)}
-              {...register("whatsapp")}
+              error={errors.verificationFileIds?.message}
             />
-            <FieldError errors={[errors.whatsapp]} />
-          </Field>
-        </section>
-
-        <section className="border-border bg-card rounded-xl border p-4 sm:p-5">
-          <FileUploadField
-            value={files}
-            onChange={handleFilesChange}
-            disabled={isReadOnly}
-            error={errors.verificationFileIds?.message}
-          />
-        </section>
+          </section>
+        </div>
 
         {!isReadOnly && (
-          <div className="flex justify-end">
+          <div className="flex justify-end lg:col-span-8">
             <Button type="submit" size="lg" disabled={isSubmitting}>
               {status === "rejected"
                 ? "Kirim Ulang Verifikasi"

@@ -91,6 +91,7 @@ export const FileUploadField = ({
   };
 
   const displayError = localError ?? error;
+  const hasError = Boolean(displayError);
 
   return (
     <div className="space-y-2">
@@ -114,12 +115,9 @@ export const FileUploadField = ({
       <label
         htmlFor={inputId}
         className={cn(
-          "border-border bg-muted/30 hover:bg-muted/50 flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed px-4 py-5 text-center transition-colors",
+          "border-border bg-muted/30 hover:bg-muted/50 flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border px-4 py-5 text-center transition-colors",
           disabled && "pointer-events-none opacity-60",
-          displayError !== null &&
-            displayError !== undefined &&
-            displayError !== "" &&
-            "border-destructive"
+          hasError && "border-destructive ring-destructive/20 ring-3"
         )}
       >
         <Upload className="text-muted-foreground size-5" aria-hidden="true" />
@@ -173,13 +171,11 @@ export const FileUploadField = ({
         </ul>
       )}
 
-      {displayError !== null &&
-        displayError !== undefined &&
-        displayError !== "" && (
-          <p className="text-destructive text-xs" role="alert">
-            {displayError}
-          </p>
-        )}
+      {hasError && (
+        <p className="text-destructive text-xs" role="alert">
+          {displayError}
+        </p>
+      )}
     </div>
   );
 };

@@ -17,7 +17,7 @@ export const ProfilePageClient = ({
   const supplierStatus: VerificationStatus = "incomplete";
 
   return (
-    <div className="mx-auto w-full max-w-xl px-4 pt-6 pb-28">
+    <div className="mx-auto w-full max-w-7xl px-4 pt-4 pb-28 md:px-6 md:pt-8 md:pb-12">
       {role === "requester" ? (
         <RequesterProfileForm />
       ) : (

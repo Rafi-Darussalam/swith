@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CheckCircle2, Phone, User } from "lucide-react";
+import { CheckCircle2, Phone } from "lucide-react";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 
@@ -57,18 +57,11 @@ export const RequesterProfileForm = () => {
 
   return (
     <div className="space-y-6">
-      <div className="border-border flex items-center gap-3.5 border-b pb-5">
-        <div className="border-border bg-muted/50 text-foreground flex size-11 shrink-0 items-center justify-center rounded-xl border">
-          <User className="size-5" aria-hidden="true" />
-        </div>
-        <div>
-          <h1 className="text-lg font-semibold tracking-tight">
-            Profil Peminta
-          </h1>
-          <p className="text-muted-foreground text-xs">
-            Lengkapi profil untuk memesan atau meminta barang
-          </p>
-        </div>
+      <div className="border-border border-b pb-5">
+        <h1 className="text-lg font-semibold tracking-tight">Profil Peminta</h1>
+        <p className="text-muted-foreground text-xs">
+          Lengkapi profil untuk memesan atau meminta barang
+        </p>
       </div>
 
       {submitSuccess && (
@@ -95,7 +88,7 @@ export const RequesterProfileForm = () => {
             </p>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 md:grid-cols-2">
             <Field data-invalid={Boolean(errors.name)}>
               <FieldLabel htmlFor="requester-name">
                 Nama Usaha / Pengrajin
@@ -150,48 +143,52 @@ export const RequesterProfileForm = () => {
             </p>
           </div>
 
-          <Controller
-            name="regencyId"
-            control={control}
-            render={({ field: regencyField }) => (
+          <div className="grid gap-4 lg:grid-cols-3">
+            <div className="lg:col-span-2">
               <Controller
-                name="districtId"
+                name="regencyId"
                 control={control}
-                render={({ field: districtField }) => (
-                  <RegionSelectFields
-                    regencyId={regencyField.value}
-                    districtId={districtField.value}
-                    onRegencyChange={(value) => {
-                      regencyField.onChange(value);
-                    }}
-                    onDistrictChange={(value) => {
-                      districtField.onChange(value);
-                    }}
-                    regencyError={errors.regencyId?.message}
-                    districtError={errors.districtId?.message}
+                render={({ field: regencyField }) => (
+                  <Controller
+                    name="districtId"
+                    control={control}
+                    render={({ field: districtField }) => (
+                      <RegionSelectFields
+                        regencyId={regencyField.value}
+                        districtId={districtField.value}
+                        onRegencyChange={(value) => {
+                          regencyField.onChange(value);
+                        }}
+                        onDistrictChange={(value) => {
+                          districtField.onChange(value);
+                        }}
+                        regencyError={errors.regencyId?.message}
+                        districtError={errors.districtId?.message}
+                      />
+                    )}
                   />
                 )}
               />
-            )}
-          />
+            </div>
 
-          <Field data-invalid={Boolean(errors.whatsapp)}>
-            <FieldLabel htmlFor="requester-whatsapp">
-              <Phone
-                className="text-muted-foreground size-3.5"
-                aria-hidden="true"
+            <Field data-invalid={Boolean(errors.whatsapp)}>
+              <FieldLabel htmlFor="requester-whatsapp">
+                <Phone
+                  className="text-muted-foreground size-3.5"
+                  aria-hidden="true"
+                />
+                Nomor WhatsApp
+              </FieldLabel>
+              <Input
+                id="requester-whatsapp"
+                type="tel"
+                placeholder="081234567890 atau +6281234567890"
+                aria-invalid={Boolean(errors.whatsapp)}
+                {...register("whatsapp")}
               />
-              Nomor WhatsApp
-            </FieldLabel>
-            <Input
-              id="requester-whatsapp"
-              type="tel"
-              placeholder="081234567890 atau +6281234567890"
-              aria-invalid={Boolean(errors.whatsapp)}
-              {...register("whatsapp")}
-            />
-            <FieldError errors={[errors.whatsapp]} />
-          </Field>
+              <FieldError errors={[errors.whatsapp]} />
+            </Field>
+          </div>
         </section>
 
         <div className="flex justify-end">
