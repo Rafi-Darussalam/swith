@@ -8,7 +8,7 @@ on:
 
 jobs:
   quality:
-    name: Ultracite & Typecheck
+    name: Ultracite, Typecheck & Build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -25,3 +25,9 @@ jobs:
         run: pnpm check
       - name: Run TypeScript typecheck
         run: pnpm typecheck
+      - name: Build Next.js application
+        run: pnpm build
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/swith_build
+          BETTER_AUTH_SECRET: ci-only-placeholder-secret-not-for-production
+          BETTER_AUTH_URL: http://localhost:3000
