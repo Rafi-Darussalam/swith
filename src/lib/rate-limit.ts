@@ -23,17 +23,20 @@ export interface RateLimitResult {
   retryAfterSeconds: number;
 }
 
-const extractFirstIp = (headerValue: string | null): string | null => {
-  if (!headerValue) {
+const extractFirstIp = (headerValue: string | null) => {
+  if (headerValue === null || headerValue.length === 0) {
     return null;
   }
+
   const first = headerValue.split(",")[0]?.trim() ?? "";
+
   return first.length > 0 ? first : null;
 };
 
-export const getClientIp = (headers: Headers): string => {
+export const getClientIp = (headers: Headers) => {
   const vercelIp = extractFirstIp(headers.get("x-vercel-forwarded-for"));
-  if (vercelIp) {
+
+  if (vercelIp !== null) {
     return vercelIp;
   }
 
@@ -41,7 +44,8 @@ export const getClientIp = (headers: Headers): string => {
     const devIp =
       extractFirstIp(headers.get("x-forwarded-for")) ??
       extractFirstIp(headers.get("x-real-ip"));
-    if (devIp) {
+
+    if (devIp !== null) {
       return devIp;
     }
   }
@@ -49,12 +53,10 @@ export const getClientIp = (headers: Headers): string => {
   return "unknown";
 };
 
-export const buildIpRateLimitKey = (action: string, headers: Headers): string =>
+export const buildIpRateLimitKey = (action: string, headers: Headers) =>
   `${action}:ip:${hashIdentifier(getClientIp(headers))}`;
 
-export const checkRateLimit = async (
-  input: RateLimitCheckInput
-): Promise<RateLimitResult> => {
+export const checkRateLimit = async (input: RateLimitCheckInput) => {
   const windowEndsAt = new Date(
     Date.now() + input.windowSeconds * MS_PER_SECOND
   );
@@ -76,8 +78,9 @@ export const checkRateLimit = async (
       RETURNING "hit_count", "window_ends_at"
     `;
 
-    const row = rows[0];
-    if (!row) {
+    const row = rows.at(0);
+
+    if (row === undefined) {
       throw new Error("Rate limit upsert returned no row");
     }
 
@@ -87,18 +90,19 @@ export const checkRateLimit = async (
         MIN_RETRY_AFTER_SECONDS,
         Math.ceil(remainingMs / MS_PER_SECOND)
       );
+
       return {
         allowed: false,
         unavailable: false,
         retryAfterSeconds,
-      };
+      } satisfies RateLimitResult;
     }
 
     return {
       allowed: true,
       unavailable: false,
       retryAfterSeconds: 0,
-    };
+    } satisfies RateLimitResult;
   } catch (error) {
     logSecurityEvent({
       component: "rate-limit",
@@ -111,10 +115,11 @@ export const checkRateLimit = async (
         errorName: error instanceof Error ? error.name : "UnknownError",
       },
     });
+
     return {
       allowed: false,
       unavailable: true,
       retryAfterSeconds: input.windowSeconds,
-    };
+    } satisfies RateLimitResult;
   }
 };

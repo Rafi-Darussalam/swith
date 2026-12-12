@@ -8,14 +8,15 @@ export const PASSWORD_MAX_LENGTH = 128;
 const EMAIL_MAX_LENGTH = 255;
 const NAME_MAX_LENGTH = 100;
 
-export const normalizeEmail = (email: string): string =>
-  email.trim().toLowerCase();
+export const normalizeEmail = (email: string) => email.trim().toLowerCase();
 
-export const deriveDefaultUserName = (normalizedEmail: string): string => {
+export const deriveDefaultUserName = (normalizedEmail: string) => {
   const localPart = normalizedEmail.split("@")[0]?.trim() ?? "";
+
   if (localPart.length === 0) {
     return "Pengguna Swith";
   }
+
   return localPart.slice(0, NAME_MAX_LENGTH);
 };
 

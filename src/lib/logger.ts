@@ -17,10 +17,13 @@ const REDACT_PATHS = [
   "*.token",
 ];
 
-const resolveLogLevel = (): string => {
-  if (process.env.LOG_LEVEL) {
-    return process.env.LOG_LEVEL;
+const resolveLogLevel = () => {
+  const configuredLevel = process.env.LOG_LEVEL;
+
+  if (configuredLevel !== undefined && configuredLevel.length > 0) {
+    return configuredLevel;
   }
+
   return process.env.NODE_ENV === "production" ? "info" : "debug";
 };
 
@@ -33,10 +36,12 @@ export const logger = pino({
   timestamp: pino.stdTimeFunctions.isoTime,
 });
 
-export const hashIdentifier = (value: string): string =>
+export const hashIdentifier = (value: string) =>
   createHash("sha256").update(value).digest("hex").slice(0, HASH_PREFIX_LENGTH);
 
 export type SecurityOutcome = "success" | "denied" | "error";
+
+export type SecurityLogDetailValue = string | number | boolean | null;
 
 export interface SecurityLogEntry {
   component: string;
@@ -44,26 +49,30 @@ export interface SecurityLogEntry {
   event: string;
   outcome: SecurityOutcome;
   requestId: string;
-  details?: Record<string, unknown>;
+  details?: Record<string, SecurityLogDetailValue>;
 }
 
-export const logSecurityEvent = (entry: SecurityLogEntry): void => {
+export const logSecurityEvent = (entry: SecurityLogEntry) => {
   const payload = {
     component: entry.component,
     actorId: entry.actorId,
     event: entry.event,
     outcome: entry.outcome,
     requestId: entry.requestId,
-    ...(entry.details ?? {}),
+    ...entry.details,
   };
 
   if (entry.outcome === "error") {
     logger.error(payload, entry.event);
+
     return;
   }
+
   if (entry.outcome === "denied") {
     logger.warn(payload, entry.event);
+
     return;
   }
+
   logger.info(payload, entry.event);
 };

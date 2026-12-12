@@ -1,35 +1,32 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import { z } from "zod";
 
-const { mockBetterAuthPost, mockCheckRateLimit } = vi.hoisted(() => ({
-  mockBetterAuthPost: vi.fn(),
-  mockCheckRateLimit: vi.fn(),
-}));
+import { hashIdentifier, type SecurityLogEntry } from "@/lib/logger";
+import type { RateLimitResult } from "@/lib/rate-limit";
 
-vi.mock("better-auth/next-js", () => ({
-  toNextJsHandler: () => ({
-    GET: vi.fn(),
-    POST: mockBetterAuthPost,
+import { createAuthRouteHandlers } from "./handler";
+
+interface SignUpTestBody {
+  email: string;
+  password: string;
+  role: string;
+  name?: string;
+}
+
+const errorResponseSchema = z.object({
+  error: z.object({
+    code: z.string(),
   }),
-}));
+});
 
-vi.mock("@/lib/auth", () => ({
-  auth: {},
-}));
+const forwardedBodySchema = z.object({
+  email: z.string(),
+  password: z.string(),
+  role: z.string(),
+  name: z.string(),
+});
 
-vi.mock("@/lib/rate-limit", () => ({
-  buildIpRateLimitKey: () => "sign-up:ip:test-hash",
-  checkRateLimit: mockCheckRateLimit,
-  getClientIp: () => "203.0.113.10",
-}));
-
-vi.mock("@/lib/logger", () => ({
-  hashIdentifier: (value: string) => `hash_${value.slice(0, 6)}`,
-  logSecurityEvent: vi.fn(),
-}));
-
-import { POST } from "./route";
-
-const buildSignUpRequest = (body: unknown): Request =>
+const buildSignUpRequest = (body: SignUpTestBody) =>
   new Request("http://localhost:3000/api/auth/sign-up/email", {
     method: "POST",
     headers: {
@@ -38,49 +35,69 @@ const buildSignUpRequest = (body: unknown): Request =>
     body: JSON.stringify(body),
   });
 
-describe("POST /api/auth/sign-up/email (US-101)", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockCheckRateLimit.mockResolvedValue({
-      allowed: true,
-      unavailable: false,
-      retryAfterSeconds: 0,
-    });
-    mockBetterAuthPost.mockResolvedValue(
-      new Response(JSON.stringify({ user: { id: "u1" } }), { status: 200 })
-    );
+const createTestHarness = (rateLimitResult: RateLimitResult) => {
+  const forwardedRequests: Request[] = [];
+  const recordedEvents: SecurityLogEntry[] = [];
+
+  const handlers = createAuthRouteHandlers({
+    authHandler: {
+      GET: async () => new Response(null, { status: 200 }),
+      POST: async (request) => {
+        forwardedRequests.push(request);
+
+        return new Response(JSON.stringify({ user: { id: "u1" } }), {
+          status: 200,
+        });
+      },
+    },
+    buildIpRateLimitKey: () => "sign-up:ip:test-hash",
+    checkRateLimit: async () => rateLimitResult,
+    getClientIp: () => "203.0.113.10",
+    hashIdentifier,
+    logSecurityEvent: (entry) => {
+      recordedEvents.push(entry);
+    },
   });
 
+  return {
+    forwardedRequests,
+    handlers,
+    recordedEvents,
+  };
+};
+
+describe("POST /api/auth/sign-up/email (US-101)", () => {
   it("returns 429 with Retry-After when rate limit is exceeded (SR-016)", async () => {
-    mockCheckRateLimit.mockResolvedValueOnce({
+    const { forwardedRequests, handlers } = createTestHarness({
       allowed: false,
       unavailable: false,
       retryAfterSeconds: 120,
     });
 
-    const response = await POST(
+    const response = await handlers.POST(
       buildSignUpRequest({
         email: "user@example.com",
         password: "password123",
         role: "peminta",
       })
     );
-    const json = (await response.json()) as { error: { code: string } };
+
+    const json = errorResponseSchema.parse(await response.json());
 
     expect(response.status).toBe(429);
     expect(response.headers.get("Retry-After")).toBe("120");
     expect(json.error.code).toBe("RATE_LIMITED");
-    expect(mockBetterAuthPost).not.toHaveBeenCalled();
+    expect(forwardedRequests).toHaveLength(0);
   });
 
   it("fails closed with 503 when rate limit storage is unavailable (ADR-008)", async () => {
-    mockCheckRateLimit.mockResolvedValueOnce({
+    const { forwardedRequests, handlers } = createTestHarness({
       allowed: false,
       unavailable: true,
       retryAfterSeconds: 900,
     });
 
-    const response = await POST(
+    const response = await handlers.POST(
       buildSignUpRequest({
         email: "user@example.com",
         password: "password123",
@@ -89,28 +106,41 @@ describe("POST /api/auth/sign-up/email (US-101)", () => {
     );
 
     expect(response.status).toBe(503);
-    expect(mockBetterAuthPost).not.toHaveBeenCalled();
+    expect(forwardedRequests).toHaveLength(0);
   });
 
   it("rejects admin role before reaching Better Auth (SR-015)", async () => {
-    const response = await POST(
+    const { forwardedRequests, handlers } = createTestHarness({
+      allowed: true,
+      unavailable: false,
+      retryAfterSeconds: 0,
+    });
+
+    const response = await handlers.POST(
       buildSignUpRequest({
         email: "admin@example.com",
         password: "password123",
         role: "admin",
       })
     );
-    const json = (await response.json()) as { error: { code: string } };
+
+    const json = errorResponseSchema.parse(await response.json());
 
     expect(response.status).toBe(400);
     expect(json.error.code).toBe("VALIDATION_ERROR");
-    expect(mockBetterAuthPost).not.toHaveBeenCalled();
+    expect(forwardedRequests).toHaveLength(0);
   });
 
   it("normalizes email, preserves password verbatim, and derives default name", async () => {
+    const { forwardedRequests, handlers } = createTestHarness({
+      allowed: true,
+      unavailable: false,
+      retryAfterSeconds: 0,
+    });
+
     const rawPassword = "  My Unicode 🚀 Pass 123  ";
 
-    const response = await POST(
+    const response = await handlers.POST(
       buildSignUpRequest({
         email: "  Budi@Example.COM ",
         password: rawPassword,
@@ -119,15 +149,19 @@ describe("POST /api/auth/sign-up/email (US-101)", () => {
     );
 
     expect(response.status).toBe(200);
-    expect(mockBetterAuthPost).toHaveBeenCalledTimes(1);
+    expect(forwardedRequests).toHaveLength(1);
 
-    const forwardedRequest = mockBetterAuthPost.mock.calls[0]?.[0] as Request;
-    const forwardedBody = (await forwardedRequest.json()) as {
-      email: string;
-      password: string;
-      role: string;
-      name: string;
-    };
+    const forwardedRequest = forwardedRequests.at(0);
+
+    expect(forwardedRequest).toBeDefined();
+
+    if (forwardedRequest === undefined) {
+      return;
+    }
+
+    const forwardedBody = forwardedBodySchema.parse(
+      await forwardedRequest.json()
+    );
 
     expect(forwardedBody).toEqual({
       email: "budi@example.com",

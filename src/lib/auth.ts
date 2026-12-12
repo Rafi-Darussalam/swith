@@ -1,6 +1,7 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { APIError } from "better-auth/api";
+import { z } from "zod";
 
 import { prisma } from "@/lib/prisma";
 import {
@@ -8,7 +9,6 @@ import {
   normalizeEmail,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
-  type RegistrationRole,
 } from "@/shared/schemas/auth.schema";
 
 const SECONDS_PER_DAY = 60 * 60 * 24;
@@ -16,43 +16,34 @@ const SESSION_IDLE_TIMEOUT_DAYS = 7;
 const SESSION_UPDATE_AGE_DAYS = 1;
 const DEV_DEFAULT_ORIGIN = "http://localhost:3000";
 
-const isRegistrationRole = (value: unknown): value is RegistrationRole =>
-  typeof value === "string" &&
-  (ALLOWED_REGISTRATION_ROLES as readonly string[]).includes(value);
+const signUpBodySchema = z.object({
+  role: z.enum(ALLOWED_REGISTRATION_ROLES),
+});
 
-const parseTrustedOrigins = (): string[] => {
-  const configured = (process.env.TRUSTED_ORIGINS ?? "")
-    .split(",")
-    .map((origin) => origin.trim())
-    .filter((origin) => origin.length > 0);
+const createdUserRoleSchema = z.object({
+  role: z.enum(["pemasok", "peminta", "admin"]).optional(),
+});
+
+const parseTrustedOrigins = () => {
+  const configured: string[] = [];
+
+  for (const rawOrigin of (process.env.TRUSTED_ORIGINS ?? "").split(",")) {
+    const trimmed = rawOrigin.trim();
+
+    if (trimmed.length > 0) {
+      configured.push(trimmed);
+    }
+  }
 
   if (process.env.NODE_ENV !== "production") {
     const devOrigins = new Set(configured);
+
     devOrigins.add(DEV_DEFAULT_ORIGIN);
+
     return [...devOrigins];
   }
 
   return configured;
-};
-
-const getRoleFromSignUpContext = (
-  ctx: { path?: string; body?: unknown } | null
-): RegistrationRole | null => {
-  if (!ctx || ctx.path !== "/sign-up/email") {
-    return null;
-  }
-  if (typeof ctx.body !== "object" || ctx.body === null) {
-    throw new APIError("BAD_REQUEST", {
-      message: "Peran hanya boleh Pemasok atau Peminta.",
-    });
-  }
-  const roleValue = (ctx.body as Record<string, unknown>).role;
-  if (!isRegistrationRole(roleValue)) {
-    throw new APIError("BAD_REQUEST", {
-      message: "Peran hanya boleh Pemasok atau Peminta.",
-    });
-  }
-  return roleValue;
 };
 
 export const auth = betterAuth({
@@ -91,16 +82,25 @@ export const auth = betterAuth({
       create: {
         before: async (user, ctx) => {
           const email = normalizeEmail(user.email);
-          const signUpRole = getRoleFromSignUpContext(ctx);
-          if (signUpRole !== null) {
+
+          if (ctx !== null && ctx.path === "/sign-up/email") {
+            const parsedBody = signUpBodySchema.safeParse(ctx.body);
+
+            if (!parsedBody.success) {
+              throw new APIError("BAD_REQUEST", {
+                message: "Peran hanya boleh Pemasok atau Peminta.",
+              });
+            }
+
             return {
               data: {
                 ...user,
                 email,
-                role: signUpRole,
+                role: parsedBody.data.role,
               },
             };
           }
+
           return {
             data: {
               ...user,
@@ -109,8 +109,9 @@ export const auth = betterAuth({
           };
         },
         after: async (user) => {
-          const role = (user as { role?: string }).role;
-          if (role === "pemasok") {
+          const parsedUser = createdUserRoleSchema.safeParse(user);
+
+          if (parsedUser.success && parsedUser.data.role === "pemasok") {
             await prisma.supplierProfile.create({
               data: {
                 userId: user.id,
@@ -127,6 +128,7 @@ export const auth = betterAuth({
               message: "Peran akun tidak dapat diubah.",
             });
           }
+
           return { data: user };
         },
       },

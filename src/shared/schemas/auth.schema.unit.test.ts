@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   deriveDefaultUserName,
   normalizeEmail,
+  PASSWORD_MAX_LENGTH,
   registerSchema,
 } from "./auth.schema";
 
@@ -15,6 +16,7 @@ describe("registerSchema (US-101)", () => {
     });
 
     expect(result.success).toBe(true);
+
     if (result.success) {
       expect(result.data.email).toBe("pemasok.bandung@example.com");
       expect(result.data.role).toBe("pemasok");
@@ -47,6 +49,7 @@ describe("registerSchema (US-101)", () => {
       password: "password123",
       role: "admin",
     });
+
     const unknownAttempt = registerSchema.safeParse({
       email: "user@example.com",
       password: "password123",
@@ -74,33 +77,40 @@ describe("registerSchema (US-101)", () => {
       password: "1234567",
       role: "peminta",
     });
+
     expect(tooShort.success).toBe(false);
 
     const exact64WithUnicodeAndSpaces =
       "  Kata Sandi Rahasia 🚀 1234567890 ABCDEFGHIJKLMNOPQRSTUVWXYZ!  ";
+
     const valid64 = registerSchema.safeParse({
       email: "unicode@example.com",
       password: exact64WithUnicodeAndSpaces,
       role: "pemasok",
     });
+
     expect(valid64.success).toBe(true);
+
     if (valid64.success) {
       expect(valid64.data.password).toBe(exact64WithUnicodeAndSpaces);
     }
 
-    const exact128 = "a".repeat(128);
+    const exact128 = "a".repeat(PASSWORD_MAX_LENGTH);
+
     const valid128 = registerSchema.safeParse({
       email: "max@example.com",
       password: exact128,
       role: "peminta",
     });
+
     expect(valid128.success).toBe(true);
 
     const tooLong = registerSchema.safeParse({
       email: "toolong@example.com",
-      password: "a".repeat(129),
+      password: "a".repeat(PASSWORD_MAX_LENGTH + 1),
       role: "peminta",
     });
+
     expect(tooLong.success).toBe(false);
   });
 
