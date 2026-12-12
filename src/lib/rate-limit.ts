@@ -105,6 +105,7 @@ export const createRateLimiter = (deps: RateLimiterDependencies) => {
 
   const checkRateLimit = async (input: RateLimitCheckInput) => {
     const currentMs = now();
+
     const windowEndsAt = new Date(
       currentMs + input.windowSeconds * MS_PER_SECOND
     );

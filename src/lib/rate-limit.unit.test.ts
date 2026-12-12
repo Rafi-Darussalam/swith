@@ -46,9 +46,10 @@ describe("createRateLimiter (unit)", () => {
   it("allows requests while within the configured limit", async () => {
     let currentMs = BASE_TIMESTAMP_MS;
     const store = createInMemoryRateLimitStore(() => currentMs);
+
     const limiter = createRateLimiter({
       store,
-      logSecurityEvent: () => undefined,
+      logSecurityEvent: () => {},
       now: () => currentMs,
     });
 
@@ -100,9 +101,10 @@ describe("createRateLimiter (unit)", () => {
   it("denies requests once the limit is exceeded", async () => {
     const currentMs = BASE_TIMESTAMP_MS;
     const store = createInMemoryRateLimitStore(() => currentMs);
+
     const limiter = createRateLimiter({
       store,
-      logSecurityEvent: () => undefined,
+      logSecurityEvent: () => {},
       now: () => currentMs,
     });
 
@@ -138,9 +140,10 @@ describe("createRateLimiter (unit)", () => {
   it("resets the bucket after the window expires", async () => {
     let currentMs = BASE_TIMESTAMP_MS;
     const store = createInMemoryRateLimitStore(() => currentMs);
+
     const limiter = createRateLimiter({
       store,
-      logSecurityEvent: () => undefined,
+      logSecurityEvent: () => {},
       now: () => currentMs,
     });
 
@@ -218,9 +221,10 @@ describe("createRateLimiter (unit)", () => {
   it("computes retryAfterSeconds with ceiling and minimum 1 second", async () => {
     let currentMs = BASE_TIMESTAMP_MS;
     const store = createInMemoryRateLimitStore(() => currentMs);
+
     const limiter = createRateLimiter({
       store,
-      logSecurityEvent: () => undefined,
+      logSecurityEvent: () => {},
       now: () => currentMs,
     });
 
@@ -254,7 +258,7 @@ describe("createRateLimiter (unit)", () => {
 
     const nearExpiryLimiter = createRateLimiter({
       store: nearExpiryStore,
-      logSecurityEvent: () => undefined,
+      logSecurityEvent: () => {},
       now: () => currentMs,
     });
 

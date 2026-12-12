@@ -9,14 +9,14 @@ import {
   disconnectTestPrisma,
   getTestPrisma,
   resetRateLimitBuckets,
-} from "../helpers/db";
+} from "../../../test/helpers/db";
 
 const createRealLimiter = () => {
   const prisma = getTestPrisma();
 
   return createRateLimiter({
     store: createPostgresRateLimitStore(prisma),
-    logSecurityEvent: () => undefined,
+    logSecurityEvent: () => {},
   });
 };
 
@@ -130,7 +130,7 @@ describe("PostgreSQL rate limiter (integration)", () => {
     const limit = 5;
 
     const results = await Promise.all(
-      Array.from({ length: totalRequests }, (_, index) =>
+      Array.from({ length: totalRequests }, async (_, index) =>
         limiter.checkRateLimit({
           key,
           limit,
@@ -142,6 +142,7 @@ describe("PostgreSQL rate limiter (integration)", () => {
     );
 
     const allowedCount = results.filter((result) => result.allowed).length;
+
     const deniedCount = results.filter(
       (result) => !result.allowed && !result.unavailable
     ).length;

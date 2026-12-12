@@ -7,7 +7,7 @@ beforeAll(() => {
 
   if (connectionString === undefined || connectionString.length === 0) {
     throw new Error(
-      "TEST_DATABASE_URL environment variable is required for integration tests"
+      "TEST_DATABASE_URL environment variable is required for integration tests",
     );
   }
 });
