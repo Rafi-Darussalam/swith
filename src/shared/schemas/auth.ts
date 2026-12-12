@@ -27,3 +27,15 @@ export const registerSchema = z
   });
 
 export type RegisterInput = z.infer<typeof registerSchema>;
+
+export const loginSchema = z.strictObject({
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .min(1, "Email wajib diisi")
+    .pipe(z.email("Format email tidak valid")),
+  password: z.string().min(1, "Kata sandi wajib diisi"),
+});
+
+export type LoginInput = z.infer<typeof loginSchema>;
