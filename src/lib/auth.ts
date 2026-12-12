@@ -78,6 +78,19 @@ export const auth = betterAuth({
     },
   },
   databaseHooks: {
+    session: {
+      create: {
+        before: async (session) => {
+          await prisma.session.deleteMany({
+            where: {
+              userId: session.userId,
+            },
+          });
+
+          return { data: session };
+        },
+      },
+    },
     user: {
       create: {
         before: async (user, ctx) => {

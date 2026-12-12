@@ -7,13 +7,20 @@ import type { SecurityLogEntry } from "@/lib/logger";
 import type { RateLimitCheckInput, RateLimitResult } from "@/lib/rate-limit";
 import {
   deriveDefaultUserName,
+  loginSchema,
   registerSchema,
 } from "@/shared/schemas/auth.schema";
 
 const SIGN_UP_PATH = "/api/auth/sign-up/email";
+const SIGN_IN_PATH = "/api/auth/sign-in/email";
+const SIGN_OUT_PATH = "/api/auth/sign-out";
 const SIGN_UP_RATE_LIMIT = 5;
 const SIGN_UP_WINDOW_SECONDS = 15 * 60;
+const SIGN_IN_RATE_LIMIT = 5;
+const SIGN_IN_WINDOW_SECONDS = 15 * 60;
 const ALLOWED_RAW_KEYS = new Set(["email", "password", "role", "name"]);
+const NO_STORE_CACHE_CONTROL = "no-store, private";
+const INVALID_CREDENTIALS_MESSAGE = "Email atau kata sandi tidak valid.";
 
 const rawRegistrationProbeSchema = z.looseObject({
   role: z.string().optional(),
@@ -32,6 +39,34 @@ export interface AuthRouteDependencies {
   hashIdentifier: (value: string) => string;
   logSecurityEvent: (entry: SecurityLogEntry) => void;
 }
+
+const withNoStoreHeader = (response: Response) => {
+  const headers = new Headers(response.headers);
+
+  headers.set("Cache-Control", NO_STORE_CACHE_CONTROL);
+
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+};
+
+const buildInvalidCredentialsResponse = () =>
+  NextResponse.json(
+    {
+      error: {
+        code: "INVALID_CREDENTIALS",
+        message: INVALID_CREDENTIALS_MESSAGE,
+      },
+    },
+    {
+      status: 401,
+      headers: {
+        "Cache-Control": NO_STORE_CACHE_CONTROL,
+      },
+    }
+  );
 
 const getFirstValidationMessage = (
   fieldErrors: Record<string, string[] | undefined>,
@@ -76,7 +111,12 @@ export const createAuthRouteHandlers = (deps: AuthRouteDependencies) => {
               "Layanan sedang tidak tersedia. Silakan coba lagi beberapa saat.",
           },
         },
-        { status: 503 }
+        {
+          status: 503,
+          headers: {
+            "Cache-Control": NO_STORE_CACHE_CONTROL,
+          },
+        }
       );
     }
 
@@ -101,6 +141,7 @@ export const createAuthRouteHandlers = (deps: AuthRouteDependencies) => {
         {
           status: 429,
           headers: {
+            "Cache-Control": NO_STORE_CACHE_CONTROL,
             "Retry-After": String(rateLimit.retryAfterSeconds),
           },
         }
@@ -119,7 +160,12 @@ export const createAuthRouteHandlers = (deps: AuthRouteDependencies) => {
             message: "Format permintaan tidak valid.",
           },
         },
-        { status: 400 }
+        {
+          status: 400,
+          headers: {
+            "Cache-Control": NO_STORE_CACHE_CONTROL,
+          },
+        }
       );
     }
 
@@ -164,7 +210,12 @@ export const createAuthRouteHandlers = (deps: AuthRouteDependencies) => {
             },
           },
         },
-        { status: 400 }
+        {
+          status: 400,
+          headers: {
+            "Cache-Control": NO_STORE_CACHE_CONTROL,
+          },
+        }
       );
     }
 
@@ -201,10 +252,181 @@ export const createAuthRouteHandlers = (deps: AuthRouteDependencies) => {
       },
     });
 
-    return response;
+    return withNoStoreHeader(response);
   };
 
-  const GET = async (request: Request) => await deps.authHandler.GET(request);
+  const handleSignInEmail = async (request: Request) => {
+    const requestId = randomUUID();
+    const actorId = `ip:${deps.hashIdentifier(deps.getClientIp(request.headers))}`;
+
+    const rateLimit = await deps.checkRateLimit({
+      key: deps.buildIpRateLimitKey("sign-in", request.headers),
+      limit: SIGN_IN_RATE_LIMIT,
+      windowSeconds: SIGN_IN_WINDOW_SECONDS,
+      requestId,
+      actorId,
+    });
+
+    if (rateLimit.unavailable) {
+      return NextResponse.json(
+        {
+          error: {
+            code: "INTERNAL_ERROR",
+            message:
+              "Layanan sedang tidak tersedia. Silakan coba lagi beberapa saat.",
+          },
+        },
+        {
+          status: 503,
+          headers: {
+            "Cache-Control": NO_STORE_CACHE_CONTROL,
+          },
+        }
+      );
+    }
+
+    if (!rateLimit.allowed) {
+      deps.logSecurityEvent({
+        component: "auth",
+        actorId,
+        event: "auth.sign_in.rate_limited",
+        outcome: "denied",
+        requestId,
+        details: { retryAfterSeconds: rateLimit.retryAfterSeconds },
+      });
+
+      return NextResponse.json(
+        {
+          error: {
+            code: "RATE_LIMITED",
+            message:
+              "Terlalu banyak percobaan login. Silakan coba lagi beberapa saat.",
+          },
+        },
+        {
+          status: 429,
+          headers: {
+            "Cache-Control": NO_STORE_CACHE_CONTROL,
+            "Retry-After": String(rateLimit.retryAfterSeconds),
+          },
+        }
+      );
+    }
+
+    let rawBody: unknown;
+
+    try {
+      rawBody = await request.json();
+    } catch {
+      deps.logSecurityEvent({
+        component: "auth",
+        actorId,
+        event: "auth.sign_in.failed",
+        outcome: "denied",
+        requestId,
+      });
+
+      return buildInvalidCredentialsResponse();
+    }
+
+    const parsed = loginSchema.safeParse(rawBody);
+
+    if (!parsed.success) {
+      deps.logSecurityEvent({
+        component: "auth",
+        actorId,
+        event: "auth.sign_in.failed",
+        outcome: "denied",
+        requestId,
+      });
+
+      return buildInvalidCredentialsResponse();
+    }
+
+    const sanitizedPayload: {
+      email: string;
+      password: string;
+      callbackURL?: string;
+      rememberMe?: boolean;
+    } = {
+      email: parsed.data.email,
+      password: parsed.data.password,
+    };
+
+    if (parsed.data.callbackURL !== undefined) {
+      sanitizedPayload.callbackURL = parsed.data.callbackURL;
+    }
+
+    if (parsed.data.rememberMe !== undefined) {
+      sanitizedPayload.rememberMe = parsed.data.rememberMe;
+    }
+
+    const forwardedHeaders = new Headers(request.headers);
+
+    forwardedHeaders.delete("content-length");
+    forwardedHeaders.set("content-type", "application/json");
+
+    const forwardedRequest = new Request(request.url, {
+      method: request.method,
+      headers: forwardedHeaders,
+      body: JSON.stringify(sanitizedPayload),
+    });
+
+    const response = await deps.authHandler.POST(forwardedRequest);
+    const emailHash = deps.hashIdentifier(sanitizedPayload.email);
+
+    if (!response.ok) {
+      deps.logSecurityEvent({
+        component: "auth",
+        actorId,
+        event: "auth.sign_in.failed",
+        outcome: "denied",
+        requestId,
+        details: {
+          emailHash,
+          status: response.status,
+        },
+      });
+
+      return buildInvalidCredentialsResponse();
+    }
+
+    deps.logSecurityEvent({
+      component: "auth",
+      actorId,
+      event: "auth.sign_in.succeeded",
+      outcome: "success",
+      requestId,
+      details: {
+        emailHash,
+        status: response.status,
+      },
+    });
+
+    return withNoStoreHeader(response);
+  };
+
+  const handleSignOut = async (request: Request) => {
+    const requestId = randomUUID();
+    const actorId = `ip:${deps.hashIdentifier(deps.getClientIp(request.headers))}`;
+    const response = await deps.authHandler.POST(request);
+
+    deps.logSecurityEvent({
+      component: "auth",
+      actorId,
+      event: response.ok ? "auth.sign_out.succeeded" : "auth.sign_out.failed",
+      outcome: response.ok ? "success" : "denied",
+      requestId,
+      details: {
+        status: response.status,
+      },
+    });
+
+    return withNoStoreHeader(response);
+  };
+
+  const GET = async (request: Request) =>
+    withNoStoreHeader(await deps.authHandler.GET(request));
 
   const POST = async (request: Request) => {
     const { pathname } = new URL(request.url);
@@ -213,7 +435,15 @@ export const createAuthRouteHandlers = (deps: AuthRouteDependencies) => {
       return await handleSignUpEmail(request);
     }
 
-    return await deps.authHandler.POST(request);
+    if (pathname === SIGN_IN_PATH) {
+      return await handleSignInEmail(request);
+    }
+
+    if (pathname === SIGN_OUT_PATH) {
+      return await handleSignOut(request);
+    }
+
+    return withNoStoreHeader(await deps.authHandler.POST(request));
   };
 
   return { GET, POST };
