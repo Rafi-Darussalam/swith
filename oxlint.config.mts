@@ -33,6 +33,7 @@ export default defineConfig({
     "prisma/**",
     "*.config.*",
     "src/components/ui/**",
+    "src/components/motion/**",
   ],
   jsPlugins: [
     ...jsPlugins.jsPlugins,

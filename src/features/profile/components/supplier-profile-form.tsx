@@ -1,0 +1,301 @@
+"use client";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  AlertCircle,
+  Building2,
+  CheckCircle2,
+  Clock,
+  Phone,
+} from "lucide-react";
+import { useState } from "react";
+import { Controller, useForm } from "react-hook-form";
+
+import { FileUploadField } from "@/components/shared/file-upload-field";
+import type { UploadedFileItem } from "@/components/shared/file-upload-field";
+import { StatusBadge } from "@/components/shared/status-badge";
+import type { VerificationStatus } from "@/components/shared/status-badge";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  SUPPLIER_BUSINESS_TYPES,
+  supplierProfileSchema,
+} from "@/shared/schemas/profile";
+import type { SupplierProfileInput } from "@/shared/schemas/profile";
+
+import { RegionSelectFields } from "./region-select-fields";
+
+const BUSINESS_TYPE_LABELS: Record<
+  (typeof SUPPLIER_BUSINESS_TYPES)[number],
+  string
+> = {
+  pabrik: "Pabrik",
+  toko: "Toko",
+  bengkel: "Bengkel",
+  lainnya: "Lainnya",
+};
+
+interface SupplierProfileFormProps {
+  status: VerificationStatus;
+  rejectionReason?: string;
+  onSubmitted?: (data: SupplierProfileInput) => void;
+}
+
+export const SupplierProfileForm = ({
+  status,
+  rejectionReason,
+  onSubmitted,
+}: SupplierProfileFormProps) => {
+  const [files, setFiles] = useState<UploadedFileItem[]>(
+    status === "pending" || status === "verified"
+      ? [{ id: "mock-nib", name: "foto-tempat-usaha.jpg", size: 1_240_000 }]
+      : []
+  );
+
+  const [submitSuccess, setSubmitSuccess] = useState(false);
+
+  const isReadOnly = status === "pending";
+
+  const {
+    register,
+    control,
+    handleSubmit,
+    setValue,
+    formState: { errors, isSubmitting },
+  } = useForm<SupplierProfileInput>({
+    resolver: zodResolver(supplierProfileSchema),
+    defaultValues: {
+      name: status === "incomplete" ? "" : "CV Sinar Tekstil Bandung",
+      businessType: status === "incomplete" ? undefined : "pabrik",
+      regencyId: status === "incomplete" ? "" : "kota-bandung",
+      districtId: status === "incomplete" ? "" : "cicendo",
+      whatsapp: status === "incomplete" ? "" : "081234567890",
+      verificationFileIds: files.map((f) => f.id),
+    },
+  });
+
+  const handleFilesChange = (nextFiles: UploadedFileItem[]) => {
+    setFiles(nextFiles);
+    setValue(
+      "verificationFileIds",
+      nextFiles.map((f) => f.id),
+      { shouldValidate: true }
+    );
+  };
+
+  const onSubmit = (data: SupplierProfileInput) => {
+    setSubmitSuccess(true);
+    onSubmitted?.(data);
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="border-border flex items-start justify-between gap-4 border-b pb-5">
+        <div className="flex items-center gap-3.5">
+          <div className="border-border bg-muted/50 text-foreground flex size-11 shrink-0 items-center justify-center rounded-xl border">
+            <Building2 className="size-5" aria-hidden="true" />
+          </div>
+          <div>
+            <h1 className="text-lg font-semibold tracking-tight">
+              Profil Usaha Pemasok
+            </h1>
+            <p className="text-muted-foreground text-xs">
+              Data identitas usaha untuk verifikasi Admin
+            </p>
+          </div>
+        </div>
+        <StatusBadge status={status} />
+      </div>
+
+      {status === "pending" && (
+        <Alert>
+          <Clock className="size-4" />
+          <AlertTitle>Menunggu Verifikasi Admin</AlertTitle>
+          <AlertDescription>
+            Profil sedang ditinjau dan tidak dapat diubah hingga Admin
+            memberikan keputusan.
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {status === "rejected" && (
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" />
+          <AlertTitle>Pengajuan Ditolak</AlertTitle>
+          <AlertDescription>
+            {rejectionReason ??
+              "Berkas pendukung kurang jelas. Silakan perbaiki dan kirim ulang."}
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {status === "verified" && (
+        <Alert>
+          <CheckCircle2 className="text-primary size-4" />
+          <AlertTitle>Akun Terverifikasi</AlertTitle>
+          <AlertDescription>
+            Profil usaha Anda telah disetujui dan siap digunakan untuk
+            memposting barang.
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {submitSuccess && (
+        <Alert>
+          <CheckCircle2 className="text-primary size-4" />
+          <AlertTitle>Profil Dikirim</AlertTitle>
+          <AlertDescription>
+            Data profil usaha berhasil dikirim untuk verifikasi Admin.
+          </AlertDescription>
+        </Alert>
+      )}
+
+      <form
+        onSubmit={(e) => {
+          void handleSubmit(onSubmit)(e);
+        }}
+        className="space-y-6"
+      >
+        <section className="border-border bg-card space-y-4 rounded-xl border p-4 sm:p-5">
+          <div>
+            <h2 className="text-sm font-semibold">Identitas Usaha</h2>
+            <p className="text-muted-foreground text-xs">
+              Nama dan jenis usaha akan tampil di halaman publik setelah
+              terverifikasi.
+            </p>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field data-invalid={Boolean(errors.name)}>
+              <FieldLabel htmlFor="supplier-name">Nama Usaha</FieldLabel>
+              <Input
+                aria-invalid={Boolean(errors.name)}
+                disabled={isReadOnly}
+                id="supplier-name"
+                placeholder="Contoh: CV Sinar Tekstil"
+                {...register("name")}
+              />
+              <FieldError errors={[errors.name]} />
+            </Field>
+
+            <Field data-invalid={Boolean(errors.businessType)}>
+              <FieldLabel htmlFor="supplier-business-type">
+                Jenis Usaha
+              </FieldLabel>
+              <Controller
+                name="businessType"
+                control={control}
+                render={({ field }) => (
+                  <Select
+                    value={field.value ?? ""}
+                    onValueChange={(value) => {
+                      field.onChange(value);
+                    }}
+                    disabled={isReadOnly}
+                  >
+                    <SelectTrigger
+                      id="supplier-business-type"
+                      aria-invalid={Boolean(errors.businessType)}
+                    >
+                      <SelectValue placeholder="Pilih jenis usaha" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {SUPPLIER_BUSINESS_TYPES.map((type) => (
+                        <SelectItem key={type} value={type}>
+                          {BUSINESS_TYPE_LABELS[type]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+              <FieldError errors={[errors.businessType]} />
+            </Field>
+          </div>
+        </section>
+
+        <section className="border-border bg-card space-y-4 rounded-xl border p-4 sm:p-5">
+          <div>
+            <h2 className="text-sm font-semibold">Lokasi & Kontak</h2>
+            <p className="text-muted-foreground text-xs">
+              Nomor WhatsApp tidak pernah ditampilkan di halaman publik.
+            </p>
+          </div>
+
+          <Controller
+            name="regencyId"
+            control={control}
+            render={({ field: regencyField }) => (
+              <Controller
+                name="districtId"
+                control={control}
+                render={({ field: districtField }) => (
+                  <RegionSelectFields
+                    regencyId={regencyField.value}
+                    districtId={districtField.value}
+                    onRegencyChange={(value) => {
+                      regencyField.onChange(value);
+                    }}
+                    onDistrictChange={(value) => {
+                      districtField.onChange(value);
+                    }}
+                    disabled={isReadOnly}
+                    regencyError={errors.regencyId?.message}
+                    districtError={errors.districtId?.message}
+                  />
+                )}
+              />
+            )}
+          />
+
+          <Field data-invalid={Boolean(errors.whatsapp)}>
+            <FieldLabel htmlFor="supplier-whatsapp">
+              <Phone
+                className="text-muted-foreground size-3.5"
+                aria-hidden="true"
+              />
+              Nomor WhatsApp
+            </FieldLabel>
+            <Input
+              id="supplier-whatsapp"
+              type="tel"
+              placeholder="081234567890 atau +6281234567890"
+              disabled={isReadOnly}
+              aria-invalid={Boolean(errors.whatsapp)}
+              {...register("whatsapp")}
+            />
+            <FieldError errors={[errors.whatsapp]} />
+          </Field>
+        </section>
+
+        <section className="border-border bg-card rounded-xl border p-4 sm:p-5">
+          <FileUploadField
+            value={files}
+            onChange={handleFilesChange}
+            disabled={isReadOnly}
+            error={errors.verificationFileIds?.message}
+          />
+        </section>
+
+        {!isReadOnly && (
+          <div className="flex justify-end">
+            <Button type="submit" size="lg" disabled={isSubmitting}>
+              {status === "rejected"
+                ? "Kirim Ulang Verifikasi"
+                : "Simpan & Kirim Verifikasi"}
+            </Button>
+          </div>
+        )}
+      </form>
+    </div>
+  );
+};
