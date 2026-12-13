@@ -3,6 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Eye, EyeOff, Mail } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 
@@ -19,13 +20,43 @@ import { toast } from "@/components/ui/toast";
 import type { LoginInput } from "@/shared/schemas/auth.schema";
 import { loginSchema } from "@/shared/schemas/auth.schema";
 
+const getLoginErrorMessage = (status: number) => {
+  if (status === 429) {
+    return "Terlalu banyak percobaan login. Silakan coba lagi nanti.";
+  }
+
+  if (status === 503) {
+    return "Layanan sedang tidak tersedia. Silakan coba lagi beberapa saat.";
+  }
+
+  return "Email atau kata sandi tidak valid.";
+};
+
+const getRedirectPath = (payload: unknown): string | null => {
+  if (
+    typeof payload !== "object" ||
+    payload === null ||
+    !("data" in payload) ||
+    typeof payload.data !== "object" ||
+    payload.data === null ||
+    !("redirectPath" in payload.data) ||
+    typeof payload.data.redirectPath !== "string"
+  ) {
+    return null;
+  }
+
+  const path = payload.data.redirectPath;
+
+  return path.startsWith("/") && !path.startsWith("//") ? path : null;
+};
+
 export const LoginForm = () => {
+  const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
 
   const {
     handleSubmit,
     register,
-    reset,
     formState: { errors, isSubmitting },
   } = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
@@ -35,14 +66,74 @@ export const LoginForm = () => {
     },
   });
 
-  const handleLoginSubmit = (data: LoginInput) => {
-    toast.add({
-      title: "Login berhasil (simulasi)",
-      description: `Selamat datang kembali, ${data.email}.`,
-      type: "success",
-    });
+  const handleLoginSubmit = async (data: LoginInput) => {
+    try {
+      const response = await fetch("/api/auth/sign-in/email", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "same-origin",
+        cache: "no-store",
+        body: JSON.stringify({
+          email: data.email,
+          password: data.password,
+        }),
+      });
 
-    reset();
+      if (!response.ok) {
+        toast.add({
+          title: "Login gagal",
+          description: getLoginErrorMessage(response.status),
+          type: "error",
+        });
+        return;
+      }
+
+      const meUrl = new URL("/api/v1/me", window.location.origin);
+      const callbackUrl = new URLSearchParams(window.location.search).get(
+        "callbackUrl"
+      );
+
+      if (callbackUrl !== null) {
+        meUrl.searchParams.set("callbackUrl", callbackUrl);
+      }
+
+      const meResponse = await fetch(meUrl, {
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+
+      if (!meResponse.ok) {
+        toast.add({
+          title: "Login berhasil, tetapi profil sesi gagal dimuat",
+          description: "Muat ulang halaman untuk melanjutkan.",
+          type: "error",
+        });
+        return;
+      }
+
+      const redirectPath = getRedirectPath(await meResponse.json());
+
+      if (redirectPath === null) {
+        toast.add({
+          title: "Login berhasil, tetapi tujuan halaman tidak tersedia",
+          description: "Muat ulang halaman untuk melanjutkan.",
+          type: "error",
+        });
+        return;
+      }
+
+      router.replace(redirectPath);
+      router.refresh();
+    } catch {
+      toast.add({
+        title: "Login gagal",
+        description:
+          "Tidak dapat terhubung ke layanan. Silakan coba lagi nanti.",
+        type: "error",
+      });
+    }
   };
 
   return (
@@ -91,6 +182,7 @@ export const LoginForm = () => {
                 setShowPassword((prev) => !prev);
               }}
               size="icon-xs"
+              type="button"
             >
               {showPassword ? (
                 <EyeOff className="size-4" />
@@ -109,7 +201,7 @@ export const LoginForm = () => {
         size="lg"
         type="submit"
       >
-        Masuk
+        {isSubmitting ? "Memproses..." : "Masuk"}
       </Button>
 
       <Separator />
