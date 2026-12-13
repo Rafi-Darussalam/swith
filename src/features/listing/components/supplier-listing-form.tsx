@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import type { FormEvent } from "react";
 import { ArrowLeft, ImagePlus } from "lucide-react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -45,16 +46,18 @@ export function SupplierListingForm({
       ? ""
       : String(initialItem.pricePerUnit)
   );
-  const [photoNames, setPhotoNames] = useState<string[]>([]);
+  const [photoFiles, setPhotoFiles] = useState<File[]>([]);
   const [submitted, setSubmitted] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
 
-  const submitLabel = mode === "create" ? "Pratinjau postingan" : "Simpan pratinjau";
+  const submitLabel = mode === "create" ? "Periksa pratinjau" : "Periksa perubahan";
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const nextErrors: string[] = [];
-    if (title.trim().length < 5) nextErrors.push("Judul barang minimal 5 karakter.");
+    if (title.trim().length < 5 || title.trim().length > 120) {
+      nextErrors.push("Judul barang harus terdiri dari 5–120 karakter.");
+    }
     if (description.trim().length < 20) nextErrors.push("Deskripsi minimal 20 karakter.");
     const stockNumber = Number(stock);
     if (!Number.isInteger(stockNumber) || stockNumber < 1) {
@@ -66,11 +69,17 @@ export function SupplierListingForm({
         nextErrors.push("Harga per unit wajib berupa bilangan bulat positif.");
       }
     }
-    if (photoNames.length < 1 && !initialItem?.photos.length) {
+    if (photoFiles.length < 1 && !initialItem?.photos.length) {
       nextErrors.push("Tambahkan minimal satu foto untuk pratinjau.");
     }
-    if (photoNames.length > 5) {
+    if (photoFiles.length > 5) {
       nextErrors.push("Maksimal lima foto.");
+    }
+    if (photoFiles.some((file) => !["image/jpeg", "image/png"].includes(file.type))) {
+      nextErrors.push("Foto hanya boleh menggunakan JPG atau PNG.");
+    }
+    if (photoFiles.some((file) => file.size > 4 * 1024 * 1024)) {
+      nextErrors.push("Ukuran setiap foto maksimal 4 MB.");
     }
     setErrors(nextErrors);
     setSubmitted(nextErrors.length === 0);
@@ -78,11 +87,13 @@ export function SupplierListingForm({
 
   return (
     <main className="mx-auto w-full max-w-4xl px-4 pb-28 pt-8 sm:px-6 lg:px-8 lg:pb-16">
-      <Button asChild variant="ghost" className="-ml-3 mb-5">
-        <Link href="/supplier/listings">
-          <ArrowLeft className="size-4" aria-hidden="true" />
-          Kembali ke postingan
-        </Link>
+      <Button
+        render={<Link href="/supplier/listings" />}
+        variant="ghost"
+        className="-ml-3 mb-5"
+      >
+        <ArrowLeft className="size-4" aria-hidden="true" />
+        Kembali ke postingan
       </Button>
 
       <header className="mb-7 border-b pb-6">
@@ -146,7 +157,10 @@ export function SupplierListingForm({
               maxLength={120}
               placeholder="Contoh: Potongan kain katun sisa produksi"
               value={title}
-              onChange={(event) => setTitle(event.target.value)}
+              onChange={(event) => {
+                setTitle(event.target.value);
+                setSubmitted(false);
+              }}
             />
             <FieldDescription>5–120 karakter.</FieldDescription>
           </Field>
@@ -179,6 +193,7 @@ export function SupplierListingForm({
                   const next = value as "paid" | "free";
                   setListingType(next);
                   if (next === "free") setPrice("");
+                  setSubmitted(false);
                 }}
               >
                 <SelectTrigger id="listing-type" className="w-full">
@@ -200,7 +215,10 @@ export function SupplierListingForm({
               rows={5}
               placeholder="Jelaskan kondisi, ukuran, variasi, atau informasi penting lainnya."
               value={description}
-              onChange={(event) => setDescription(event.target.value)}
+              onChange={(event) => {
+                setDescription(event.target.value);
+                setSubmitted(false);
+              }}
             />
             <FieldDescription>
               Minimal 20 karakter. Hindari klaim kondisi yang tidak dapat
@@ -227,12 +245,18 @@ export function SupplierListingForm({
                 step={1}
                 inputMode="numeric"
                 value={stock}
-                onChange={(event) => setStock(event.target.value)}
+                onChange={(event) => {
+                  setStock(event.target.value);
+                  setSubmitted(false);
+                }}
               />
             </Field>
             <Field>
               <FieldLabel htmlFor="listing-unit">Satuan</FieldLabel>
-              <Select value={unit} onValueChange={setUnit}>
+              <Select value={unit} onValueChange={(value) => {
+                setUnit(value);
+                setSubmitted(false);
+              }}>
                 <SelectTrigger id="listing-unit" className="w-full">
                   <SelectValue placeholder="Pilih satuan" />
                 </SelectTrigger>
@@ -250,9 +274,7 @@ export function SupplierListingForm({
           </div>
 
           <Field>
-            <FieldLabel htmlFor="listing-price">
-              Harga per {unit}
-            </FieldLabel>
+            <FieldLabel htmlFor="listing-price">Harga per {unit}</FieldLabel>
             <Input
               id="listing-price"
               type="number"
@@ -262,7 +284,10 @@ export function SupplierListingForm({
               disabled={listingType === "free"}
               placeholder={listingType === "free" ? "Tidak berlaku untuk barang gratis" : "Contoh: 18000"}
               value={price}
-              onChange={(event) => setPrice(event.target.value)}
+              onChange={(event) => {
+                setPrice(event.target.value);
+                setSubmitted(false);
+              }}
             />
             <FieldDescription>
               {listingType === "free"
@@ -287,9 +312,7 @@ export function SupplierListingForm({
               accept="image/jpeg,image/png"
               multiple
               onChange={(event) => {
-                setPhotoNames(
-                  Array.from(event.target.files ?? []).map((file) => file.name)
-                );
+                setPhotoFiles(Array.from(event.target.files ?? []));
                 setSubmitted(false);
               }}
             />
@@ -298,12 +321,15 @@ export function SupplierListingForm({
               tetap harus dilakukan oleh server.
             </FieldDescription>
           </Field>
-          {photoNames.length > 0 ? (
+          {photoFiles.length > 0 ? (
             <ul className="divide-y border-y text-sm">
-              {photoNames.map((name) => (
-                <li key={name} className="flex items-center gap-2 py-2">
+              {photoFiles.map((file) => (
+                <li key={\`\${file.name}-\${file.lastModified}\`} className="flex items-center gap-2 py-2">
                   <ImagePlus className="text-muted-foreground size-4" />
-                  <span className="truncate">{name}</span>
+                  <span className="truncate">{file.name}</span>
+                  <span className="text-muted-foreground ml-auto text-xs">
+                    {(file.size / 1024 / 1024).toFixed(2)} MB
+                  </span>
                 </li>
               ))}
             </ul>
@@ -311,8 +337,12 @@ export function SupplierListingForm({
         </section>
 
         <div className="flex flex-col-reverse gap-2 border-t pt-5 sm:flex-row sm:justify-end">
-          <Button asChild type="button" variant="outline">
-            <Link href="/supplier/listings">Batal</Link>
+          <Button
+            render={<Link href="/supplier/listings" />}
+            type="button"
+            variant="outline"
+          >
+            Batal
           </Button>
           <Button type="submit">{submitLabel}</Button>
         </div>
