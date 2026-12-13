@@ -12,7 +12,7 @@ Vitest dikonfigurasi melalui `vitest.config.ts` dengan dua _workspace project_ t
 
 | Properti | Project `unit` | Project `integration` |
 | --- | --- | --- |
-| **Pattern File** | `src/**/*.unit.test.ts`, `src/**/*.unit.test.tsx` | `test/integration/**/*.integration.test.ts` |
+| **Pattern File** | `src/**/*.unit.test.ts`, `src/**/*.unit.test.tsx` | `src/**/tests/**/*.integration.test.ts`, `test/integration/**/*.integration.test.ts` |
 | **Environment** | `node` (default); `jsdom` hanya per-file via directive `// @vitest-environment jsdom` untuk komponen klien kompleks | `node` |
 | **Setup File** | `test/setup/unit.setup.ts` | `test/setup/integration.setup.ts` (cek `TEST_DATABASE_URL`, migrasi Prisma, helper `truncateAllTables`) |
 | **Eksekusi Paralel** | Penuh (_multi-thread_) | `fileParallelism: false` (sekuensial antar file untuk mencegah konflik `TRUNCATE` DB uji) |
@@ -25,8 +25,8 @@ Vitest dikonfigurasi melalui `vitest.config.ts` dengan dua _workspace project_ t
   - `src/modules/order/order-state-machine.unit.test.ts`
   - `src/modules/storage/magic-bytes.unit.test.ts`
   - `src/modules/free-request/whatsapp-link.unit.test.ts`
-- **Dedicated Integration Tests:** Diletakkan di `test/integration/` per domain:
-  - `test/integration/auth-and-rate-limit.integration.test.ts`
+- **Dedicated Integration Tests:** Diletakkan di `src/<module>/tests/` untuk integration test dengan implementation owner; `test/integration/` untuk test lintas-modul:
+  - `src/lib/tests/rate-limit.integration.test.ts`
   - `test/integration/profile-verification.integration.test.ts`
   - `test/integration/listing-concurrency.integration.test.ts`
   - `test/integration/order-escrow-webhook.integration.test.ts`
