@@ -154,6 +154,7 @@ const canUploadVerificationFile = async (userId: string) => {
 
 const getRateLimitResponse = async (request: Request, userId: string) => {
   const requestId = randomUUID();
+
   const rateLimitInputs = [
     {
       key: `verification-upload:user:${userId}`,
@@ -174,6 +175,7 @@ const getRateLimitResponse = async (request: Request, userId: string) => {
   const results = await Promise.all(
     rateLimitInputs.map(async (input) => await checkRateLimit(input))
   );
+
   const rateLimit = results.find((result) => !result.allowed);
 
   if (rateLimit === undefined) {
