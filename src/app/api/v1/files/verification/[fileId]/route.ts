@@ -131,7 +131,6 @@ export const GET = async (request: Request, context: RouteContext) => {
   });
 };
 
-
 const isAllowedOrigin = (request: Request) => {
   const origin = request.headers.get("origin");
 
