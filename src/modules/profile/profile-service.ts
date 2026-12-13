@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 
+import { Prisma } from "@/generated/prisma/client";
+
 import { DomainError } from "@/lib/errors";
 import { logSecurityEvent } from "@/lib/logger";
 import type { SecurityLogEntry } from "@/lib/logger";
@@ -529,21 +531,16 @@ export const profileService = createProfileService({
         });
       }
 
-      const lockedFileIds: string[] = [];
+      const lockedFileRows = await tx.$queryRaw<{ id: string }[]>\`
+        SELECT "id"
+        FROM "verification_files"
+        WHERE "id" IN (${Prisma.join(params.fileIds.map((fileId) => Prisma.sql\` ${fileId}::uuid \`))}
+        )
+          AND "owner_user_id" = ${params.userId}
+        FOR UPDATE
+      \`;
 
-      for (const fileId of params.fileIds) {
-        const fileRows = await tx.$queryRaw<{ id: string }[]>`
-          SELECT "id"
-          FROM "verification_files"
-          WHERE "id" = ${fileId}::uuid
-            AND "owner_user_id" = ${params.userId}
-          FOR UPDATE
-        `;
-
-        if (fileRows[0] !== undefined) {
-          lockedFileIds.push(fileRows[0].id);
-        }
-      }
+      const lockedFileIds = lockedFileRows.map((file) => file.id);
 
       if (lockedFileIds.length !== params.fileIds.length) {
         throw new DomainError({
