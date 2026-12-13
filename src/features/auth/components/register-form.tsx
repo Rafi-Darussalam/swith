@@ -68,10 +68,13 @@ export const RegisterForm = () => {
           role: data.role,
         }),
       });
+
       if (!response.ok) {
         const errorPayload: unknown = await response.json().catch(() => null);
+
         const parsedError =
           registrationErrorResponseSchema.safeParse(errorPayload);
+
         const errorMessage = parsedError.success
           ? (parsedError.data.error?.message ??
             "Pendaftaran tidak berhasil. Periksa data Anda dan coba lagi.")
@@ -205,7 +208,9 @@ export const RegisterForm = () => {
           name="role"
           render={({ field }) => (
             <RadioGroup
-              onValueChange={(value) => field.onChange(value)}
+              onValueChange={(value) => {
+                field.onChange(value);
+              }}
               value={field.value ?? ""}
             >
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

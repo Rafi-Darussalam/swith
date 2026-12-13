@@ -84,10 +84,12 @@ export const LoginForm = () => {
           description: getLoginErrorMessage(response.status),
           type: "error",
         });
+
         return;
       }
 
       const meUrl = new URL("/api/v1/me", window.location.origin);
+
       const callbackUrl = new URLSearchParams(window.location.search).get(
         "callbackUrl"
       );
@@ -107,6 +109,7 @@ export const LoginForm = () => {
           description: "Muat ulang halaman untuk melanjutkan.",
           type: "error",
         });
+
         return;
       }
 
@@ -131,6 +134,7 @@ export const LoginForm = () => {
           description: "Muat ulang halaman untuk melanjutkan.",
           type: "error",
         });
+
         return;
       }
 

@@ -152,7 +152,9 @@ export const SiteHeader = () => {
             <Button
               aria-label="Keluar"
               disabled={isSigningOut}
-              onClick={handleSignOut}
+              onClick={() => {
+                void handleSignOut();
+              }}
               size="sm"
               variant="ghost"
             >
