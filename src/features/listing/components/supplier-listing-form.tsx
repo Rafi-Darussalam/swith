@@ -329,7 +329,7 @@ export function SupplierListingForm({
             <FieldDescription>
               {listingType === "free"
                 ? "Harga tidak diperlukan untuk penawaran gratis."
-                : \`Pratinjau harga: \${formatRupiah(Number(price) || null)} per \${unit}.\`}
+                : `Pratinjau harga: ${formatRupiah(Number(price) || null)} per ${unit}.`}
             </FieldDescription>
           </Field>
         </section>
@@ -362,7 +362,7 @@ export function SupplierListingForm({
             <ul className="divide-y border-y text-sm">
               {photoFiles.map((file) => (
                 <li
-                  key={\`\${file.name}-\${file.lastModified}\`}
+                  key={`${file.name}-${file.lastModified}`}
                   className="flex items-center gap-2 py-2"
                 >
                   <ImagePlus className="text-muted-foreground size-4" />
