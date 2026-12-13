@@ -200,8 +200,6 @@ export const POST = async (request: Request) => {
   const rateLimit = rateLimitResults.find((result) => !result.allowed);
 
   if (rateLimit !== undefined) {
-
-  if (!rateLimit.allowed) {
     return NextResponse.json(
       {
         error: {
