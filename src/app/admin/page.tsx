@@ -15,7 +15,7 @@ export default async function AdminDashboardPage() {
   }
 
   if (session.user.role !== "admin") {
-    redirect("/");
+    redirect("/profile");
   }
 
   const name =

@@ -15,8 +15,12 @@ export interface SidebarNavGroup {
 export const navGroups: SidebarNavGroup[] = [
   {
     label: "Workspace",
-    items: [{ title: "Dashboard", path: "/admin", icon: <LayoutDashboardIcon /> }],
+    items: [
+      {
+        title: "Dashboard",
+        path: "/admin",
+        icon: <LayoutDashboardIcon />,
+      },
+    ],
   },
 ];
-
-export const navLinks = navGroups.flatMap((group) => group.items);
