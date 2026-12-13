@@ -60,7 +60,12 @@ export const GET = async (request: Request, context: RouteContext) => {
       { component: "verification-download", actorId: user.id },
       "Storage configuration is missing"
     );
-    return errorResponse(503, "STORAGE_UNAVAILABLE", "Penyimpanan berkas sementara tidak tersedia.");
+
+    return errorResponse(
+      503,
+      "STORAGE_UNAVAILABLE",
+      "Penyimpanan berkas sementara tidak tersedia."
+    );
   }
 
   let storageResponse: Response;
@@ -90,6 +95,7 @@ export const GET = async (request: Request, context: RouteContext) => {
       },
       "Verification file download failed"
     );
+
     return errorResponse(503, "STORAGE_UNAVAILABLE", "Berkas gagal diambil.");
   }
 
@@ -102,6 +108,7 @@ export const GET = async (request: Request, context: RouteContext) => {
       },
       "Verification file object was unavailable"
     );
+
     return errorResponse(404, "NOT_FOUND", "Berkas tidak ditemukan.");
   }
 
@@ -173,6 +180,7 @@ export const DELETE = async (request: Request, context: RouteContext) => {
   ) {
     return errorResponse(403, "INVALID_ORIGIN", "Sumber permintaan tidak sah.");
   }
+
   const storageUrl = process.env.STORAGE_URL;
   const serviceKey = process.env.STORAGE_SERVICE_KEY;
 
@@ -195,7 +203,7 @@ export const DELETE = async (request: Request, context: RouteContext) => {
         FOR UPDATE
       `;
 
-      const file = rows[0];
+      const [file] = rows;
 
       if (file === undefined || file.owner_user_id !== user.id) {
         return "not-found";
@@ -242,7 +250,12 @@ export const DELETE = async (request: Request, context: RouteContext) => {
       },
       "Unattached verification file removal failed"
     );
-    return errorResponse(503, "STORAGE_UNAVAILABLE", "Berkas gagal dihapus dari penyimpanan.");
+
+    return errorResponse(
+      503,
+      "STORAGE_UNAVAILABLE",
+      "Berkas gagal dihapus dari penyimpanan."
+    );
   }
 
   if (deleteResult === "not-found") {
