@@ -24,9 +24,6 @@ const VERIFICATION_STATUS: Record<
 
 export const ProfilePageClient = ({ profile }: ProfilePageClientProps) => {
   const isSupplier = profile.role === "pemasok";
-  const status = isSupplier
-    ? VERIFICATION_STATUS[profile.verificationStatus]
-    : null;
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-28 pt-8 sm:px-6 lg:px-8 lg:pb-16">
@@ -44,11 +41,18 @@ export const ProfilePageClient = ({ profile }: ProfilePageClientProps) => {
               : "Lengkapi informasi peminta untuk menggunakan fitur transaksi."}
           </p>
         </div>
-        {status ? <StatusBadge status={status} /> : null}
+        {isSupplier ? (
+          <StatusBadge
+            status={VERIFICATION_STATUS[profile.verificationStatus]}
+          />
+        ) : null}
       </header>
 
-      {isSupplier ? (
-        <SupplierProfileForm profile={profile} status={status} />
+      {profile.role === "pemasok" ? (
+        <SupplierProfileForm
+          profile={profile}
+          status={VERIFICATION_STATUS[profile.verificationStatus]}
+        />
       ) : (
         <RequesterProfileForm profile={profile} />
       )}
