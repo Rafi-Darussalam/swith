@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { z } from "zod";
 
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
@@ -32,19 +33,15 @@ const getLoginErrorMessage = (status: number) => {
   return "Email atau kata sandi tidak valid.";
 };
 
-const getRedirectPath = (payload: unknown): string | null => {
-  if (
-    typeof payload !== "object" ||
-    payload === null ||
-    !("data" in payload) ||
-    typeof payload.data !== "object" ||
-    payload.data === null ||
-    !("redirectPath" in payload.data) ||
-    typeof payload.data.redirectPath !== "string"
-  ) {
-    return null;
-  }
+const meResponseSchema = z.object({
+  data: z.object({
+    redirectPath: z.string(),
+  }),
+});
 
+type MeResponse = z.infer<typeof meResponseSchema>;
+
+const getRedirectPath = (payload: MeResponse) => {
   const path = payload.data.redirectPath;
 
   return path.startsWith("/") && !path.startsWith("//") ? path : null;
@@ -113,7 +110,20 @@ export const LoginForm = () => {
         return;
       }
 
-      const redirectPath = getRedirectPath(await meResponse.json());
+      const mePayload: unknown = await meResponse.json();
+      const parsedMeResponse = meResponseSchema.safeParse(mePayload);
+
+      if (!parsedMeResponse.success) {
+        toast.add({
+          title: "Login berhasil, tetapi tujuan halaman tidak tersedia",
+          description: "Muat ulang halaman untuk melanjutkan.",
+          type: "error",
+        });
+
+        return;
+      }
+
+      const redirectPath = getRedirectPath(parsedMeResponse.data);
 
       if (redirectPath === null) {
         toast.add({

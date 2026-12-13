@@ -5,6 +5,7 @@ import {
   loginSchema,
   normalizeEmail,
   PASSWORD_MAX_LENGTH,
+  registerFormSchema,
   registerSchema,
   resolvePostLoginRedirect,
 } from "./auth.schema";

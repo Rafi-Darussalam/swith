@@ -56,19 +56,21 @@ export const SiteHeader = () => {
           description: "Sesi belum dapat diakhiri. Silakan coba lagi.",
           type: "error",
         });
+        setIsSigningOut(false);
+
         return;
       }
 
+      setIsSigningOut(false);
       router.replace("/login");
       router.refresh();
     } catch {
+      setIsSigningOut(false);
       toast.add({
         title: "Logout gagal",
         description: "Tidak dapat terhubung ke layanan. Silakan coba lagi.",
         type: "error",
       });
-    } finally {
-      setIsSigningOut(false);
     }
   };
 
@@ -152,9 +154,8 @@ export const SiteHeader = () => {
           {!isPending && session?.user ? (
             <Button
               aria-label="Keluar"
-              className="gap-2"
               disabled={isSigningOut}
-              onClick={() => void handleSignOut()}
+              onClick={handleSignOut}
               size="sm"
               variant="ghost"
             >

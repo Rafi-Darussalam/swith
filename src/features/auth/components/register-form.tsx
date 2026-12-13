@@ -5,6 +5,7 @@ import { Eye, EyeOff, Mail } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { z } from "zod";
 import { Controller, useForm } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
@@ -24,6 +25,10 @@ import {
   registerFormSchema,
 } from "@/shared/schemas/auth.schema";
 import type { RegisterFormInput } from "@/shared/schemas/auth.schema";
+
+const registrationErrorResponseSchema = z.object({
+  error: z.object({ message: z.string() }).optional(),
+});
 
 export const RegisterForm = () => {
   const router = useRouter();
@@ -63,24 +68,21 @@ export const RegisterForm = () => {
           role: data.role,
         }),
       });
-      const result: unknown = await response.json();
-      const errorMessage =
-        typeof result === "object" &&
-        result !== null &&
-        "error" in result &&
-        typeof result.error === "object" &&
-        result.error !== null &&
-        "message" in result.error &&
-        typeof result.error.message === "string"
-          ? result.error.message
+      if (!response.ok) {
+        const errorPayload: unknown = await response.json().catch(() => null);
+        const parsedError =
+          registrationErrorResponseSchema.safeParse(errorPayload);
+        const errorMessage = parsedError.success
+          ? parsedError.data.error?.message ??
+            "Pendaftaran tidak berhasil. Periksa data Anda dan coba lagi."
           : "Pendaftaran tidak berhasil. Periksa data Anda dan coba lagi.";
 
-      if (!response.ok) {
         toast.add({
           title: "Pendaftaran gagal",
           description: errorMessage,
           type: "error",
         });
+
         return;
       }
 
@@ -203,7 +205,7 @@ export const RegisterForm = () => {
           name="role"
           render={({ field }) => (
             <RadioGroup
-              onValueChange={field.onChange}
+              onValueChange={(value) => field.onChange(value)}
               value={field.value ?? ""}
             >
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
