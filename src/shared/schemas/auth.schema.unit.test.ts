@@ -182,7 +182,7 @@ describe("resolvePostLoginRedirect (US-102, SR-009)", () => {
       resolvePostLoginRedirect({
         role: "admin",
       })
-    ).toBe("/admin/verifications");
+    ).toBe("/admin");
   });
 
   it("ignores external, protocol-relative, and auth-loop callback URLs", () => {
@@ -212,7 +212,7 @@ describe("resolvePostLoginRedirect (US-102, SR-009)", () => {
         callbackUrl: "/api/auth/sign-out",
         role: "admin",
       })
-    ).toBe("/admin/verifications");
+    ).toBe("/admin");
   });
 
   it("restricts unverified suppliers to verification-status and profile pages", () => {
@@ -243,7 +243,7 @@ describe("resolvePostLoginRedirect (US-102, SR-009)", () => {
 
     expect(
       resolvePostLoginRedirect({
-        callbackUrl: "/admin/verifications",
+        callbackUrl: "/admin",
         role: "peminta",
       })
     ).toBe("/listings");

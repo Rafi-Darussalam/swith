@@ -13,7 +13,7 @@ const conventionalCommit =
 
 if (!conventionalCommit.test(message)) {
   console.error(
-    "Commit message must follow Conventional Commits (e.g. feat(auth): add login).",
+    "Commit message must follow Conventional Commits (e.g. feat(auth): add login)."
   );
   process.exit(1);
 }

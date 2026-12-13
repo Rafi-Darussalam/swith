@@ -1,0 +1,72 @@
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Delta,
+  DeltaIcon,
+  DeltaValue,
+} from "@/features/admin/components/dashboard/delta";
+
+const vitals = [
+  {
+    label: "LCP",
+    name: "Largest Contentful Paint",
+    value: "1.9s",
+    delta: 120,
+    deltaLabel: "faster vs prior month",
+    suffix: "ms",
+  },
+  {
+    label: "INP",
+    name: "Interaction to Next Paint",
+    value: "142ms",
+    delta: 18,
+    deltaLabel: "faster vs prior month",
+    suffix: "ms",
+  },
+  {
+    label: "CLS",
+    name: "Cumulative Layout Shift",
+    value: "0.04",
+    delta: 0.07,
+    deltaLabel: "lower vs prior month",
+    suffix: "",
+  },
+] as const;
+
+export const WebVitals = () => (
+  <Card className="md:col-span-2 lg:col-span-4 dark:bg-transparent">
+    <CardHeader className="border-b">
+      <CardTitle className="text-balance">Core Web Vitals</CardTitle>
+      <CardDescription className="text-pretty">
+        Field experience on real sessions, measured at the origin.
+      </CardDescription>
+    </CardHeader>
+    <CardContent>
+      <ul className="grid gap-6 sm:grid-cols-3">
+        {vitals.map((v) => (
+          <li className="flex flex-col gap-1" key={v.label}>
+            <p className="text-sm font-medium text-pretty">{v.label}</p>
+            <p className="text-muted-foreground text-xs text-pretty">
+              {v.name}
+            </p>
+            <p className="text-2xl font-semibold text-balance tabular-nums">
+              {v.value}
+            </p>
+            <div className="text-muted-foreground flex items-center gap-1.5 text-xs text-pretty">
+              <Delta value={v.delta} variant="default">
+                <DeltaIcon />
+                <DeltaValue suffix={v.suffix} />
+              </Delta>
+              <span>{v.deltaLabel}</span>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </CardContent>
+  </Card>
+);

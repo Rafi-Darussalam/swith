@@ -4,6 +4,21 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Share bar fill sizes and tints itself from numeric custom properties. */
+@utility share-bar-fill {
+  width: var(--share-bar-width);
+  border-right-color: color-mix(
+    in oklch,
+    var(--chart-2) var(--share-bar-border-mix),
+    transparent
+  );
+  background-image: linear-gradient(
+    to right,
+    color-mix(in oklch, var(--chart-2) 14%, transparent),
+    color-mix(in oklch, var(--chart-2) 4%, transparent)
+  );
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
