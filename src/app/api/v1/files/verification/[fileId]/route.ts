@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
@@ -21,6 +22,10 @@ export const GET = async (request: Request, context: RouteContext) => {
   }
 
   const { fileId } = await context.params;
+
+  if (!z.uuid().safeParse(fileId).success) {
+    return errorResponse(404, "NOT_FOUND", "Berkas tidak ditemukan.");
+  }
 
   const file = await prisma.verificationFile.findUnique({
     where: { id: fileId },
@@ -111,9 +116,94 @@ export const GET = async (request: Request, context: RouteContext) => {
     headers: {
       "Content-Type": file.mimeType,
       "Content-Disposition": `attachment; filename="verification-${fileId}.${extension}"`,
-      "Content-Length": storageResponse.headers.get("content-length") ?? "",
       "X-Content-Type-Options": "nosniff",
       "Cache-Control": "no-store, private",
     },
   });
+};
+
+
+export const DELETE = async (request: Request, context: RouteContext) => {
+  const session = await auth.api.getSession({ headers: request.headers });
+
+  if (session === null) {
+    return errorResponse(401, "UNAUTHENTICATED", "Silakan login terlebih dahulu.");
+  }
+
+  const { fileId } = await context.params;
+
+  if (!z.uuid().safeParse(fileId).success) {
+    return errorResponse(404, "NOT_FOUND", "Berkas tidak ditemukan.");
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: { id: true, role: true },
+  });
+
+  if (user === null || user.role !== "pemasok") {
+    return errorResponse(403, "FORBIDDEN", "Akses ditolak.");
+  }
+
+  const file = await prisma.verificationFile.findUnique({
+    where: { id: fileId },
+    select: {
+      id: true,
+      ownerUserId: true,
+      storageKey: true,
+      submissionFiles: { select: { submissionId: true }, take: 1 },
+    },
+  });
+
+  if (file === null || file.ownerUserId !== user.id) {
+    return errorResponse(404, "NOT_FOUND", "Berkas tidak ditemukan.");
+  }
+
+  if (file.submissionFiles.length > 0) {
+    return errorResponse(
+      409,
+      "FILE_ALREADY_ATTACHED",
+      "Berkas yang sudah menjadi bagian pengajuan tidak dapat dihapus."
+    );
+  }
+
+  const storageUrl = process.env.STORAGE_URL;
+  const serviceKey = process.env.STORAGE_SERVICE_KEY;
+
+  if (!storageUrl || !serviceKey) {
+    return errorResponse(503, "STORAGE_UNAVAILABLE", "Penyimpanan berkas sementara tidak tersedia.");
+  }
+
+  let storageResponse: Response;
+
+  try {
+    storageResponse = await fetch(
+      `${storageUrl.replace(/\\/+$/u, "")}/storage/v1/object/private-verification/${encodeURIComponent(file.storageKey)}`,
+      {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${serviceKey}`,
+          apikey: serviceKey,
+        },
+        cache: "no-store",
+      }
+    );
+  } catch {
+    return errorResponse(503, "STORAGE_UNAVAILABLE", "Berkas gagal dihapus dari penyimpanan.");
+  }
+
+  if (!storageResponse.ok) {
+    logger.error(
+      { component: "verification-upload", actorId: user.id, fileId },
+      "Unattached verification file removal failed"
+    );
+    return errorResponse(503, "STORAGE_UNAVAILABLE", "Berkas gagal dihapus dari penyimpanan.");
+  }
+
+  await prisma.verificationFile.delete({ where: { id: fileId } });
+
+  return NextResponse.json(
+    { data: { fileId, deleted: true } },
+    { headers: { "Cache-Control": "no-store, private" } }
+  );
 };
