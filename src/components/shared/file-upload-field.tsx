@@ -24,9 +24,11 @@ const uploadErrorSchema = z.object({
 
 const uploadResponseSchema = z.object({
   data: z.object({
-    fileId: z.string().uuid(),
+    fileId: z.uuid(),
   }),
 });
+
+type UploadErrorPayload = z.infer<typeof uploadErrorSchema>;
 
 export interface UploadedFileItem {
   id: string;
@@ -49,10 +51,16 @@ const formatFileSize = (bytes: number) => {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 };
 
-const getErrorMessage = (payload: unknown, fallback: string) => {
+const getErrorMessage = (
+  payload: UploadErrorPayload | null,
+  fallback: string
+) => payload?.error.message ?? fallback;
+
+const readErrorPayload = async (response: Response) => {
+  const payload: unknown = await response.json().catch(() => null);
   const parsed = uploadErrorSchema.safeParse(payload);
 
-  return parsed.success ? parsed.data.error.message : fallback;
+  return parsed.success ? parsed.data : null;
 };
 
 const uploadVerificationFile = async (file: File) => {
@@ -64,18 +72,19 @@ const uploadVerificationFile = async (file: File) => {
     body: formData,
   });
 
-  const payload: unknown = await response.json().catch(() => null);
-
   if (!response.ok) {
-    return Promise.reject(
-      new Error(getErrorMessage(payload, "Berkas gagal diunggah."))
+    const errorPayload = await readErrorPayload(response);
+
+    throw new Error(
+      getErrorMessage(errorPayload, "Berkas gagal diunggah.")
     );
   }
 
+  const payload: unknown = await response.json();
   const parsed = uploadResponseSchema.safeParse(payload);
 
   if (!parsed.success) {
-    return Promise.reject(new Error("Respons unggahan tidak valid."));
+    throw new Error("Respons unggahan tidak valid.");
   }
 
   return {
@@ -95,7 +104,9 @@ export const FileUploadField = ({
   const [localError, setLocalError] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
 
-  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileSelect = async (
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
     const selected = [...(event.target.files ?? [])];
     event.target.value = "";
     setLocalError(null);
@@ -123,61 +134,50 @@ export const FileUploadField = ({
 
     setIsUploading(true);
 
-    void Promise.all(selected.map(uploadVerificationFile)).then(
-      (uploaded) => {
-        setIsUploading(false);
-        onChange([...value, ...uploaded]);
-      },
-      (uploadError: unknown) => {
-        setIsUploading(false);
-        setLocalError(
-          uploadError instanceof Error
-            ? uploadError.message
-            : "Berkas gagal diunggah. Silakan coba lagi."
-        );
-      }
-    );
+    try {
+      const uploaded = await Promise.all(selected.map(uploadVerificationFile));
+
+      onChange([...value, ...uploaded]);
+    } catch (error: unknown) {
+      setLocalError(
+        error instanceof Error
+          ? error.message
+          : "Berkas gagal diunggah. Silakan coba lagi."
+      );
+    } finally {
+      setIsUploading(false);
+    }
   };
 
-  const handleRemove = (id: string) => {
+  const handleRemove = async (id: string) => {
     setLocalError(null);
     setIsUploading(true);
 
-    void fetch(`/api/v1/files/verification/${encodeURIComponent(id)}`, {
-      method: "DELETE",
-    })
-      .then(async (response) => {
-        const payload: unknown = await response.json().catch(() => null);
-
-        if (!response.ok) {
-          return {
-            ok: false as const,
-            message: getErrorMessage(payload, "Berkas gagal dihapus."),
-          };
-        }
-
-        return { ok: true as const };
-      })
-      .then(
-        (result) => {
-          setIsUploading(false);
-
-          if (!result.ok) {
-            setLocalError(result.message);
-            return;
-          }
-
-          onChange(value.filter((item) => item.id !== id));
-        },
-        (removeError: unknown) => {
-          setIsUploading(false);
-          setLocalError(
-            removeError instanceof Error
-              ? removeError.message
-              : "Berkas gagal dihapus. Silakan coba lagi."
-          );
-        }
+    try {
+      const response = await fetch(
+        `/api/v1/files/verification/${encodeURIComponent(id)}`,
+        { method: "DELETE" }
       );
+
+      if (!response.ok) {
+        const errorPayload = await readErrorPayload(response);
+
+        setLocalError(
+          getErrorMessage(errorPayload, "Berkas gagal dihapus.")
+        );
+        return;
+      }
+
+      onChange(value.filter((item) => item.id !== id));
+    } catch (error: unknown) {
+      setLocalError(
+        error instanceof Error
+          ? error.message
+          : "Berkas gagal dihapus. Silakan coba lagi."
+      );
+    } finally {
+      setIsUploading(false);
+    }
   };
 
   const displayError = localError ?? error;
@@ -253,7 +253,7 @@ export const FileUploadField = ({
                   aria-label={`Hapus ${file.name}`}
                   disabled={isUploading}
                   onClick={() => {
-                    handleRemove(file.id);
+                    void handleRemove(file.id);
                   }}
                 >
                   <Trash2 className="text-destructive size-3.5" />
