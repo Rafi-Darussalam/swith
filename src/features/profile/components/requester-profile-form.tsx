@@ -10,6 +10,13 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { updateRequesterProfileAction } from "@/modules/profile/actions";
 import type { RequesterProfileView } from "@/modules/profile/profile-service";
 import {
@@ -60,9 +67,10 @@ export const RequesterProfileForm = ({
     setSubmitSuccess(false);
     setSubmitError(null);
 
-    const result = await updateRequesterProfileAction(data);
+    try {
+      const result = await updateRequesterProfileAction(data);
 
-    if (!result.ok) {
+      if (!result.ok) {
       for (const [field, messages] of Object.entries(
         result.error.fieldErrors ?? {}
       )) {
@@ -76,11 +84,14 @@ export const RequesterProfileForm = ({
         }
       }
 
-      setSubmitError(result.error.message);
-      return;
-    }
+        setSubmitError(result.error.message);
+        return;
+      }
 
-    setSubmitSuccess(true);
+      setSubmitSuccess(true);
+    } catch {
+      setSubmitError("Tidak dapat menghubungi server. Periksa koneksi lalu coba lagi.");
+    }
   };
 
   return (
