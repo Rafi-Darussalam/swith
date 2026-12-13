@@ -1,4 +1,4 @@
-import { formatInteger } from "@/components/formater";
+import { formatInteger } from "@/features/admin/components/dashboard/formatters";
 import {
   Card,
   CardContent,
