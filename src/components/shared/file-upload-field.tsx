@@ -139,9 +139,35 @@ export const FileUploadField = ({
     }
   };
 
-  const handleRemove = (id: string) => {
+  const handleRemove = async (id: string) => {
     setLocalError(null);
-    onChange(value.filter((item) => item.id !== id));
+    setIsUploading(true);
+
+    try {
+      const response = await fetch(
+        "/api/v1/files/verification/" + encodeURIComponent(id),
+        { method: "DELETE" }
+      );
+      const payload: unknown = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        const message =
+          typeof payload === "object" && payload !== null && "error" in payload &&
+          typeof payload.error === "object" && payload.error !== null &&
+          "message" in payload.error && typeof payload.error.message === "string"
+            ? payload.error.message
+            : "Berkas gagal dihapus.";
+        throw new Error(message);
+      }
+
+      onChange(value.filter((item) => item.id !== id));
+    } catch (removeError) {
+      setLocalError(
+        removeError instanceof Error ? removeError.message : "Berkas gagal dihapus. Silakan coba lagi."
+      );
+    } finally {
+      setIsUploading(false);
+    }
   };
 
   const displayError = localError ?? error;
@@ -219,7 +245,7 @@ export const FileUploadField = ({
                   aria-label={`Hapus ${file.name}`}
                   disabled={isUploading}
                   onClick={() => {
-                    handleRemove(file.id);
+                    void handleRemove(file.id);
                   }}
                 >
                   <Trash2 className="text-destructive size-3.5" />
