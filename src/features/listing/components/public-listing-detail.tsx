@@ -10,7 +10,20 @@ import {
   formatRupiah,
 } from "@/features/listing/mock/demo-listings";
 
-export function PublicListingDetail({ item }: { item: DemoListing }) {
+type ListingActionMode = "guest" | "requester" | "restricted";
+
+export function PublicListingDetail({
+  item,
+  actionMode,
+}: {
+  item: DemoListing;
+  actionMode: ListingActionMode;
+}) {
+  const actionLabel = item.listingType === "paid" ? "Pesan barang" : "Minta barang";
+  const loginUrl =
+    "/login?callbackUrl=" +
+    encodeURIComponent("/listings/" + item.id);
+
   return (
     <main className="mx-auto w-full max-w-6xl px-4 pb-28 pt-7 sm:px-6 lg:px-8 lg:pb-16">
       <div className="mb-7 flex items-center justify-between gap-3">
@@ -102,16 +115,10 @@ export function PublicListingDetail({ item }: { item: DemoListing }) {
                 <p className="text-muted-foreground mt-0.5 text-sm">
                   {item.supplierType}
                 </p>
-                {item.supplierVerified ? (
-                  <p className="text-primary mt-2 inline-flex items-center gap-1.5 text-xs font-medium">
-                    <BadgeCheck className="size-4" aria-hidden="true" />
-                    Pemasok terverifikasi
-                  </p>
-                ) : (
-                  <p className="text-muted-foreground mt-2 text-xs">
-                    Status verifikasi belum tersedia
-                  </p>
-                )}
+                <p className="text-primary mt-2 inline-flex items-center gap-1.5 text-xs font-medium">
+                  <BadgeCheck className="size-4" aria-hidden="true" />
+                  Pemasok terverifikasi
+                </p>
               </div>
             </div>
             <p className="text-muted-foreground mt-4 flex items-center gap-2 text-sm">
@@ -120,10 +127,33 @@ export function PublicListingDetail({ item }: { item: DemoListing }) {
             </p>
           </section>
 
-          <p className="text-muted-foreground border-t pt-4 text-xs leading-5">
-            Data ini hanya untuk pratinjau antarmuka. Informasi kontak,
-            dokumen verifikasi, dan tindakan transaksi tidak ditampilkan di
-            halaman publik.
+          <Separator />
+
+          <section className="pt-6" aria-label="Aksi barang">
+            {actionMode === "guest" ? (
+              <Button
+                render={<Link href={loginUrl} />}
+                className="w-full sm:w-auto"
+              >
+                {actionLabel}
+              </Button>
+            ) : (
+              <Button className="w-full sm:w-auto" disabled>
+                {actionLabel}
+              </Button>
+            )}
+            <p className="text-muted-foreground mt-3 text-xs leading-5">
+              {actionMode === "guest"
+                ? "Masuk atau daftar sebagai Peminta untuk melanjutkan."
+                : actionMode === "requester"
+                  ? "Alur transaksi E4/E5 belum terintegrasi. Tombol ini belum mengirim pesanan atau permintaan."
+                  : "Aksi ini hanya tersedia untuk akun Peminta."}
+            </p>
+          </section>
+
+          <p className="text-muted-foreground mt-6 border-t pt-4 text-xs leading-5">
+            Data ini hanya untuk pratinjau antarmuka. Informasi kontak dan
+            dokumen verifikasi tidak ditampilkan di halaman publik.
           </p>
         </section>
       </div>
