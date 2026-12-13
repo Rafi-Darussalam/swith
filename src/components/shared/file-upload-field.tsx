@@ -104,9 +104,7 @@ export const FileUploadField = ({
   const [localError, setLocalError] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
 
-  const handleFileSelect = async (
-    event: React.ChangeEvent<HTMLInputElement>
-  ) => {
+  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const selected = [...(event.target.files ?? [])];
     event.target.value = "";
     setLocalError(null);
@@ -116,7 +114,7 @@ export const FileUploadField = ({
     }
 
     if (value.length + selected.length > MAX_FILES) {
-      setLocalError(`Maksimal ${MAX_FILES} berkas pendukung.`);
+      setLocalError("Maksimal " + MAX_FILES + " berkas pendukung.");
 
       return;
     }
@@ -137,58 +135,54 @@ export const FileUploadField = ({
 
     setIsUploading(true);
 
-    try {
-      const uploaded = await Promise.all(selected.map(uploadVerificationFile));
+    void Promise.all(selected.map(uploadVerificationFile))
+      .then((uploaded) => {
+        onChange([...value, ...uploaded]);
+      })
+      .catch((error: unknown) => {
+        const parsedError = z.instanceof(Error).safeParse(error);
 
-      onChange([...value, ...uploaded]);
-      setIsUploading(false);
-    } catch (error: unknown) {
-      const parsedError = z.instanceof(Error).safeParse(error);
-
-      setLocalError(
-        parsedError.success
-          ? parsedError.data.message
-          : "Berkas gagal diunggah. Silakan coba lagi."
-      );
-
-      setIsUploading(false);
-    }
+        setLocalError(
+          parsedError.success
+            ? parsedError.data.message
+            : "Berkas gagal diunggah. Silakan coba lagi."
+        );
+      })
+      .finally(() => {
+        setIsUploading(false);
+      });
   };
 
-  const handleRemove = async (id: string) => {
+  const handleRemove = (id: string) => {
     setLocalError(null);
     setIsUploading(true);
 
-    try {
-      const response = await fetch(
-        `/api/v1/files/verification/${encodeURIComponent(id)}`,
-        { method: "DELETE" }
-      );
+    void fetch("/api/v1/files/verification/" + encodeURIComponent(id), {
+      method: "DELETE",
+    })
+      .then(async (response) => {
+        if (!response.ok) {
+          const errorPayload = await readErrorPayload(response);
 
-      if (!response.ok) {
-        const errorPayload = await readErrorPayload(response);
+          throw new Error(
+            getErrorMessage(errorPayload, "Berkas gagal dihapus.")
+          );
+        }
+
+        onChange(value.filter((item) => item.id !== id));
+      })
+      .catch((error: unknown) => {
+        const parsedError = z.instanceof(Error).safeParse(error);
 
         setLocalError(
-          getErrorMessage(errorPayload, "Berkas gagal dihapus.")
+          parsedError.success
+            ? parsedError.data.message
+            : "Berkas gagal dihapus. Silakan coba lagi."
         );
-
+      })
+      .finally(() => {
         setIsUploading(false);
-        return;
-      }
-
-      onChange(value.filter((item) => item.id !== id));
-      setIsUploading(false);
-    } catch (error: unknown) {
-      const parsedError = z.instanceof(Error).safeParse(error);
-
-      setLocalError(
-        parsedError.success
-          ? parsedError.data.message
-          : "Berkas gagal dihapus. Silakan coba lagi."
-      );
-
-      setIsUploading(false);
-    }
+      });
   };
 
   const displayError = localError ?? fieldError;
