@@ -12,6 +12,10 @@ export const LISTING_TYPES = ["paid", "free"] as const;
 
 export type ListingType = (typeof LISTING_TYPES)[number];
 
+export const LISTING_STATUSES = ["active", "out_of_stock", "closed"] as const;
+
+export type ListingStatus = (typeof LISTING_STATUSES)[number];
+
 export const LISTING_PHOTO_MIME_TYPES = ["image/jpeg", "image/png"] as const;
 
 export type ListingPhotoMimeType = (typeof LISTING_PHOTO_MIME_TYPES)[number];
@@ -31,6 +35,8 @@ export const LISTING_PHOTO_MAX_COUNT = 5;
 export const LISTING_PHOTO_MAX_SIZE_BYTES = 4 * 1024 * 1024;
 
 const REGION_ID_MAX_LENGTH = 16;
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 const LISTING_STORAGE_KEY_REGEX =
   /^listings\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(?:jpg|png)$/u;
 
@@ -127,3 +133,94 @@ export const createListingSchema = z
   });
 
 export type CreateListingInput = z.infer<typeof createListingSchema>;
+
+export const updateListingSchema = z
+  .strictObject({
+    listingId: z
+      .string()
+      .trim()
+      .regex(UUID_REGEX, "ID postingan tidak valid"),
+    expectedVersion: z
+      .number({ message: "Versi postingan wajib berupa angka" })
+      .int("Versi postingan tidak valid")
+      .min(1, "Versi postingan tidak valid"),
+    category: z.enum(LISTING_CATEGORIES, {
+      message: "Pilih jenis barang",
+    }),
+    listingType: z.enum(LISTING_TYPES, {
+      message: "Pilih tipe penawaran (jual atau gratis)",
+    }),
+    title: z
+      .string()
+      .trim()
+      .min(LISTING_TITLE_MIN_LENGTH, "Nama barang minimal 3 karakter")
+      .max(LISTING_TITLE_MAX_LENGTH, "Nama barang maksimal 150 karakter"),
+    description: z
+      .string()
+      .trim()
+      .min(LISTING_DESCRIPTION_MIN_LENGTH, "Deskripsi barang minimal 10 karakter")
+      .max(
+        LISTING_DESCRIPTION_MAX_LENGTH,
+        "Deskripsi barang maksimal 2000 karakter"
+      ),
+    stockQuantity: z
+      .number({ message: "Jumlah stok wajib berupa angka" })
+      .int("Jumlah stok harus berupa bilangan bulat")
+      .min(0, "Jumlah stok tidak boleh negatif")
+      .max(LISTING_STOCK_MAX, "Jumlah stok maksimal 1.000.000"),
+    unit: z
+      .string()
+      .trim()
+      .min(LISTING_UNIT_MIN_LENGTH, "Satuan barang wajib diisi")
+      .max(LISTING_UNIT_MAX_LENGTH, "Satuan barang maksimal 30 karakter"),
+    pricePerUnit: z
+      .number({ message: "Harga per satuan wajib berupa angka" })
+      .int("Harga per satuan harus berupa bilangan bulat (Rupiah)")
+      .min(LISTING_PRICE_MIN, "Harga per satuan minimal Rp1")
+      .max(LISTING_PRICE_MAX, "Harga per satuan maksimal Rp1.000.000.000")
+      .nullable()
+      .optional(),
+    regencyId: z
+      .string()
+      .trim()
+      .min(1, "Kota/kabupaten wajib dipilih")
+      .max(REGION_ID_MAX_LENGTH, "Kota/kabupaten tidak valid"),
+    districtId: z
+      .string()
+      .trim()
+      .min(1, "Kecamatan wajib dipilih")
+      .max(REGION_ID_MAX_LENGTH, "Kecamatan tidak valid"),
+    photos: z
+      .array(listingPhotoInputSchema)
+      .min(LISTING_PHOTO_MIN_COUNT, "Unggah minimal 1 foto barang")
+      .max(LISTING_PHOTO_MAX_COUNT, "Maksimal 5 foto barang"),
+  })
+  .superRefine((value, ctx) => {
+    if (value.listingType === "paid") {
+      if (value.pricePerUnit === null || value.pricePerUnit === undefined) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["pricePerUnit"],
+          message: "Harga per satuan wajib diisi untuk barang berbayar",
+        });
+      }
+
+      return;
+    }
+
+    if (value.pricePerUnit !== null && value.pricePerUnit !== undefined) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["pricePerUnit"],
+        message: "Barang gratis tidak boleh memiliki harga",
+      });
+    }
+  });
+
+export type UpdateListingInput = z.infer<typeof updateListingSchema>;
+
+export const closeListingSchema = z.strictObject({
+  listingId: z.string().trim().regex(UUID_REGEX, "ID postingan tidak valid"),
+});
+
+export type CloseListingInput = z.infer<typeof closeListingSchema>;
