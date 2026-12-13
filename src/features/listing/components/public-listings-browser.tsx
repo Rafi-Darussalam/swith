@@ -276,7 +276,7 @@ export function PublicListingsBrowser() {
             {visibleItems.map((item) => (
               <Link
                 key={item.id}
-                href={\`/listings/\${item.id}\`}
+                href={`/listings/${item.id}`}
                 className="group min-w-0"
               >
                 <div className="bg-muted relative mb-3 flex aspect-[4/3] items-center justify-center overflow-hidden">
