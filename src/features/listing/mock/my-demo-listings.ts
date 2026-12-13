@@ -1,6 +1,5 @@
 import type { DemoListing } from "./demo-listings";
 
-// Ilustrasi data milik satu akun Pemasok. Tidak berasal dari database.
 export const MY_DEMO_LISTINGS: DemoListing[] = [
   {
     id: "demo-owned-01",
