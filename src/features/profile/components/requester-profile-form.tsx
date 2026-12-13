@@ -4,18 +4,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle2, Phone } from "lucide-react";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
+import type { FieldPath } from "react-hook-form";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { updateRequesterProfileAction } from "@/modules/profile/actions";
 import type { RequesterProfileView } from "@/modules/profile/profile-service";
 import {
   REQUESTER_TYPES,
@@ -41,12 +36,14 @@ export const RequesterProfileForm = ({
   profile,
 }: RequesterProfileFormProps) => {
   const [submitSuccess, setSubmitSuccess] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const initialProfile = profile.profile;
 
   const {
     register,
     control,
     handleSubmit,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<RequesterProfileInput>({
     resolver: zodResolver(requesterProfileSchema),
@@ -59,7 +56,30 @@ export const RequesterProfileForm = ({
     },
   });
 
-  const onSubmit = () => {
+  const onSubmit = async (data: RequesterProfileInput) => {
+    setSubmitSuccess(false);
+    setSubmitError(null);
+
+    const result = await updateRequesterProfileAction(data);
+
+    if (!result.ok) {
+      for (const [field, messages] of Object.entries(
+        result.error.fieldErrors ?? {}
+      )) {
+        const message = messages[0];
+
+        if (message !== undefined) {
+          setError(field as FieldPath<RequesterProfileInput>, {
+            type: "server",
+            message,
+          });
+        }
+      }
+
+      setSubmitError(result.error.message);
+      return;
+    }
+
     setSubmitSuccess(true);
   };
 
@@ -79,6 +99,13 @@ export const RequesterProfileForm = ({
           <AlertDescription>
             Profil Anda sudah aktif untuk transaksi.
           </AlertDescription>
+        </Alert>
+      )}
+
+      {submitError !== null && (
+        <Alert variant="destructive" role="alert">
+          <AlertTitle>Profil gagal disimpan</AlertTitle>
+          <AlertDescription>{submitError}</AlertDescription>
         </Alert>
       )}
 
@@ -201,7 +228,7 @@ export const RequesterProfileForm = ({
 
         <div className="flex justify-end">
           <Button type="submit" size="lg" disabled={isSubmitting}>
-            Simpan Profil
+            {isSubmitting ? "Menyimpan..." : "Simpan Profil"}
           </Button>
         </div>
       </form>
