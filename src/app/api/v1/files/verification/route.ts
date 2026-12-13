@@ -172,7 +172,7 @@ const getRateLimitResponse = async (request: Request, userId: string) => {
   ];
 
   const results = await Promise.all(
-    rateLimitInputs.map(async (input) => checkRateLimit(input))
+    rateLimitInputs.map(async (input) => await checkRateLimit(input))
   );
   const rateLimit = results.find((result) => !result.allowed);
 
@@ -249,7 +249,7 @@ const parseUpload = async (request: Request) => {
   return { bytes, detectedType };
 };
 
-const uploadToStorage = (
+const uploadToStorage = async (
   storageUrl: string,
   serviceKey: string,
   storageKey: string,
