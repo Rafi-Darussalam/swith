@@ -34,9 +34,6 @@ export default defineConfig({
     "*.config.*",
     "src/components/ui/**",
     "src/components/motion/**",
-    // Temporary mock dashboard and its chart adapter are not production code yet.
-    "src/features/admin/components/dashboard/**",
-    "src/components/charts/recharts.tsx",
     // This reusable hook is not wired into the app yet.
     "src/hooks/use-keypress.ts",
     "scripts/check-commit-message.mjs",
