@@ -201,13 +201,15 @@ export const DELETE = async (request: Request, context: RouteContext) => {
 
   try {
     storageResponse = await fetch(
-      `${storageUrl.replace(/\\/+$/u, "")}/storage/v1/object/private-verification/${encodeURIComponent(file.storageKey)}`,
+      `${storageUrl.replace(/\\/+$/u, "")}/storage/v1/object/private-verification`,
       {
-        method: "DELETE",
+        method: "POST",
         headers: {
           Authorization: `Bearer ${serviceKey}`,
           apikey: serviceKey,
+          "Content-Type": "application/json",
         },
+        body: JSON.stringify({ prefixes: [file.storageKey] }),
         cache: "no-store",
       }
     );
