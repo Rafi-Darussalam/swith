@@ -99,7 +99,8 @@ export const useKeypress = ({
   );
 
   const onKeyDown = useCallback(
-    (event: KeyboardEvent) => {
+    (nativeEvent: Event) => {
+      const event = nativeEvent as KeyboardEvent;
       const element =
         event.target instanceof HTMLElement ? event.target : undefined;
 
@@ -131,11 +132,11 @@ export const useKeypress = ({
     const element = target ?? window;
 
     if (enabled) {
-      element.addEventListener("keydown", onKeyDown as EventListener, capture);
+      element.addEventListener("keydown", onKeyDown, capture);
     }
 
     return () => {
-      element.removeEventListener("keydown", onKeyDown as EventListener, capture);
+      element.removeEventListener("keydown", onKeyDown, capture);
     };
   }, [capture, enabled, onKeyDown, target]);
 };
