@@ -132,6 +132,99 @@ export const GET = async (request: Request, context: RouteContext) => {
 };
 
 
+const isAllowedOrigin = (request: Request) => {
+  const origin = request.headers.get("origin");
+
+  if (origin === null) {
+    return false;
+  }
+
+  const allowedOrigins = new Set<string>();
+
+  for (const value of [
+    process.env.APP_URL,
+    ...(process.env.TRUSTED_ORIGINS ?? "").split(","),
+  ]) {
+    if (value === undefined || value.trim().length === 0) {
+      continue;
+    }
+
+    try {
+      allowedOrigins.add(new URL(value.trim()).origin);
+    } catch {
+      continue;
+    }
+  }
+
+  return (
+    allowedOrigins.has(origin) ||
+    (process.env.NODE_ENV !== "production" &&
+      origin === new URL(request.url).origin)
+  );
+};
+
+const deleteOwnedUnattachedFile = async ({
+  fileId,
+  userId,
+  storageUrl,
+  serviceKey,
+}: {
+  fileId: string;
+  userId: string;
+  storageUrl: string;
+  serviceKey: string;
+}) =>
+  await prisma.$transaction(async (tx) => {
+    const rows = await tx.$queryRaw<{
+      id: string;
+      owner_user_id: string;
+      storage_key: string;
+    }>`
+      SELECT "id", "owner_user_id", "storage_key"
+      FROM "verification_files"
+      WHERE "id" = ${fileId}::uuid
+      FOR UPDATE
+    `;
+
+    const [file] = rows;
+
+    if (file === undefined || file.owner_user_id !== userId) {
+      return "not-found" as const;
+    }
+
+    const linkedFile = await tx.submissionFile.findFirst({
+      where: { fileId },
+      select: { fileId: true },
+    });
+
+    if (linkedFile !== null) {
+      return "attached" as const;
+    }
+
+    const storageResponse = await fetch(
+      storageUrl.replace(/\\/+$/u, "") +
+        "/storage/v1/object/private-verification",
+      {
+        method: "DELETE",
+        headers: {
+          Authorization: "Bearer " + serviceKey,
+          apikey: serviceKey,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ prefixes: [file.storage_key] }),
+        cache: "no-store",
+      }
+    );
+
+    if (!storageResponse.ok) {
+      throw new Error("Storage object deletion failed");
+    }
+
+    await tx.verificationFile.delete({ where: { id: fileId } });
+
+    return "deleted" as const;
+  });
+
 export const DELETE = async (request: Request, context: RouteContext) => {
   const session = await auth.api.getSession({ headers: request.headers });
 
@@ -154,30 +247,7 @@ export const DELETE = async (request: Request, context: RouteContext) => {
     return errorResponse(403, "FORBIDDEN", "Akses ditolak.");
   }
 
-  const origin = request.headers.get("origin");
-  const requestUrl = new URL(request.url);
-  const allowedOrigins = new Set<string>();
-
-  for (const value of [
-    process.env.APP_URL,
-    ...(process.env.TRUSTED_ORIGINS ?? "").split(","),
-  ]) {
-    if (value === undefined || value.trim().length === 0) {
-      continue;
-    }
-
-    try {
-      allowedOrigins.add(new URL(value.trim()).origin);
-    } catch {
-      continue;
-    }
-  }
-
-  if (
-    origin === null ||
-    (!allowedOrigins.has(origin) &&
-      !(process.env.NODE_ENV !== "production" && origin === requestUrl.origin))
-  ) {
+  if (!isAllowedOrigin(request)) {
     return errorResponse(403, "INVALID_ORIGIN", "Sumber permintaan tidak sah.");
   }
 
@@ -190,60 +260,21 @@ export const DELETE = async (request: Request, context: RouteContext) => {
     serviceKey === undefined ||
     serviceKey.length === 0
   ) {
-    return errorResponse(503, "STORAGE_UNAVAILABLE", "Penyimpanan berkas sementara tidak tersedia.");
+    return errorResponse(
+      503,
+      "STORAGE_UNAVAILABLE",
+      "Penyimpanan berkas sementara tidak tersedia."
+    );
   }
 
   let deleteResult: "deleted" | "not-found" | "attached";
 
   try {
-    deleteResult = await prisma.$transaction(async (tx) => {
-      const rows = await tx.$queryRaw<{
-        id: string;
-        owner_user_id: string;
-        storage_key: string;
-      }[]>`
-        SELECT "id", "owner_user_id", "storage_key"
-        FROM "verification_files"
-        WHERE "id" = ${fileId}::uuid
-        FOR UPDATE
-      `;
-
-      const [file] = rows;
-
-      if (file === undefined || file.owner_user_id !== user.id) {
-        return "not-found";
-      }
-
-      const linkedFile = await tx.submissionFile.findFirst({
-        where: { fileId },
-        select: { fileId: true },
-      });
-
-      if (linkedFile !== null) {
-        return "attached";
-      }
-
-      const storageResponse = await fetch(
-        `${storageUrl.replace(/\/+$/u, "")}/storage/v1/object/private-verification`,
-        {
-          method: "DELETE",
-          headers: {
-            Authorization: `Bearer ${serviceKey}`,
-            apikey: serviceKey,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ prefixes: [file.storage_key] }),
-          cache: "no-store",
-        }
-      );
-
-      if (!storageResponse.ok) {
-        throw new Error("Storage object deletion failed");
-      }
-
-      await tx.verificationFile.delete({ where: { id: fileId } });
-
-      return "deleted";
+    deleteResult = await deleteOwnedUnattachedFile({
+      fileId,
+      userId: user.id,
+      storageUrl,
+      serviceKey,
     });
   } catch (error) {
     logger.error(
