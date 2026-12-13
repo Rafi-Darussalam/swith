@@ -21,8 +21,7 @@ const VERIFICATION_STATUS: Record<
   rejected: "rejected",
 };
 
-export const ProfilePageClient = ({ profile }: ProfilePageClientProps) => {
-  return (
+export const ProfilePageClient = ({ profile }: ProfilePageClientProps) => (
     <div className="mx-auto w-full max-w-7xl px-4 pt-4 pb-28 md:px-6 md:pt-8 md:pb-12">
       {profile.role === "peminta" ? (
         <RequesterProfileForm profile={profile} />
@@ -33,5 +32,4 @@ export const ProfilePageClient = ({ profile }: ProfilePageClientProps) => {
         />
       )}
     </div>
-  );
-};
+);
