@@ -138,6 +138,7 @@ export const SupplierProfileForm = ({
 }: SupplierProfileFormProps) => {
   const router = useRouter();
   const submission = getSupplierSubmission(profile, status);
+
   const initialFiles: UploadedFileItem[] =
     status === "rejected"
       ? []
@@ -154,6 +155,7 @@ export const SupplierProfileForm = ({
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const isReadOnly = status === "pending" || status === "verified";
+
   const submitLabel =
     status === "rejected"
       ? "Kirim Ulang Verifikasi"
@@ -199,6 +201,7 @@ export const SupplierProfileForm = ({
           result.error.fieldErrors ?? {}
         )) {
           const [message] = messages;
+
           const field = SUPPLIER_SERVER_FIELDS.find(
             (candidate) => candidate === fieldName
           );
