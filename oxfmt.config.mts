@@ -8,10 +8,9 @@ export default defineConfig({
     "docs/**",
     ".github/**",
     "prisma/**",
-    // Temporary mock dashboard components are not production code yet.
-    "src/features/admin/components/dashboard/**",
-    "src/components/charts/recharts.tsx",
-    "src/hooks/use-keypress.ts",
+    // Keep formatting exclusions limited to the unfinished visitor chart files.
+    "src/features/admin/components/dashboard/visitors-chart.tsx",
+    "src/features/admin/components/dashboard/visitors-chart-area.tsx",
     "*.config.*",
     "*.md",
   ],
