@@ -16,8 +16,8 @@ import {
 } from "@/components/ui/input-group";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "@/components/ui/toast";
-import type { LoginInput } from "@/shared/schemas/auth";
-import { loginSchema } from "@/shared/schemas/auth";
+import type { LoginInput } from "@/shared/schemas/auth.schema";
+import { loginSchema } from "@/shared/schemas/auth.schema";
 
 export const LoginForm = () => {
   const [showPassword, setShowPassword] = useState(false);

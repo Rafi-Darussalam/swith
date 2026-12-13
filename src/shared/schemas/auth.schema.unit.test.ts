@@ -255,3 +255,48 @@ describe("resolvePostLoginRedirect (US-102, SR-009)", () => {
     ).toBe("/admin/verifications/sub-1");
   });
 });
+
+
+describe("registerFormSchema (US-101 UI)", () => {
+  const validForm = {
+    email: "user@example.com",
+    password: "password123",
+    confirmPassword: "password123",
+    role: "pemasok" as const,
+  };
+
+  it("accepts matching confirmation without changing the API payload contract", () => {
+    const result = registerFormSchema.safeParse(validForm);
+
+    expect(result.success).toBe(true);
+
+    if (result.success) {
+      const { confirmPassword: _confirmPassword, ...payload } = result.data;
+      expect(payload).toEqual({
+        email: "user@example.com",
+        password: "password123",
+        role: "pemasok",
+      });
+    }
+  });
+
+  it("rejects a mismatched password confirmation", () => {
+    const result = registerFormSchema.safeParse({
+      ...validForm,
+      confirmPassword: "different-password",
+    });
+
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects confirmation as an API payload field", () => {
+    const result = registerSchema.safeParse({
+      email: "user@example.com",
+      password: "password123",
+      role: "pemasok",
+      confirmPassword: "password123",
+    });
+
+    expect(result.success).toBe(false);
+  });
+});

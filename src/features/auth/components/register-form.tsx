@@ -3,6 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Eye, EyeOff, Mail } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 
@@ -18,10 +19,14 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "@/components/ui/toast";
-import type { RegisterInput } from "@/shared/schemas/auth";
-import { registerSchema } from "@/shared/schemas/auth";
+import {
+  deriveDefaultUserName,
+  registerFormSchema,
+} from "@/shared/schemas/auth.schema";
+import type { RegisterFormInput } from "@/shared/schemas/auth.schema";
 
 export const RegisterForm = () => {
+  const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
@@ -29,10 +34,9 @@ export const RegisterForm = () => {
     control,
     handleSubmit,
     register,
-    reset,
-    formState: { errors },
-  } = useForm<RegisterInput>({
-    resolver: zodResolver(registerSchema),
+    formState: { errors, isSubmitting },
+  } = useForm<RegisterFormInput>({
+    resolver: zodResolver(registerFormSchema),
     defaultValues: {
       email: "",
       password: "",
@@ -41,16 +45,59 @@ export const RegisterForm = () => {
     },
   });
 
-  const handleRegisterSubmit = (data: RegisterInput) => {
-    const roleLabel = data.role === "SUPPLIER" ? "Pemasok" : "Peminta";
+  const handleRegisterSubmit = async ({
+    confirmPassword: _confirmPassword,
+    ...data
+  }: RegisterFormInput) => {
+    try {
+      const response = await fetch("/api/auth/sign-up/email", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "same-origin",
+        body: JSON.stringify({
+          email: data.email,
+          password: data.password,
+          name: data.name ?? deriveDefaultUserName(data.email),
+          role: data.role,
+        }),
+      });
+      const result: unknown = await response.json();
+      const errorMessage =
+        typeof result === "object" &&
+        result !== null &&
+        "error" in result &&
+        typeof result.error === "object" &&
+        result.error !== null &&
+        "message" in result.error &&
+        typeof result.error.message === "string"
+          ? result.error.message
+          : "Pendaftaran tidak berhasil. Periksa data Anda dan coba lagi.";
 
-    toast.add({
-      title: "Pendaftaran berhasil (simulasi)",
-      description: `Akun ${data.email} sebagai ${roleLabel} siap dibuat.`,
-      type: "success",
-    });
+      if (!response.ok) {
+        toast.add({
+          title: "Pendaftaran gagal",
+          description: errorMessage,
+          type: "error",
+        });
+        return;
+      }
 
-    reset();
+      toast.add({
+        title: "Pendaftaran berhasil",
+        description: "Akun berhasil dibuat. Sesi Anda sudah aktif.",
+        type: "success",
+      });
+
+      router.replace("/");
+    } catch {
+      toast.add({
+        title: "Pendaftaran gagal",
+        description: "Tidak dapat terhubung ke layanan. Coba lagi nanti.",
+        type: "error",
+      });
+    }
   };
 
   return (
@@ -96,9 +143,10 @@ export const RegisterForm = () => {
                 showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"
               }
               onClick={() => {
-                setShowPassword((prev) => !prev);
+                setShowPassword((previous) => !previous);
               }}
               size="icon-xs"
+              type="button"
             >
               {showPassword ? (
                 <EyeOff className="size-4" />
@@ -132,9 +180,10 @@ export const RegisterForm = () => {
                   : "Tampilkan konfirmasi kata sandi"
               }
               onClick={() => {
-                setShowConfirmPassword((prev) => !prev);
+                setShowConfirmPassword((previous) => !previous);
               }}
               size="icon-xs"
+              type="button"
             >
               {showConfirmPassword ? (
                 <EyeOff className="size-4" />
@@ -152,54 +201,53 @@ export const RegisterForm = () => {
         <Controller
           control={control}
           name="role"
-          render={({ field }) => {
-            const handleRoleChange = (value: string) => {
-              field.onChange(value);
-            };
-
-            return (
-              <RadioGroup
-                onValueChange={handleRoleChange}
-                value={field.value ?? ""}
-              >
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div className="border-border bg-card hover:border-primary/60 has-data-checked:border-primary has-data-checked:bg-primary/5 flex items-start gap-3 rounded-lg border p-3.5 transition-colors">
-                    <RadioGroupItem id="role-supplier" value="SUPPLIER" />
-                    <Label htmlFor="role-supplier">
-                      <div className="space-y-0.5">
-                        <span className="text-foreground block text-sm font-medium">
-                          Pemasok
-                        </span>
-                        <span className="text-muted-foreground block text-xs font-normal">
-                          Salurkan atau jual barang berlebih
-                        </span>
-                      </div>
-                    </Label>
-                  </div>
-
-                  <div className="border-border bg-card hover:border-primary/60 has-data-checked:border-primary has-data-checked:bg-primary/5 flex items-start gap-3 rounded-lg border p-3.5 transition-colors">
-                    <RadioGroupItem id="role-requester" value="REQUESTER" />
-                    <Label htmlFor="role-requester">
-                      <div className="space-y-0.5">
-                        <span className="text-foreground block text-sm font-medium">
-                          Peminta
-                        </span>
-                        <span className="text-muted-foreground block text-xs font-normal">
-                          Cari atau ajukan permintaan barang
-                        </span>
-                      </div>
-                    </Label>
-                  </div>
+          render={({ field }) => (
+            <RadioGroup
+              onValueChange={field.onChange}
+              value={field.value ?? ""}
+            >
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="border-border bg-card hover:border-primary/60 has-data-checked:border-primary has-data-checked:bg-primary/5 flex items-start gap-3 rounded-lg border p-3.5 transition-colors">
+                  <RadioGroupItem id="role-supplier" value="pemasok" />
+                  <Label htmlFor="role-supplier">
+                    <div className="space-y-0.5">
+                      <span className="text-foreground block text-sm font-medium">
+                        Pemasok
+                      </span>
+                      <span className="text-muted-foreground block text-xs font-normal">
+                        Salurkan atau jual barang berlebih
+                      </span>
+                    </div>
+                  </Label>
                 </div>
-              </RadioGroup>
-            );
-          }}
+
+                <div className="border-border bg-card hover:border-primary/60 has-data-checked:border-primary has-data-checked:bg-primary/5 flex items-start gap-3 rounded-lg border p-3.5 transition-colors">
+                  <RadioGroupItem id="role-requester" value="peminta" />
+                  <Label htmlFor="role-requester">
+                    <div className="space-y-0.5">
+                      <span className="text-foreground block text-sm font-medium">
+                        Peminta
+                      </span>
+                      <span className="text-muted-foreground block text-xs font-normal">
+                        Cari atau ajukan permintaan barang
+                      </span>
+                    </div>
+                  </Label>
+                </div>
+              </div>
+            </RadioGroup>
+          )}
         />
         <FieldError errors={[errors.role]} />
       </Field>
 
-      <Button className="w-full" size="lg" type="submit">
-        Daftar Akun
+      <Button
+        className="w-full"
+        disabled={isSubmitting}
+        size="lg"
+        type="submit"
+      >
+        {isSubmitting ? "Mendaftarkan..." : "Daftar Akun"}
       </Button>
 
       <Separator />
