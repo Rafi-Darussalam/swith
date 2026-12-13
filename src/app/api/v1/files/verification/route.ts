@@ -4,13 +4,14 @@ import { NextResponse } from "next/server";
 
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
 
 const MAX_FILE_SIZE_BYTES = 4 * 1024 * 1024;
 const RATE_LIMIT_MAX_HITS = 10;
-const RATE_LIMIT_WINDOW_MINUTES = 10;
+const RATE_LIMIT_WINDOW_SECONDS = 10 * 60;
 const ALLOWED_ORIGINS = new Set(
   [process.env.APP_URL, ...(process.env.TRUSTED_ORIGINS ?? "").split(",")]
     .map((origin) => origin?.trim())
@@ -171,37 +172,28 @@ export const POST = async (request: Request) => {
     );
   }
 
-  const rateLimitRows = await prisma.$queryRaw<{ hit_count: number }[]>`
-    INSERT INTO "rate_limit_buckets" ("bucket_key", "hit_count", "window_ends_at", "updated_at")
-    VALUES (${`verification-upload:user:${user.id}`}, 1, NOW() + INTERVAL '10 minutes', NOW())
-    ON CONFLICT ("bucket_key") DO UPDATE
-    SET
-      "hit_count" = CASE
-        WHEN "rate_limit_buckets"."window_ends_at" <= NOW() THEN 1
-        ELSE "rate_limit_buckets"."hit_count" + 1
-      END,
-      "window_ends_at" = CASE
-        WHEN "rate_limit_buckets"."window_ends_at" <= NOW()
-          THEN NOW() + INTERVAL '10 minutes'
-        ELSE "rate_limit_buckets"."window_ends_at"
-      END,
-      "updated_at" = NOW()
-    RETURNING "hit_count"
-  `;
+  const requestId = randomUUID();
+  const rateLimit = await checkRateLimit({
+    key: `verification-upload:user:${user.id}`,
+    limit: RATE_LIMIT_MAX_HITS,
+    windowSeconds: RATE_LIMIT_WINDOW_SECONDS,
+    requestId,
+    actorId: user.id,
+  });
 
-  const hitCount = rateLimitRows[0]?.hit_count ?? RATE_LIMIT_MAX_HITS + 1;
-
-  if (hitCount > RATE_LIMIT_MAX_HITS) {
+  if (!rateLimit.allowed) {
     return NextResponse.json(
       {
         error: {
-          code: "RATE_LIMITED",
-          message: "Batas unggah tercapai. Coba lagi dalam beberapa menit.",
+          code: rateLimit.unavailable ? "RATE_LIMIT_UNAVAILABLE" : "RATE_LIMITED",
+          message: rateLimit.unavailable
+            ? "Layanan unggah sementara tidak tersedia."
+            : "Batas unggah tercapai. Coba lagi dalam beberapa menit.",
         },
       },
       {
-        status: 429,
-        headers: { "Retry-After": String(RATE_LIMIT_WINDOW_MINUTES * 60) },
+        status: rateLimit.unavailable ? 503 : 429,
+        headers: { "Retry-After": String(rateLimit.retryAfterSeconds) },
       }
     );
   }
