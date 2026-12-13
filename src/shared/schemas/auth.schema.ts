@@ -158,7 +158,7 @@ export const getDefaultRedirectPath = (
   supplierVerificationStatus?: SupplierVerificationStatus | null
 ) => {
   if (role === "admin") {
-    return "/admin/verifications";
+    return "/admin";
   }
 
   if (role === "pemasok") {
