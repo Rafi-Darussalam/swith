@@ -55,7 +55,7 @@ export const GET = async (request: Request, context: RouteContext) => {
   const storageUrl = process.env.STORAGE_URL;
   const serviceKey = process.env.STORAGE_SERVICE_KEY;
 
-  if (!storageUrl || !serviceKey) {
+  if (storageUrl === undefined || storageUrl.length === 0 || serviceKey === undefined || serviceKey.length === 0) {
     logger.error(
       { component: "verification-download", actorId: user.id },
       "Storage configuration is missing"
@@ -72,7 +72,7 @@ export const GET = async (request: Request, context: RouteContext) => {
       .join("/");
 
     storageResponse = await fetch(
-      `${storageUrl.replace(/\\/+$/u, "")}/storage/v1/object/authenticated/private-verification/${encodedKey}`,
+      `${storageUrl.replace(/\/+$/u, "")}/storage/v1/object/authenticated/private-verification/${encodedKey}`,
       {
         headers: {
           Authorization: `Bearer ${serviceKey}`,
@@ -211,7 +211,7 @@ export const DELETE = async (request: Request, context: RouteContext) => {
       }
 
       const storageResponse = await fetch(
-        `${storageUrl.replace(/\\/+$/u, "")}/storage/v1/object/private-verification`,
+        `${storageUrl.replace(/\/+$/u, "")}/storage/v1/object/private-verification`,
         {
           method: "DELETE",
           headers: {
