@@ -212,6 +212,7 @@ export const SupplierProfileForm = ({
         }
 
         setSubmitError(result.error.message);
+
         return;
       }
 
