@@ -2,6 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle2, Phone } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import type { FieldPath } from "react-hook-form";
@@ -42,6 +43,7 @@ interface RequesterProfileFormProps {
 export const RequesterProfileForm = ({
   profile,
 }: RequesterProfileFormProps) => {
+  const router = useRouter();
   const [submitSuccess, setSubmitSuccess] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const initialProfile = profile.profile;
@@ -71,24 +73,25 @@ export const RequesterProfileForm = ({
       const result = await updateRequesterProfileAction(data);
 
       if (!result.ok) {
-      for (const [field, messages] of Object.entries(
-        result.error.fieldErrors ?? {}
-      )) {
-        const message = messages[0];
+        for (const [field, messages] of Object.entries(
+          result.error.fieldErrors ?? {}
+        )) {
+          const message = messages[0];
 
-        if (message !== undefined) {
-          setError(field as FieldPath<RequesterProfileInput>, {
-            type: "server",
-            message,
-          });
+          if (message !== undefined) {
+            setError(field as FieldPath<RequesterProfileInput>, {
+              type: "server",
+              message,
+            });
+          }
         }
-      }
 
         setSubmitError(result.error.message);
         return;
       }
 
       setSubmitSuccess(true);
+      router.refresh();
     } catch {
       setSubmitError("Tidak dapat menghubungi server. Periksa koneksi lalu coba lagi.");
     }
