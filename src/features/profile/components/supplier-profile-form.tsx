@@ -107,8 +107,9 @@ const SupplierProfileNotices = ({
         <CheckCircle2 className="text-primary size-4" />
         <AlertTitle>Akun Terverifikasi</AlertTitle>
         <AlertDescription>
-          Profil usaha Anda telah disetujui dan siap digunakan untuk
-          memposting barang.
+          Profil ini tetap menjadi profil aktif. Pengajuan revisi profil
+          (US-105) belum tersedia pada backend saat ini, sehingga data
+          terverifikasi tetap hanya-baca sampai alur revisi diintegrasikan.
         </AlertDescription>
       </Alert>
     )}
