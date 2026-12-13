@@ -58,9 +58,9 @@ export const RegionSelectFields = ({
     const controller = new AbortController();
 
     void fetch("/api/v1/regions", { signal: controller.signal })
-      .then((response) => {
+      .then(async (response) => {
         if (!response.ok) {
-          return Promise.reject(new Error("Daftar wilayah gagal dimuat."));
+          throw new Error("Daftar wilayah gagal dimuat.");
         }
 
         return response.json();
@@ -90,7 +90,7 @@ export const RegionSelectFields = ({
         setIsLoading(false);
       });
 
-    return () => controller.abort();
+    return () => {\n      controller.abort();\n    };
   }, []);
 
   const selectedRegency = regions.find((region) => region.id === regencyId);
