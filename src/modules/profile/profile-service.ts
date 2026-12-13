@@ -532,13 +532,13 @@ export const profileService = createProfileService({
       const lockedFileIds: string[] = [];
 
       for (const fileId of params.fileIds) {
-        const fileRows = await tx.$queryRaw<{ id: string }[]>\`
+        const fileRows = await tx.$queryRaw<{ id: string }[]>`
           SELECT "id"
           FROM "verification_files"
           WHERE "id" = ${fileId}::uuid
             AND "owner_user_id" = ${params.userId}
           FOR UPDATE
-        \`;
+        `;
 
         if (fileRows[0] !== undefined) {
           lockedFileIds.push(fileRows[0].id);
