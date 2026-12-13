@@ -35,6 +35,10 @@ export const deriveDefaultUserName = (normalizedEmail: string) => {
   return localPart.slice(0, NAME_MAX_LENGTH);
 };
 
+/**
+ * Canonical registration payload schema shared by the UI and auth route.
+ * Keep confirmation-only fields in registerFormSchema, not in this API schema.
+ */
 export const registerSchema = z.strictObject({
   email: z
     .string({ error: "Email wajib diisi." })
@@ -66,6 +70,17 @@ export const registerSchema = z.strictObject({
 });
 
 export type RegisterInput = z.infer<typeof registerSchema>;
+
+export const registerFormSchema = registerSchema
+  .extend({
+    confirmPassword: z.string().min(1, "Konfirmasi kata sandi wajib diisi."),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Konfirmasi kata sandi tidak cocok.",
+    path: ["confirmPassword"],
+  });
+
+export type RegisterFormInput = z.infer<typeof registerFormSchema>;
 
 export const loginSchema = z.strictObject({
   email: z
