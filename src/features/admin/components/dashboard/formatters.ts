@@ -1,14 +1,38 @@
 export const DASHBOARD_LOCALE = "en-US";
 export const DASHBOARD_CURRENCY = "USD";
 
+const wholeCurrencyFormatter = new Intl.NumberFormat(DASHBOARD_LOCALE, {
+  currency: DASHBOARD_CURRENCY,
+  maximumFractionDigits: 0,
+  style: "currency",
+});
+const compactCurrencyFormatter = new Intl.NumberFormat(DASHBOARD_LOCALE, {
+  currency: DASHBOARD_CURRENCY,
+  maximumFractionDigits: 0,
+  notation: "compact",
+  style: "currency",
+});
+const fullCurrencyFormatter = new Intl.NumberFormat(DASHBOARD_LOCALE, {
+  currency: DASHBOARD_CURRENCY,
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+  style: "currency",
+});
+const compactNumberFormatter = new Intl.NumberFormat(DASHBOARD_LOCALE, {
+  maximumFractionDigits: 2,
+  notation: "compact",
+});
+const integerFormatter = new Intl.NumberFormat(DASHBOARD_LOCALE, {
+  maximumFractionDigits: 0,
+});
+
 /** Noon anchor avoids off-by-one labels around timezone boundaries for ISO date strings. */
-export function parseIsoCalendarDate(isoDate: string): Date {
-  return new Date(`${isoDate}T12:00:00`);
-}
+export const parseIsoCalendarDate = (isoDate: string) =>
+  new Date(`${isoDate}T12:00:00`);
 
 export type DashboardDateStyle = "month" | "day-month" | "full";
 
-export function formatDate(isoDate: string, style: DashboardDateStyle): string {
+export const formatDate = (isoDate: string, style: DashboardDateStyle) => {
   const date = parseIsoCalendarDate(isoDate);
 
   if (style === "month") {
@@ -27,13 +51,10 @@ export function formatDate(isoDate: string, style: DashboardDateStyle): string {
     month: "short",
     year: "numeric",
   });
-}
+};
 
 /** X-axis for range charts: weekday when showing ~a week, otherwise month + day. */
-export function formatChartAxisTick(
-  isoDate: string,
-  periodDays: number
-): string {
+export const formatChartAxisTick = (isoDate: string, periodDays: number) => {
   const date = parseIsoCalendarDate(isoDate);
 
   if (periodDays <= 7) {
@@ -41,15 +62,15 @@ export function formatChartAxisTick(
   }
 
   return formatDate(isoDate, "day-month");
-}
+};
 
 export type ChartTooltipWeekdayStyle = "short" | "long";
 
 /** Tooltip label for a chart point (weekday + month + day). */
-export function formatChartTooltipDate(
+export const formatChartTooltipDate = (
   isoDate: string,
   weekdayStyle: ChartTooltipWeekdayStyle = "short"
-): string {
+) => {
   const date = parseIsoCalendarDate(isoDate);
 
   return date.toLocaleDateString(DASHBOARD_LOCALE, {
@@ -57,22 +78,21 @@ export function formatChartTooltipDate(
     day: "numeric",
     month: "short",
   });
-}
+};
 
 /** Whole-dollar USD (KPIs, headlines). */
-export function formatCurrency(value: number) {
-  return new Intl.NumberFormat(DASHBOARD_LOCALE, {
-    currency: DASHBOARD_CURRENCY,
-    maximumFractionDigits: 0,
-    style: "currency",
-  }).format(value);
-}
+export const formatCurrency = (value: number) =>
+  wholeCurrencyFormatter.format(value);
 
-export function formatCompactCurrency(
+export const formatCompactCurrency = (
   value: number,
   options?: { maximumFractionDigits?: number }
-) {
+) => {
   const { maximumFractionDigits = 0 } = options ?? {};
+
+  if (maximumFractionDigits === 0) {
+    return compactCurrencyFormatter.format(value);
+  }
 
   return new Intl.NumberFormat(DASHBOARD_LOCALE, {
     currency: DASHBOARD_CURRENCY,
@@ -80,33 +100,18 @@ export function formatCompactCurrency(
     notation: "compact",
     style: "currency",
   }).format(value);
-}
+};
 
 /** Full-precision USD (e.g. average order value). */
-export function formatFullCurrency(value: number) {
-  return new Intl.NumberFormat(DASHBOARD_LOCALE, {
-    currency: DASHBOARD_CURRENCY,
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-    style: "currency",
-  }).format(value);
-}
+export const formatFullCurrency = (value: number) =>
+  fullCurrencyFormatter.format(value);
 
-export function formatCompactNumber(value: number) {
-  return new Intl.NumberFormat(DASHBOARD_LOCALE, {
-    maximumFractionDigits: 2,
-    notation: "compact",
-  }).format(value);
-}
+export const formatCompactNumber = (value: number) =>
+  compactNumberFormatter.format(value);
 
 /** Whole numbers with grouping (visits, sessions, counts). */
-export function formatInteger(value: number) {
-  return new Intl.NumberFormat(DASHBOARD_LOCALE, {
-    maximumFractionDigits: 0,
-  }).format(value);
-}
+export const formatInteger = (value: number) => integerFormatter.format(value);
 
 /** Percentage with fixed decimal places (e.g. conversion rate). */
-export function formatPercent(value: number, fractionDigits = 2) {
-  return `${value.toFixed(fractionDigits)}%`;
-}
+export const formatPercent = (value: number, fractionDigits = 2) =>
+  `${value.toFixed(fractionDigits)}%`;
