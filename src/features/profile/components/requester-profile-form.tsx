@@ -95,6 +95,7 @@ export const RequesterProfileForm = ({
         }
 
         setSubmitError(result.error.message);
+
         return;
       }
 
