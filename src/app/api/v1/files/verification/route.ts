@@ -171,7 +171,7 @@ export const POST = async (request: Request) => {
     );
   }
 
-  const rateLimitRows = await prisma.$queryRaw<{ hit_count: number }[]>\`
+  const rateLimitRows = await prisma.$queryRaw<{ hit_count: number }[]>`
     INSERT INTO "rate_limit_buckets" ("bucket_key", "hit_count", "window_ends_at", "updated_at")
     VALUES (${`verification-upload:user:${user.id}`}, 1, NOW() + INTERVAL '10 minutes', NOW())
     ON CONFLICT ("bucket_key") DO UPDATE
@@ -187,7 +187,7 @@ export const POST = async (request: Request) => {
       END,
       "updated_at" = NOW()
     RETURNING "hit_count"
-  \`;
+  `;
 
   const hitCount = rateLimitRows[0]?.hit_count ?? RATE_LIMIT_MAX_HITS + 1;
 
