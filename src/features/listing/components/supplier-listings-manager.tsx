@@ -16,9 +16,21 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { formatRupiah, LISTING_STATUS_LABELS } from "@/features/listing/mock/demo-listings";
+import type { DemoListingStatus } from "@/features/listing/mock/demo-listings";
 import { MY_DEMO_LISTINGS } from "@/features/listing/mock/my-demo-listings";
 
-export function SupplierListingsManager() {
+const getStatusVariant = (status: DemoListingStatus) => {
+  switch (status) {
+    case "active":
+      return "default";
+    case "closed":
+      return "secondary";
+    case "out_of_stock":
+      return "outline";
+  }
+};
+
+export const SupplierListingsManager = () => {
   const [items, setItems] = useState(MY_DEMO_LISTINGS);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -79,7 +91,7 @@ export function SupplierListingsManager() {
         </AlertDescription>
       </Alert>
 
-      {notice ? (
+      {notice !== null ? (
         <Alert className="mb-5">
           <AlertDescription>{notice}</AlertDescription>
         </Alert>
@@ -96,7 +108,9 @@ export function SupplierListingsManager() {
             className="pl-9"
             placeholder="Cari nama barang"
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => {
+              setSearch(event.target.value);
+            }}
           />
         </div>
         <Select value={statusFilter} onValueChange={setStatusFilter}>
@@ -145,13 +159,7 @@ export function SupplierListingsManager() {
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="font-medium">{item.title}</h3>
                     <Badge
-                      variant={
-                        item.status === "active"
-                          ? "default"
-                          : item.status === "closed"
-                            ? "secondary"
-                            : "outline"
-                      }
+                      variant={getStatusVariant(item.status)}
                     >
                       {LISTING_STATUS_LABELS[item.status]}
                     </Badge>
@@ -208,14 +216,18 @@ export function SupplierListingsManager() {
                     <Button
                       size="sm"
                       variant="destructive"
-                      onClick={() => closeListing(item.id)}
+                      onClick={() => {
+                        closeListing(item.id);
+                      }}
                     >
                       Konfirmasi tutup
                     </Button>
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={() => setConfirmCloseId(null)}
+                      onClick={() => {
+                        setConfirmCloseId(null);
+                      }}
                     >
                       Batal
                     </Button>
@@ -228,4 +240,4 @@ export function SupplierListingsManager() {
       )}
     </main>
   );
-}
+};
