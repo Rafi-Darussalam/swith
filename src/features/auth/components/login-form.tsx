@@ -16,7 +16,6 @@ import {
 } from "@/components/ui/input-group";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "@/components/ui/toast";
-import { authClient } from "@/lib/auth-client";
 import type { LoginInput } from "@/shared/schemas/auth.schema";
 import { loginSchema } from "@/shared/schemas/auth.schema";
 
@@ -36,29 +35,14 @@ export const LoginForm = () => {
     },
   });
 
-  const handleLoginSubmit = async (data: LoginInput) => {
-    const result = await authClient.signIn.email({
-      email: data.email,
-      password: data.password,
-    });
-
-    if (result.error) {
-      toast.add({
-        title: "Login gagal",
-        description: "Email atau kata sandi tidak valid.",
-        type: "error",
-      });
-      return;
-    }
-
+  const handleLoginSubmit = (data: LoginInput) => {
     toast.add({
-      title: "Login berhasil",
-      description: "Selamat datang kembali di Swith.",
+      title: "Login berhasil (simulasi)",
+      description: `Selamat datang kembali, ${data.email}.`,
       type: "success",
     });
 
     reset();
-    window.location.assign("/");
   };
 
   return (
@@ -104,10 +88,9 @@ export const LoginForm = () => {
                 showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"
               }
               onClick={() => {
-                setShowPassword((previous) => !previous);
+                setShowPassword((prev) => !prev);
               }}
               size="icon-xs"
-              type="button"
             >
               {showPassword ? (
                 <EyeOff className="size-4" />

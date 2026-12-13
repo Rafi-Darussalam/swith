@@ -50,24 +50,25 @@ export const RegisterForm = () => {
     confirmPassword: _confirmPassword,
     ...data
   }: RegisterFormInput) => {
-    const result = await authClient.signUp.email({
+    try {
+      const result = await authClient.signUp.email({
       email: data.email,
       password: data.password,
       name: data.name ?? deriveDefaultUserName(data.email),
       role: data.role,
     });
 
-    if (result.error) {
-      toast.add({
-        title: "Pendaftaran gagal",
-        description: result.error.message,
-        type: "error",
-      });
-      return;
-    }
+      if (result.error) {
+        toast.add({
+          title: "Pendaftaran gagal",
+          description: result.error.message,
+          type: "error",
+        });
+        return;
+      }
 
-    toast.add({
-      title: "Pendaftaran berhasil",
+      toast.add({
+        title: "Pendaftaran berhasil",
       description:
         data.role === "pemasok"
           ? "Akun berhasil dibuat. Lengkapi profil usaha untuk melanjutkan."
