@@ -9,6 +9,7 @@ import {
   UserIcon,
   PlugIcon,
   SettingsIcon,
+  ClipboardCheckIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -88,6 +89,11 @@ export const navGroups: SidebarNavGroup[] = [
   {
     label: "Administration",
     items: [
+      {
+        title: "Verifikasi Pemasok",
+        path: "/admin/verifications",
+        icon: <ClipboardCheckIcon />,
+      },
       {
         title: "Settings",
         path: "#/settings",
