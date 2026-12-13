@@ -20,6 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import type { SupplierProfileView } from "@/modules/profile/profile-service";
 import {
   SUPPLIER_BUSINESS_TYPES,
   supplierProfileSchema,
@@ -39,25 +40,28 @@ const BUSINESS_TYPE_LABELS: Record<
 };
 
 interface SupplierProfileFormProps {
+  profile: SupplierProfileView;
   status: VerificationStatus;
-  rejectionReason?: string;
   onSubmitted?: (data: SupplierProfileInput) => void;
 }
 
 export const SupplierProfileForm = ({
+  profile,
   status,
-  rejectionReason,
   onSubmitted,
 }: SupplierProfileFormProps) => {
-  const [files, setFiles] = useState<UploadedFileItem[]>(
-    status === "pending" || status === "verified"
-      ? [{ id: "mock-nib", name: "foto-tempat-usaha.jpg", size: 1_240_000 }]
-      : []
-  );
+  const submission = profile.latestSubmission ?? profile.activeProfile;
+  const initialFiles: UploadedFileItem[] =
+    submission?.files.map((file, index) => ({
+      id: file.fileId,
+      name: `Berkas pendukung ${index + 1}`,
+      size: file.sizeBytes,
+    })) ?? [];
 
+  const [files, setFiles] = useState<UploadedFileItem[]>(initialFiles);
   const [submitSuccess, setSubmitSuccess] = useState(false);
 
-  const isReadOnly = status === "pending";
+  const isReadOnly = status === "pending" || status === "verified";
 
   const {
     register,
@@ -68,12 +72,12 @@ export const SupplierProfileForm = ({
   } = useForm<SupplierProfileInput>({
     resolver: zodResolver(supplierProfileSchema),
     defaultValues: {
-      name: status === "incomplete" ? "" : "CV Sinar Tekstil Bandung",
-      businessType: status === "incomplete" ? undefined : "pabrik",
-      regencyId: status === "incomplete" ? "" : "kota-bandung",
-      districtId: status === "incomplete" ? "" : "cicendo",
-      whatsapp: status === "incomplete" ? "" : "081234567890",
-      verificationFileIds: files.map((f) => f.id),
+      name: submission?.businessName ?? "",
+      businessType: submission?.businessType,
+      regencyId: submission?.regencyId ?? "",
+      districtId: submission?.districtId ?? "",
+      whatsapp: submission?.whatsappNumber ?? "",
+      verificationFileIds: initialFiles.map((file) => file.id),
     },
   });
 
@@ -81,7 +85,7 @@ export const SupplierProfileForm = ({
     setFiles(nextFiles);
     setValue(
       "verificationFileIds",
-      nextFiles.map((f) => f.id),
+      nextFiles.map((file) => file.id),
       { shouldValidate: true }
     );
   };
@@ -116,7 +120,7 @@ export const SupplierProfileForm = ({
           <AlertCircle className="size-4" />
           <AlertTitle>Pengajuan Ditolak</AlertTitle>
           <AlertDescription>
-            {rejectionReason ??
+            {submission?.rejectionReason ??
               "Berkas pendukung kurang jelas. Silakan perbaiki dan kirim ulang."}
           </AlertDescription>
         </Alert>
@@ -144,8 +148,8 @@ export const SupplierProfileForm = ({
       )}
 
       <form
-        onSubmit={(e) => {
-          void handleSubmit(onSubmit)(e);
+        onSubmit={(event) => {
+          void handleSubmit(onSubmit)(event);
         }}
         className="grid gap-6 lg:grid-cols-12 lg:items-start"
       >

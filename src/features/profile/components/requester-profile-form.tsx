@@ -16,6 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import type { RequesterProfileView } from "@/modules/profile/profile-service";
 import {
   REQUESTER_TYPES,
   requesterProfileSchema,
@@ -32,8 +33,15 @@ const REQUESTER_TYPE_LABELS: Record<(typeof REQUESTER_TYPES)[number], string> =
     lainnya: "Lainnya",
   };
 
-export const RequesterProfileForm = () => {
+interface RequesterProfileFormProps {
+  profile: RequesterProfileView;
+}
+
+export const RequesterProfileForm = ({
+  profile,
+}: RequesterProfileFormProps) => {
   const [submitSuccess, setSubmitSuccess] = useState(false);
+  const initialProfile = profile.profile;
 
   const {
     register,
@@ -43,11 +51,11 @@ export const RequesterProfileForm = () => {
   } = useForm<RequesterProfileInput>({
     resolver: zodResolver(requesterProfileSchema),
     defaultValues: {
-      name: "",
-      requesterType: undefined,
-      regencyId: "",
-      districtId: "",
-      whatsapp: "",
+      name: initialProfile?.name ?? "",
+      requesterType: initialProfile?.requesterType,
+      regencyId: initialProfile?.regencyId ?? "",
+      districtId: initialProfile?.districtId ?? "",
+      whatsapp: initialProfile?.whatsappNumber ?? "",
     },
   });
 
@@ -75,8 +83,8 @@ export const RequesterProfileForm = () => {
       )}
 
       <form
-        onSubmit={(e) => {
-          void handleSubmit(onSubmit)(e);
+        onSubmit={(event) => {
+          void handleSubmit(onSubmit)(event);
         }}
         className="space-y-6"
       >
