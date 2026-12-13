@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
@@ -6,7 +7,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { profileService } from "@/modules/profile/profile-service";
 
-export default async function ProfilePage() {
+const ProfilePageContent = async () => {
   const session = await auth.api.getSession({ headers: await headers() });
 
   if (session === null) {
@@ -32,4 +33,12 @@ export default async function ProfilePage() {
   });
 
   return <ProfilePageClient profile={profile} />;
-}
+};
+
+const ProfilePage = () => (
+  <Suspense fallback={null}>
+    <ProfilePageContent />
+  </Suspense>
+);
+
+export default ProfilePage;
