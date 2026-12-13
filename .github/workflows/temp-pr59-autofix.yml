@@ -1,0 +1,45 @@
+name: Temporary PR 59 autofix
+
+on:
+  push:
+    branches: [feat/admin-ui-components]
+
+permissions:
+  contents: write
+
+jobs:
+  autofix:
+    if: "!contains(github.event.head_commit.message, '[ultracite-autofix]')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/admin-ui-components
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Generate Prisma Client
+        run: pnpm db:generate
+      - name: Apply Ultracite fixes to PR 59 lint targets
+        run: |
+          pnpm exec ultracite fix \
+            src/features/admin/components/dashboard \
+            src/features/admin/components/shell \
+            src/hooks/use-keypress.ts \
+            src/hooks/use-mobile.ts
+      - name: Commit targeted fixes
+        run: |
+          git config user.name "OpenAI Codex"
+          git config user.email "codex@users.noreply.github.com"
+          git add src/features/admin/components/dashboard src/features/admin/components/shell src/hooks/use-keypress.ts src/hooks/use-mobile.ts
+          if git diff --cached --quiet; then
+            echo "No autofixable changes were produced."
+            exit 0
+          fi
+          git commit -m "fix: apply Ultracite fixes [ultracite-autofix]" -m "Co-authored-by: OpenAI Codex <codex@users.noreply.github.com>"
+          git push origin HEAD:feat/admin-ui-components
