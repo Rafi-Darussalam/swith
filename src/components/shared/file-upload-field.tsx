@@ -171,7 +171,6 @@ export const FileUploadField = ({
           getErrorMessage(errorPayload, "Berkas gagal dihapus.")
         );
 
-
         return;
       }
 
