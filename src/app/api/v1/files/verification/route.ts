@@ -90,7 +90,7 @@ const removeFromStorage = async (
   const response = await fetch(
     `${storageUrl.replace(/\/+$/u, "")}/storage/v1/object/private-verification`,
     {
-      method: "DELETE",
+      method: "POST",
       headers: {
         Authorization: `Bearer ${serviceKey}`,
         apikey: serviceKey,
