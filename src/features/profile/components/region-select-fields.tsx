@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
+import { z } from "zod";
 
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import {
@@ -11,11 +12,22 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-interface Region {
-  id: string;
-  name: string;
-  districts: { id: string; name: string }[];
-}
+const regionResponseSchema = z.object({
+  data: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      districts: z.array(
+        z.object({
+          id: z.string(),
+          name: z.string(),
+        })
+      ),
+    })
+  ),
+});
+
+type Region = z.infer<typeof regionResponseSchema>["data"][number];
 
 interface RegionSelectFieldsProps {
   regencyId: string;
@@ -45,31 +57,28 @@ export const RegionSelectFields = ({
   useEffect(() => {
     const controller = new AbortController();
 
-    const loadRegions = async () => {
-      try {
-        const response = await fetch("/api/v1/regions", {
-          signal: controller.signal,
-        });
-
+    void fetch("/api/v1/regions", { signal: controller.signal })
+      .then((response) => {
         if (!response.ok) {
-          throw new Error("Daftar wilayah gagal dimuat.");
+          return Promise.reject(new Error("Daftar wilayah gagal dimuat."));
         }
 
-        const payload: unknown = await response.json();
+        return response.json();
+      })
+      .then((payload: unknown) => {
+        const parsed = regionResponseSchema.safeParse(payload);
 
-        if (
-          typeof payload !== "object" ||
-          payload === null ||
-          !("data" in payload) ||
-          !Array.isArray(payload.data)
-        ) {
-          throw new Error("Respons daftar wilayah tidak valid.");
+        if (!parsed.success) {
+          setLoadError("Respons daftar wilayah tidak valid.");
+        } else {
+          setRegions(parsed.data.data);
+          setLoadError(null);
         }
 
-        setRegions(payload.data as Region[]);
-        setLoadError(null);
-      } catch (error) {
-        if (error instanceof Error && error.name === "AbortError") {
+        setIsLoading(false);
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) {
           return;
         }
 
@@ -78,14 +87,8 @@ export const RegionSelectFields = ({
             ? error.message
             : "Daftar wilayah gagal dimuat."
         );
-      } finally {
-        if (!controller.signal.aborted) {
-          setIsLoading(false);
-        }
-      }
-    };
-
-    void loadRegions();
+        setIsLoading(false);
+      });
 
     return () => controller.abort();
   }, []);
