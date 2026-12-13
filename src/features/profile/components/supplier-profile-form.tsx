@@ -4,7 +4,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertCircle, CheckCircle2, Clock, Phone } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import type { FieldPath } from "react-hook-form";
 import { Controller, useForm } from "react-hook-form";
 
 import { FileUploadField } from "@/components/shared/file-upload-field";
@@ -41,6 +40,18 @@ const BUSINESS_TYPE_LABELS: Record<
   bengkel: "Bengkel",
   lainnya: "Lainnya",
 };
+
+const SUPPLIER_SERVER_FIELDS = [
+  "name",
+  "businessType",
+  "regencyId",
+  "districtId",
+  "whatsapp",
+  "verificationFileIds",
+  "payoutChannel",
+  "payoutAccountNumber",
+  "payoutAccountHolder",
+] as const satisfies readonly (keyof SupplierProfileInput)[];
 
 interface SupplierProfileFormProps {
   profile: SupplierProfileView;
@@ -139,11 +150,14 @@ export const SupplierProfileForm = ({
         );
 
   const [files, setFiles] = useState<UploadedFileItem[]>(initialFiles);
-
   const [submitSuccess, setSubmitSuccess] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const isReadOnly = status === "pending" || status === "verified";
+  const submitLabel =
+    status === "rejected"
+      ? "Kirim Ulang Verifikasi"
+      : "Simpan & Kirim Verifikasi";
 
   const {
     register,
@@ -181,16 +195,16 @@ export const SupplierProfileForm = ({
       const result = await submitSupplierProfileAction(data);
 
       if (!result.ok) {
-        for (const [field, messages] of Object.entries(
+        for (const [fieldName, messages] of Object.entries(
           result.error.fieldErrors ?? {}
         )) {
-          const message = messages[0];
+          const [message] = messages;
+          const field = SUPPLIER_SERVER_FIELDS.find(
+            (candidate) => candidate === fieldName
+          );
 
-          if (message !== undefined) {
-            setError(field as FieldPath<SupplierProfileInput>, {
-              type: "server",
-              message,
-            });
+          if (message !== undefined && field !== undefined) {
+            setError(field, { type: "server", message });
           }
         }
 
@@ -359,11 +373,7 @@ export const SupplierProfileForm = ({
         {!isReadOnly && (
           <div className="flex justify-end lg:col-span-8">
             <Button type="submit" size="lg" disabled={isSubmitting}>
-              {isSubmitting
-                ? "Mengirim..."
-                : status === "rejected"
-                  ? "Kirim Ulang Verifikasi"
-                  : "Simpan & Kirim Verifikasi"}
+              {isSubmitting ? "Mengirim..." : submitLabel}
             </Button>
           </div>
         )}
