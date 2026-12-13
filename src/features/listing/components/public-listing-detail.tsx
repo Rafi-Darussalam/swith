@@ -14,11 +14,13 @@ export function PublicListingDetail({ item }: { item: DemoListing }) {
   return (
     <main className="mx-auto w-full max-w-6xl px-4 pb-28 pt-7 sm:px-6 lg:px-8 lg:pb-16">
       <div className="mb-7 flex items-center justify-between gap-3">
-        <Button asChild variant="ghost" className="-ml-3">
-          <Link href="/listings">
-            <ArrowLeft className="size-4" aria-hidden="true" />
-            Kembali ke katalog
-          </Link>
+        <Button
+          render={<Link href="/listings" />}
+          variant="ghost"
+          className="-ml-3"
+        >
+          <ArrowLeft className="size-4" aria-hidden="true" />
+          Kembali ke katalog
         </Button>
         <Badge variant="outline" className="font-normal">
           Data demo
