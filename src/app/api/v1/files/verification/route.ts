@@ -11,10 +11,19 @@ export const runtime = "nodejs";
 const MAX_FILE_SIZE_BYTES = 4 * 1024 * 1024;
 const RATE_LIMIT_MAX_HITS = 10;
 const RATE_LIMIT_WINDOW_MINUTES = 10;
-const ALLOWED_ORIGINS = (process.env.TRUSTED_ORIGINS ?? "")
-  .split(",")
-  .map((origin) => origin.trim())
-  .filter(Boolean);
+const ALLOWED_ORIGINS = new Set(
+  [process.env.APP_URL, ...(process.env.TRUSTED_ORIGINS ?? "").split(",")]
+    .map((origin) => origin?.trim())
+    .filter((origin): origin is string => Boolean(origin))
+    .map((origin) => {
+      try {
+        return new URL(origin).origin;
+      } catch {
+        return null;
+      }
+    })
+    .filter((origin): origin is string => origin !== null)
+);
 
 type AcceptedFile = {
   mimeType: "image/jpeg" | "image/png" | "application/pdf";
@@ -98,7 +107,7 @@ export const POST = async (request: Request) => {
 
   if (
     origin === null ||
-    (!ALLOWED_ORIGINS.includes(origin) &&
+    (!ALLOWED_ORIGINS.has(origin) &&
       !(process.env.NODE_ENV !== "production" &&
         origin === requestUrl.origin))
   ) {
