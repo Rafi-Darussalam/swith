@@ -117,17 +117,20 @@ export const FileUploadField = ({
 
     if (value.length + selected.length > MAX_FILES) {
       setLocalError(`Maksimal ${MAX_FILES} berkas pendukung.`);
+
       return;
     }
 
     for (const file of selected) {
       if (!ACCEPTED_MIME_TYPES.has(file.type)) {
         setLocalError("Format berkas harus JPG, PNG, atau PDF.");
+
         return;
       }
 
       if (file.size === 0 || file.size > MAX_FILE_SIZE_BYTES) {
         setLocalError("Ukuran setiap berkas harus 1 byte sampai 4 MB.");
+
         return;
       }
     }
@@ -138,17 +141,18 @@ export const FileUploadField = ({
       const uploaded = await Promise.all(selected.map(uploadVerificationFile));
 
       onChange([...value, ...uploaded]);
-    } catch (caught: unknown) {
-      const parsedError = z.instanceof(Error).safeParse(caught);
+      setIsUploading(false);
+    } catch (error: unknown) {
+      const parsedError = z.instanceof(Error).safeParse(error);
 
       setLocalError(
         parsedError.success
           ? parsedError.data.message
           : "Berkas gagal diunggah. Silakan coba lagi."
       );
-    }
 
-    setIsUploading(false);
+      setIsUploading(false);
+    }
   };
 
   const handleRemove = async (id: string) => {
@@ -173,17 +177,18 @@ export const FileUploadField = ({
       }
 
       onChange(value.filter((item) => item.id !== id));
-    } catch (caught: unknown) {
-      const parsedError = z.instanceof(Error).safeParse(caught);
+      setIsUploading(false);
+    } catch (error: unknown) {
+      const parsedError = z.instanceof(Error).safeParse(error);
 
       setLocalError(
         parsedError.success
           ? parsedError.data.message
           : "Berkas gagal dihapus. Silakan coba lagi."
       );
-    }
 
-    setIsUploading(false);
+      setIsUploading(false);
+    }
   };
 
   const displayError = localError ?? fieldError;
