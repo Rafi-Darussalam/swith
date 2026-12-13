@@ -34,6 +34,9 @@ export default defineConfig({
     "*.config.*",
     "src/components/ui/**",
     "src/components/motion/**",
+    // Temporary visitor chart mock; lint it when the chart implementation is finalized.
+    "src/features/admin/components/dashboard/visitors-chart.tsx",
+    "src/features/admin/components/dashboard/visitors-chart-area.tsx",
     // This reusable hook is not wired into the app yet.
     "src/hooks/use-keypress.ts",
     "scripts/check-commit-message.mjs",
