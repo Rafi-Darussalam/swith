@@ -1,4 +1,3 @@
-import { formatInteger } from "@/features/admin/components/dashboard/formatters";
 import {
   Card,
   CardContent,
@@ -15,6 +14,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { formatInteger } from "@/features/admin/components/dashboard/formatters";
 
 const rows = [
   { path: "/", visits: 18_420, delta: 4.1 },
@@ -73,7 +73,6 @@ export function TopPages() {
           </TableBody>
         </Table>
       </CardContent>
-
     </Card>
   );
 }

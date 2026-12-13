@@ -1,4 +1,3 @@
-import { formatInteger } from "@/features/admin/components/dashboard/formatters";
 import {
   Card,
   CardContent,
@@ -15,6 +14,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { formatInteger } from "@/features/admin/components/dashboard/formatters";
 
 const rows = [
   { code: "US", visits: 6120, delta: 5.2 },
@@ -32,7 +32,7 @@ const getFlagEmoji = (countryCode: string) =>
     ...countryCode
       .toUpperCase()
       .split("")
-      .map((character) => 127397 + character.charCodeAt(0))
+      .map((character) => 127_397 + character.charCodeAt(0))
   );
 
 export function TopCountries() {
@@ -51,9 +51,15 @@ export function TopCountries() {
           </TableCaption>
           <TableHeader>
             <TableRow>
-              <TableHead className="pl-6" scope="col">Country</TableHead>
-              <TableHead className="text-end tabular-nums" scope="col">Visits</TableHead>
-              <TableHead className="pr-6 text-end" scope="col">Change</TableHead>
+              <TableHead className="pl-6" scope="col">
+                Country
+              </TableHead>
+              <TableHead className="text-end tabular-nums" scope="col">
+                Visits
+              </TableHead>
+              <TableHead className="pr-6 text-end" scope="col">
+                Change
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -72,7 +78,8 @@ export function TopCountries() {
                 </TableCell>
                 <TableCell className="text-muted-foreground pr-6 text-end text-xs">
                   <span className="tabular-nums">
-                    {row.delta > 0 ? "+" : ""}{row.delta}%
+                    {row.delta > 0 ? "+" : ""}
+                    {row.delta}%
                   </span>
                 </TableCell>
               </TableRow>

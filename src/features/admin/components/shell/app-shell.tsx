@@ -1,7 +1,8 @@
-import { AppHeader } from "./app-header";
-import { AppSidebar } from "./app-sidebar";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
+
+import { AppHeader } from "./app-header";
+import { AppSidebar } from "./app-sidebar";
 
 export function AppShell({
   children,

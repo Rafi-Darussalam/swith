@@ -2,12 +2,6 @@
 
 import { SettingsIcon } from "lucide-react";
 
-import { AppSearch } from "./app-search";
-import { navGroups } from "./app-shared";
-import { CustomTrigger } from "./custom-trigger";
-import { LatestChange } from "./latest-change";
-import { LogoIcon } from "./logo";
-import { ThemeSwitcher } from "./theme-switcher";
 import { Button } from "@/components/ui/button";
 import {
   Sidebar,
@@ -22,6 +16,13 @@ import {
   SidebarRail,
 } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
+
+import { AppSearch } from "./app-search";
+import { navGroups } from "./app-shared";
+import { CustomTrigger } from "./custom-trigger";
+import { LatestChange } from "./latest-change";
+import { LogoIcon } from "./logo";
+import { ThemeSwitcher } from "./theme-switcher";
 
 export function AppSidebar({ pathname }: { pathname?: string }) {
   return (

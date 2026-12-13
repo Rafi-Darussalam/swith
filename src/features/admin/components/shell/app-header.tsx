@@ -1,8 +1,5 @@
 import { HelpCircleIcon, BellIcon } from "lucide-react";
 
-import { navLinks } from "./app-shared";
-import { CustomTrigger } from "./custom-trigger";
-import { NavUser } from "./nav-user";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -11,6 +8,10 @@ import {
 } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+
+import { navLinks } from "./app-shared";
+import { CustomTrigger } from "./custom-trigger";
+import { NavUser } from "./nav-user";
 
 export function AppHeader({ pathname }: { pathname?: string }) {
   const activeItem = navLinks.find((item) => item.path === pathname);

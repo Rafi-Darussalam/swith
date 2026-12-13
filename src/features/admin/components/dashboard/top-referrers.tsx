@@ -1,4 +1,3 @@
-import { formatInteger } from "@/features/admin/components/dashboard/formatters";
 import {
   Card,
   CardContent,
@@ -15,6 +14,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { formatInteger } from "@/features/admin/components/dashboard/formatters";
 
 const rows = [
   { host: "news.ycombinator.com", sessions: 1420 },
@@ -62,7 +62,6 @@ export function TopReferrers() {
           </TableBody>
         </Table>
       </CardContent>
-
     </Card>
   );
 }

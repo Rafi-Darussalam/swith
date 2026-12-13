@@ -1,5 +1,12 @@
 "use client";
 
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { formatCompactNumber } from "@/features/admin/components/dashboard/formatters";
 import {
   ShareBarList,
@@ -9,13 +16,6 @@ import {
   ShareBarListLabel,
   ShareBarListValue,
 } from "@/features/admin/components/dashboard/share-bar-list";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 
 const chartData = [
   { source: "Organic search", sessions: 4120 },

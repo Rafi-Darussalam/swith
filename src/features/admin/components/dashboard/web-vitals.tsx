@@ -1,4 +1,3 @@
-import { Delta, DeltaIcon, DeltaValue } from "@/features/admin/components/dashboard/delta";
 import {
   Card,
   CardContent,
@@ -6,6 +5,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Delta,
+  DeltaIcon,
+  DeltaValue,
+} from "@/features/admin/components/dashboard/delta";
 
 const vitals = [
   {

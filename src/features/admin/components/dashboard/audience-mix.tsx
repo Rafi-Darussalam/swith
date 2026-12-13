@@ -1,6 +1,13 @@
 "use client";
 
 import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
   ShareBarList,
   ShareBarListContent,
   ShareBarListFill,
@@ -8,13 +15,6 @@ import {
   ShareBarListLabel,
   ShareBarListValue,
 } from "@/features/admin/components/dashboard/share-bar-list";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 
 const segments = [
   { label: "Returning visitors", share: 54 },

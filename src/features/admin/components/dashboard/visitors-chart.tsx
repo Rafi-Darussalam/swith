@@ -3,8 +3,6 @@
 import { useId } from "react";
 import { Area, AreaChart, CartesianGrid, XAxis } from "recharts";
 
-import { Delta, DeltaIcon, DeltaValue } from "@/features/admin/components/dashboard/delta";
-import { formatInteger } from "@/features/admin/components/dashboard/formatters";
 import {
   Card,
   CardContent,
@@ -18,6 +16,12 @@ import {
   ChartTooltipContent,
 } from "@/components/ui/chart";
 import type { ChartConfig } from "@/components/ui/chart";
+import {
+  Delta,
+  DeltaIcon,
+  DeltaValue,
+} from "@/features/admin/components/dashboard/delta";
+import { formatInteger } from "@/features/admin/components/dashboard/formatters";
 
 const chartData = [
   { month: "January", visitors: 555 },
