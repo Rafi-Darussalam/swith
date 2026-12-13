@@ -98,7 +98,7 @@ export const FileUploadField = ({
   value,
   onChange,
   disabled = false,
-  error,
+  error: fieldError,
 }: FileUploadFieldProps) => {
   const inputId = useId();
   const [localError, setLocalError] = useState<string | null>(null);
@@ -138,15 +138,17 @@ export const FileUploadField = ({
       const uploaded = await Promise.all(selected.map(uploadVerificationFile));
 
       onChange([...value, ...uploaded]);
-    } catch (error: unknown) {
+    } catch (caught: unknown) {
+      const parsedError = z.instanceof(Error).safeParse(caught);
+
       setLocalError(
-        error instanceof Error
-          ? error.message
+        parsedError.success
+          ? parsedError.data.message
           : "Berkas gagal diunggah. Silakan coba lagi."
       );
-    } finally {
-      setIsUploading(false);
     }
+
+    setIsUploading(false);
   };
 
   const handleRemove = async (id: string) => {
@@ -165,22 +167,26 @@ export const FileUploadField = ({
         setLocalError(
           getErrorMessage(errorPayload, "Berkas gagal dihapus.")
         );
+
+        setIsUploading(false);
         return;
       }
 
       onChange(value.filter((item) => item.id !== id));
-    } catch (error: unknown) {
+    } catch (caught: unknown) {
+      const parsedError = z.instanceof(Error).safeParse(caught);
+
       setLocalError(
-        error instanceof Error
-          ? error.message
+        parsedError.success
+          ? parsedError.data.message
           : "Berkas gagal dihapus. Silakan coba lagi."
       );
-    } finally {
-      setIsUploading(false);
     }
+
+    setIsUploading(false);
   };
 
-  const displayError = localError ?? error;
+  const displayError = localError ?? fieldError;
   const hasError = Boolean(displayError);
 
   return (
@@ -223,7 +229,9 @@ export const FileUploadField = ({
           accept=".jpg,.jpeg,.png,.pdf"
           multiple
           disabled={disabled || isUploading || value.length >= MAX_FILES}
-          onChange={handleFileSelect}
+          onChange={(event) => {
+            void handleFileSelect(event);
+          }}
           className="sr-only"
         />
       </label>
