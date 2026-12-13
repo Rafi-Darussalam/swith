@@ -31,7 +31,7 @@ jobs:
             src/features/admin/components/dashboard \
             src/features/admin/components/shell \
             src/hooks/use-keypress.ts \
-            src/hooks/use-mobile.ts
+            src/hooks/use-mobile.ts || true
       - name: Commit targeted fixes
         run: |
           git config user.name "OpenAI Codex"
