@@ -101,8 +101,8 @@ describe("createSafeActionRunner (ADR-011, SR-032, SR-035)", () => {
         actionName: "domainFail",
         roles: ["admin"],
         schema: sampleSchema,
-        handler: () =>
-          Promise.reject(
+        handler: async () =>
+          await Promise.reject(
             new DomainError({
               code: "ALREADY_DECIDED",
               httpStatus: 409,
@@ -118,8 +118,8 @@ describe("createSafeActionRunner (ADR-011, SR-032, SR-035)", () => {
         actionName: "internalFail",
         roles: ["admin"],
         schema: sampleSchema,
-        handler: () =>
-          Promise.reject(new Error("SELECT * FROM secret_table failed")),
+        handler: async () =>
+          await Promise.reject(new Error("SELECT * FROM secret_table failed")),
       },
       { name: "Valid" }
     );

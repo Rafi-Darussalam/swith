@@ -117,7 +117,7 @@ const COMPARABLE_FIELDS: (keyof ComparableProfileFields)[] = [
 export const buildRevisionDiff = (
   previous: ComparableProfileFields,
   next: ComparableProfileFields
-): RevisionFieldComparison[] => {
+) => {
   const diff: RevisionFieldComparison[] = [];
 
   for (const field of COMPARABLE_FIELDS) {
@@ -166,7 +166,7 @@ export const createVerificationService = (
   const listPendingSupplierVerifications = async (
     actor: VerificationActor,
     requestId: string = randomUUID()
-  ): Promise<PendingVerificationItem[]> => {
+  ) => {
     assertAdmin(actor, "verification.queue.forbidden", requestId);
 
     return await deps.listPendingSubmissions();
@@ -176,7 +176,7 @@ export const createVerificationService = (
     actor: VerificationActor,
     submissionId: string,
     requestId: string = randomUUID()
-  ): Promise<SupplierVerificationDetail> => {
+  ) => {
     assertAdmin(actor, "verification.detail.forbidden", requestId);
 
     const detail = await deps.findSubmissionDetail(submissionId);
@@ -196,7 +196,7 @@ export const createVerificationService = (
     actor: VerificationActor,
     input: DecideSupplierVerificationInput,
     requestId: string = randomUUID()
-  ): Promise<VerificationDecisionOutput> => {
+  ) => {
     assertAdmin(actor, "verification.decide.forbidden", requestId);
 
     const applied = await deps.applyDecision({

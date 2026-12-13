@@ -2,7 +2,6 @@
 
 import { revalidatePath } from "next/cache";
 
-import type { ActionResult } from "@/lib/errors";
 import { executeSafeAction } from "@/lib/safe-action";
 import {
   decideSupplierVerificationSchema,
@@ -16,16 +15,11 @@ import type {
 } from "@/shared/schemas/profile";
 
 import { profileService } from "./profile-service";
-import type {
-  SaveRequesterProfileOutput,
-  SubmitSupplierProfileOutput,
-} from "./profile-service";
 import { verificationService } from "./verification-service";
-import type { VerificationDecisionOutput } from "./verification-service";
 
 export const submitSupplierProfileAction = async (
   input: SupplierProfileInput
-): Promise<ActionResult<SubmitSupplierProfileOutput>> => {
+) => {
   const result = await executeSafeAction(
     {
       actionName: "submitSupplierProfile",
@@ -51,7 +45,7 @@ export const submitSupplierProfileAction = async (
 
 export const updateRequesterProfileAction = async (
   input: RequesterProfileInput
-): Promise<ActionResult<SaveRequesterProfileOutput>> => {
+) => {
   const result = await executeSafeAction(
     {
       actionName: "updateRequesterProfile",
@@ -76,7 +70,7 @@ export const updateRequesterProfileAction = async (
 
 export const decideSupplierVerificationAction = async (
   input: DecideSupplierVerificationInput
-): Promise<ActionResult<VerificationDecisionOutput>> => {
+) => {
   const result = await executeSafeAction(
     {
       actionName: "decideSupplierVerification",

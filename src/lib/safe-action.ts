@@ -146,7 +146,7 @@ export const createSafeActionRunner = (deps: SafeActionDependencies) => {
   const executeSafeAction = async <TInput, TOutput>(
     config: SafeActionConfig<TInput, TOutput>,
     rawInput: TInput
-  ): Promise<ActionResult<TOutput>> => {
+  ) => {
     const requestId = randomUUID();
     const requestHeaders = await deps.getHeaders();
     const requestOrigin = extractRequestOrigin(requestHeaders);
@@ -167,7 +167,7 @@ export const createSafeActionRunner = (deps: SafeActionDependencies) => {
           code: "INVALID_ORIGIN",
           message: "Permintaan tidak berasal dari sumber yang sah.",
         },
-      };
+      } satisfies ActionResult<TOutput>;
     }
 
     const sessionUserId = await deps.getSessionUserId(requestHeaders);
@@ -179,7 +179,7 @@ export const createSafeActionRunner = (deps: SafeActionDependencies) => {
           code: "UNAUTHENTICATED",
           message: "Silakan login terlebih dahulu.",
         },
-      };
+      } satisfies ActionResult<TOutput>;
     }
 
     const role = await deps.findUserRole(sessionUserId);
@@ -191,7 +191,7 @@ export const createSafeActionRunner = (deps: SafeActionDependencies) => {
           code: "UNAUTHENTICATED",
           message: "Sesi tidak valid. Silakan login kembali.",
         },
-      };
+      } satisfies ActionResult<TOutput>;
     }
 
     if (!config.roles.includes(role)) {
@@ -210,7 +210,7 @@ export const createSafeActionRunner = (deps: SafeActionDependencies) => {
           code: "FORBIDDEN",
           message: "Anda tidak memiliki izin untuk melakukan aksi ini.",
         },
-      };
+      } satisfies ActionResult<TOutput>;
     }
 
     const parsed = config.schema.safeParse(rawInput);
@@ -226,7 +226,7 @@ export const createSafeActionRunner = (deps: SafeActionDependencies) => {
           message: getFirstValidationMessage(fieldErrors, flattened.formErrors),
           fieldErrors,
         },
-      };
+      } satisfies ActionResult<TOutput>;
     }
 
     try {
@@ -239,13 +239,13 @@ export const createSafeActionRunner = (deps: SafeActionDependencies) => {
         requestId,
       });
 
-      return { ok: true, data };
+      return { ok: true, data } satisfies ActionResult<TOutput>;
     } catch (error) {
       if (error instanceof DomainError) {
         return {
           ok: false,
           error: toActionError(error),
-        };
+        } satisfies ActionResult<TOutput>;
       }
 
       deps.logSecurityEvent({
@@ -265,7 +265,7 @@ export const createSafeActionRunner = (deps: SafeActionDependencies) => {
           code: "INTERNAL_ERROR",
           message: "Terjadi kesalahan pada server. Silakan coba lagi.",
         },
-      };
+      } satisfies ActionResult<TOutput>;
     }
   };
 

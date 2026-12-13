@@ -7,34 +7,35 @@ import type { ProfileServiceDependencies } from "./profile-service";
 
 const createStubDeps = (
   overrides: Partial<ProfileServiceDependencies> = {}
-): ProfileServiceDependencies => ({
-  isValidRegion: async () => await Promise.resolve(true),
-  countOwnedFiles: async (_ownerUserId, fileIds) =>
-    await Promise.resolve(fileIds.length),
-  findSupplierProfile: async () => await Promise.resolve(null),
-  findRequesterProfile: async () => await Promise.resolve(null),
-  createInitialSupplierSubmission: async () =>
-    await Promise.resolve({
-      submissionId: "sub-1",
-      status: "pending",
-      verificationStatus: "pending",
-      submittedAt: "2026-12-13T04:00:00.000Z",
-    }),
-  upsertRequesterProfile: async (params) =>
-    await Promise.resolve({
-      id: "req-1",
-      name: params.name,
-      requesterType: params.requesterType,
-      regencyId: params.regencyId,
-      regencyName: "Kota Bandung",
-      districtId: params.districtId,
-      districtName: "Cicendo",
-      whatsappNumber: params.whatsappNumber,
-      updatedAt: "2026-12-13T04:00:00.000Z",
-    }),
-  logSecurityEvent: () => {},
-  ...overrides,
-});
+) =>
+  ({
+    isValidRegion: async () => await Promise.resolve(true),
+    countOwnedFiles: async (_ownerUserId, fileIds) =>
+      await Promise.resolve(fileIds.length),
+    findSupplierProfile: async () => await Promise.resolve(null),
+    findRequesterProfile: async () => await Promise.resolve(null),
+    createInitialSupplierSubmission: async () =>
+      await Promise.resolve({
+        submissionId: "sub-1",
+        status: "pending",
+        verificationStatus: "pending",
+        submittedAt: "2026-12-13T04:00:00.000Z",
+      }),
+    upsertRequesterProfile: async (params) =>
+      await Promise.resolve({
+        id: "req-1",
+        name: params.name,
+        requesterType: params.requesterType,
+        regencyId: params.regencyId,
+        regencyName: "Kota Bandung",
+        districtId: params.districtId,
+        districtName: "Cicendo",
+        whatsappNumber: params.whatsappNumber,
+        updatedAt: "2026-12-13T04:00:00.000Z",
+      }),
+    logSecurityEvent: () => {},
+    ...overrides,
+  }) satisfies ProfileServiceDependencies;
 
 describe("profileService (US-103)", () => {
   it("forbids admin from accessing business profile (SR-030)", async () => {

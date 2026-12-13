@@ -65,7 +65,7 @@ export class DomainError extends Error {
   }
 }
 
-export const toActionError = (error: DomainError): ActionErrorPayload => {
+export const toActionError = (error: DomainError) => {
   const payload: ActionErrorPayload = {
     code: error.code,
     message: error.safeMessage,

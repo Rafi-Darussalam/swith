@@ -24,7 +24,7 @@ const HTTP_NOT_FOUND = 404;
 const HTTP_CONFLICT = 409;
 const MIN_VERIFICATION_FILES = 1;
 const MAX_VERIFICATION_FILES = 3;
-const SORT_ORDER_ASC: { sortOrder: "asc" } = { sortOrder: "asc" };
+const SORT_ORDER_ASC = { sortOrder: "asc" } as const;
 
 export interface ProfileActor {
   userId: string;
@@ -157,9 +157,7 @@ export const createProfileService = (deps: ProfileServiceDependencies) => {
     }
   };
 
-  const getProfileForUser = async (
-    actor: ProfileActor
-  ): Promise<UserProfileView> => {
+  const getProfileForUser = async (actor: ProfileActor) => {
     if (actor.role === "admin") {
       throw new DomainError({
         code: "FORBIDDEN",
@@ -175,7 +173,7 @@ export const createProfileService = (deps: ProfileServiceDependencies) => {
         role: "peminta",
         isProfileComplete: isRequesterProfileComplete(profile),
         profile,
-      };
+      } satisfies RequesterProfileView;
     }
 
     const supplier = await deps.findSupplierProfile(actor.userId);
@@ -187,7 +185,7 @@ export const createProfileService = (deps: ProfileServiceDependencies) => {
         hasPendingSubmission: false,
         activeProfile: null,
         latestSubmission: null,
-      };
+      } satisfies SupplierProfileView;
     }
 
     return supplier;
@@ -197,7 +195,7 @@ export const createProfileService = (deps: ProfileServiceDependencies) => {
     actor: ProfileActor,
     input: SupplierProfileInput,
     requestId: string = randomUUID()
-  ): Promise<SubmitSupplierProfileOutput> => {
+  ) => {
     if (actor.role !== "pemasok") {
       deps.logSecurityEvent({
         component: "profile",
@@ -280,7 +278,7 @@ export const createProfileService = (deps: ProfileServiceDependencies) => {
     actor: ProfileActor,
     input: RequesterProfileInput,
     requestId: string = randomUUID()
-  ): Promise<SaveRequesterProfileOutput> => {
+  ) => {
     if (actor.role !== "peminta") {
       deps.logSecurityEvent({
         component: "profile",
@@ -373,28 +371,29 @@ const formatSubmission = (row: {
     sortOrder: number;
     file: { mimeType: string; sizeBytes: number };
   }[];
-}): SupplierSubmissionSummary => ({
-  id: row.id,
-  submissionType: row.submissionType,
-  status: row.status,
-  businessName: row.businessName,
-  businessType: row.businessType,
-  regencyId: row.regencyId,
-  regencyName: row.regency.name,
-  districtId: row.districtId,
-  districtName: row.district.name,
-  whatsappNumber: row.whatsappNumber,
-  rejectionReason: row.rejectionReason,
-  createdAt: row.createdAt.toISOString(),
-  reviewedAt: row.reviewedAt === null ? null : row.reviewedAt.toISOString(),
-  files: row.files.map((item) => ({
-    fileId: item.fileId,
-    mimeType: item.file.mimeType,
-    sizeBytes: item.file.sizeBytes,
-    sortOrder: item.sortOrder,
-    downloadPath: `/api/v1/files/verification/${item.fileId}`,
-  })),
-});
+}) =>
+  ({
+    id: row.id,
+    submissionType: row.submissionType,
+    status: row.status,
+    businessName: row.businessName,
+    businessType: row.businessType,
+    regencyId: row.regencyId,
+    regencyName: row.regency.name,
+    districtId: row.districtId,
+    districtName: row.district.name,
+    whatsappNumber: row.whatsappNumber,
+    rejectionReason: row.rejectionReason,
+    createdAt: row.createdAt.toISOString(),
+    reviewedAt: row.reviewedAt === null ? null : row.reviewedAt.toISOString(),
+    files: row.files.map((item) => ({
+      fileId: item.fileId,
+      mimeType: item.file.mimeType,
+      sizeBytes: item.file.sizeBytes,
+      sortOrder: item.sortOrder,
+      downloadPath: `/api/v1/files/verification/${item.fileId}`,
+    })),
+  }) satisfies SupplierSubmissionSummary;
 
 export const profileService = createProfileService({
   isValidRegion: async (regencyId, districtId) => {

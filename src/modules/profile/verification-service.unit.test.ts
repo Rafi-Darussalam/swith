@@ -12,93 +12,94 @@ const SUBMISSION_ID = "0193d801-1122-7a00-8899-aabbccddeeff";
 
 const createStubDeps = (
   overrides: Partial<VerificationServiceDependencies> = {}
-): VerificationServiceDependencies => ({
-  listPendingSubmissions: async () =>
-    await Promise.resolve([
-      {
-        submissionId: "sub-oldest",
-        supplierProfileId: "prof-1",
-        businessName: "CV Lama Jaya",
-        businessType: "pabrik",
-        regencyName: "Kota Bandung",
-        districtName: "Cicendo",
-        submissionType: "initial",
-        submittedAt: "2026-12-12T08:00:00.000Z",
-      },
-      {
-        submissionId: "sub-newer",
-        supplierProfileId: "prof-2",
-        businessName: "Toko Baru",
-        businessType: "toko",
-        regencyName: "Kota Bandung",
-        districtName: "Coblong",
-        submissionType: "revision",
-        submittedAt: "2026-12-13T08:00:00.000Z",
-      },
-    ]),
-  findSubmissionDetail: async () =>
-    await Promise.resolve({
-      submissionId: SUBMISSION_ID,
-      supplierProfileId: "prof-1",
-      submissionType: "revision",
-      status: "pending",
-      businessName: "CV Konveksi Baru",
-      businessType: "pabrik",
-      regencyName: "Kota Bandung",
-      districtName: "Coblong",
-      whatsappNumber: "6281234567899",
-      submittedAt: "2026-12-13T03:00:00.000Z",
-      reviewedAt: null,
-      rejectionReason: null,
-      files: [
+) =>
+  ({
+    listPendingSubmissions: async () =>
+      await Promise.resolve([
         {
-          fileId: "file-1",
-          mimeType: "image/jpeg",
-          sizeBytes: 250_000,
-          sortOrder: 1,
-          downloadPath: "/api/v1/files/verification/file-1",
-        },
-      ],
-      history: [
-        {
-          submissionId: "sub-prev",
-          submissionType: "initial",
-          status: "approved",
-          rejectionReason: null,
-          reviewedAt: "2026-12-10T03:00:00.000Z",
-          reviewedByAdminName: "Admin Swith",
-        },
-      ],
-      revisionDiff: buildRevisionDiff(
-        {
-          businessName: "CV Konveksi Lama",
+          submissionId: "sub-oldest",
+          supplierProfileId: "prof-1",
+          businessName: "CV Lama Jaya",
           businessType: "pabrik",
           regencyName: "Kota Bandung",
           districtName: "Cicendo",
-          whatsappNumber: "6281234567890",
+          submissionType: "initial",
+          submittedAt: "2026-12-12T08:00:00.000Z",
         },
         {
-          businessName: "CV Konveksi Baru",
-          businessType: "pabrik",
+          submissionId: "sub-newer",
+          supplierProfileId: "prof-2",
+          businessName: "Toko Baru",
+          businessType: "toko",
           regencyName: "Kota Bandung",
           districtName: "Coblong",
-          whatsappNumber: "6281234567899",
-        }
-      ),
-    }),
-  applyDecision: async ({ submissionId, decision, reviewedAt }) =>
-    await Promise.resolve({
-      result: {
-        submissionId,
-        status: decision === "approve" ? "approved" : "rejected",
-        reviewedAt: reviewedAt.toISOString(),
-      },
-      supplierProfileId: "prof-1",
-      submissionType: "initial",
-    }),
-  logSecurityEvent: () => {},
-  ...overrides,
-});
+          submissionType: "revision",
+          submittedAt: "2026-12-13T08:00:00.000Z",
+        },
+      ]),
+    findSubmissionDetail: async () =>
+      await Promise.resolve({
+        submissionId: SUBMISSION_ID,
+        supplierProfileId: "prof-1",
+        submissionType: "revision",
+        status: "pending",
+        businessName: "CV Konveksi Baru",
+        businessType: "pabrik",
+        regencyName: "Kota Bandung",
+        districtName: "Coblong",
+        whatsappNumber: "6281234567899",
+        submittedAt: "2026-12-13T03:00:00.000Z",
+        reviewedAt: null,
+        rejectionReason: null,
+        files: [
+          {
+            fileId: "file-1",
+            mimeType: "image/jpeg",
+            sizeBytes: 250_000,
+            sortOrder: 1,
+            downloadPath: "/api/v1/files/verification/file-1",
+          },
+        ],
+        history: [
+          {
+            submissionId: "sub-prev",
+            submissionType: "initial",
+            status: "approved",
+            rejectionReason: null,
+            reviewedAt: "2026-12-10T03:00:00.000Z",
+            reviewedByAdminName: "Admin Swith",
+          },
+        ],
+        revisionDiff: buildRevisionDiff(
+          {
+            businessName: "CV Konveksi Lama",
+            businessType: "pabrik",
+            regencyName: "Kota Bandung",
+            districtName: "Cicendo",
+            whatsappNumber: "6281234567890",
+          },
+          {
+            businessName: "CV Konveksi Baru",
+            businessType: "pabrik",
+            regencyName: "Kota Bandung",
+            districtName: "Coblong",
+            whatsappNumber: "6281234567899",
+          }
+        ),
+      }),
+    applyDecision: async ({ submissionId, decision, reviewedAt }) =>
+      await Promise.resolve({
+        result: {
+          submissionId,
+          status: decision === "approve" ? "approved" : "rejected",
+          reviewedAt: reviewedAt.toISOString(),
+        },
+        supplierProfileId: "prof-1",
+        submissionType: "initial",
+      }),
+    logSecurityEvent: () => {},
+    ...overrides,
+  }) satisfies VerificationServiceDependencies;
 
 describe("verificationService (US-104)", () => {
   it("enforces admin authorization across queue, detail, and decision (SR-032)", async () => {

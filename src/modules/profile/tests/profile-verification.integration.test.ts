@@ -13,7 +13,6 @@ import type { ProfileActor } from "../profile-service";
 import { verificationService } from "../verification-service";
 import type { VerificationActor } from "../verification-service";
 
-const INTEGRATION_TEST_TIMEOUT_MS = 20_000;
 const RUN_TAG = randomUUID().slice(0, 8);
 const REGENCY_ID = `t-${RUN_TAG}`;
 const DISTRICT_ID = `d-${RUN_TAG}`;
@@ -167,8 +166,7 @@ describe("Profile & Admin Verification (integration)", () => {
         expect(after.isProfileComplete).toBe(true);
         expect(after.profile?.name).toBe("UMKM Test Bandung");
       }
-    },
-    INTEGRATION_TEST_TIMEOUT_MS
+    }
   );
 
   it(
@@ -297,7 +295,7 @@ describe("Profile & Admin Verification (integration)", () => {
     expect(fulfilledCount).toBe(1);
     expect(rejectedItems).toHaveLength(1);
 
-    const conflictReason = rejectedItems.at(0)?.reason;
+    const conflictReason: unknown = rejectedItems.at(0)?.reason;
 
     expect(conflictReason).toBeInstanceOf(DomainError);
 
@@ -314,7 +312,6 @@ describe("Profile & Admin Verification (integration)", () => {
         "CV Konveksi Uji Revisi"
       );
     }
-  },
-    INTEGRATION_TEST_TIMEOUT_MS
+  }
   );
 });
