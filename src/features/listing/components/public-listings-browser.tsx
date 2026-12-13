@@ -27,36 +27,53 @@ export function PublicListingsBrowser() {
   const [category, setCategory] = useState("all");
   const [listingType, setListingType] = useState("all");
   const [regency, setRegency] = useState("all");
+  const [district, setDistrict] = useState("all");
   const [page, setPage] = useState(1);
 
   const regions = useMemo(
     () => [...new Set(DEMO_LISTINGS.map((item) => item.regencyName))].sort(),
     []
   );
+  const districts = useMemo(
+    () =>
+      [
+        ...new Set(
+          DEMO_LISTINGS.filter(
+            (item) => regency === "all" || item.regencyName === regency
+          ).map((item) => item.districtName)
+        ),
+      ].sort(),
+    [regency]
+  );
 
   const results = useMemo(() => {
     const term = search.trim().toLocaleLowerCase("id-ID");
 
-    return DEMO_LISTINGS.filter((item) => item.status === "active").filter(
-      (item) => {
-        const matchesSearch =
-          term.length === 0 ||
-          item.title.toLocaleLowerCase("id-ID").includes(term) ||
-          item.description.toLocaleLowerCase("id-ID").includes(term) ||
-          item.supplierName.toLocaleLowerCase("id-ID").includes(term);
-        const matchesCategory =
-          category === "all" || item.category === category;
-        const matchesType =
-          listingType === "all" || item.listingType === listingType;
-        const matchesRegion =
-          regency === "all" || item.regencyName === regency;
+    return DEMO_LISTINGS.filter(
+      (item) => item.status === "active" && item.supplierVerified
+    ).filter((item) => {
+      const matchesSearch =
+        term.length === 0 ||
+        item.title.toLocaleLowerCase("id-ID").includes(term) ||
+        item.description.toLocaleLowerCase("id-ID").includes(term);
+      const matchesCategory =
+        category === "all" || item.category === category;
+      const matchesType =
+        listingType === "all" || item.listingType === listingType;
+      const matchesRegion =
+        regency === "all" || item.regencyName === regency;
+      const matchesDistrict =
+        district === "all" || item.districtName === district;
 
-        return (
-          matchesSearch && matchesCategory && matchesType && matchesRegion
-        );
-      }
-    );
-  }, [category, listingType, regency, search]);
+      return (
+        matchesSearch &&
+        matchesCategory &&
+        matchesType &&
+        matchesRegion &&
+        matchesDistrict
+      );
+    });
+  }, [category, district, listingType, regency, search]);
 
   const totalPages = Math.max(1, Math.ceil(results.length / PAGE_SIZE));
   const visibleItems = results.slice(
@@ -69,6 +86,7 @@ export function PublicListingsBrowser() {
     setCategory("all");
     setListingType("all");
     setRegency("all");
+    setDistrict("all");
     setPage(1);
   };
 
@@ -76,7 +94,8 @@ export function PublicListingsBrowser() {
     search.length > 0 ||
     category !== "all" ||
     listingType !== "all" ||
-    regency !== "all";
+    regency !== "all" ||
+    district !== "all";
 
   return (
     <main className="mx-auto w-full max-w-7xl px-4 pb-28 pt-8 sm:px-6 lg:px-8 lg:pb-16">
@@ -113,9 +132,9 @@ export function PublicListingsBrowser() {
               aria-hidden="true"
             />
             <Input
-              aria-label="Cari barang atau pemasok"
+              aria-label="Cari barang"
               className="h-11 pl-9"
-              placeholder="Cari barang atau nama pemasok"
+              placeholder="Cari nama atau deskripsi barang"
               value={search}
               onChange={(event) => {
                 setSearch(event.target.value);
@@ -170,15 +189,37 @@ export function PublicListingsBrowser() {
             value={regency}
             onValueChange={(value) => {
               setRegency(value);
+              setDistrict("all");
               setPage(1);
             }}
           >
-            <SelectTrigger aria-label="Filter kabupaten atau kota" className="w-full">
-              <SelectValue placeholder="Kabupaten/kota" />
+            <SelectTrigger aria-label="Filter kota atau kabupaten" className="w-full">
+              <SelectValue placeholder="Kota/kabupaten" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Semua wilayah</SelectItem>
+              <SelectItem value="all">Semua kota/kabupaten</SelectItem>
               {regions.map((name) => (
+                <SelectItem key={name} value={name}>
+                  {name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Select
+            value={district}
+            disabled={districts.length === 0}
+            onValueChange={(value) => {
+              setDistrict(value);
+              setPage(1);
+            }}
+          >
+            <SelectTrigger aria-label="Filter kecamatan" className="w-full">
+              <SelectValue placeholder="Kecamatan" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Semua kecamatan</SelectItem>
+              {districts.map((name) => (
                 <SelectItem key={name} value={name}>
                   {name}
                 </SelectItem>
@@ -189,12 +230,12 @@ export function PublicListingsBrowser() {
           <Button
             type="button"
             variant="ghost"
-            className="col-span-2 justify-start px-2 text-muted-foreground md:col-span-1 md:justify-center"
+            className="col-span-2 justify-start px-2 text-muted-foreground md:col-span-4"
             disabled={!hasFilters}
             onClick={clearFilters}
           >
             <X className="size-4" aria-hidden="true" />
-            Hapus filter
+            Hapus semua filter
           </Button>
         </div>
 
@@ -207,18 +248,17 @@ export function PublicListingsBrowser() {
               {results.length} hasil pada data demo
             </p>
           </div>
-          <p className="text-muted-foreground text-xs">
-            Urutan: terbaru
-          </p>
+          <p className="text-muted-foreground text-xs">Urutan: terbaru</p>
         </div>
 
         {visibleItems.length === 0 ? (
           <div className="flex min-h-64 flex-col items-center justify-center border-y py-14 text-center">
             <PackageSearch
               className="text-muted-foreground size-8"
+              strokeWidth={1.5}
               aria-hidden="true"
             />
-            <h3 className="mt-4 font-semibold">Tidak ada barang yang cocok</h3>
+            <h3 className="mt-4 font-semibold">Tidak ada barang yang sesuai</h3>
             <p className="text-muted-foreground mt-1 max-w-sm text-sm">
               Coba kata kunci lain atau hapus sebagian filter.
             </p>
@@ -258,11 +298,9 @@ export function PublicListingsBrowser() {
                       ? "Gratis"
                       : CATEGORY_LABELS[item.category]}
                   </Badge>
-                  {item.supplierVerified ? (
-                    <span className="text-muted-foreground shrink-0 text-[11px]">
-                      Terverifikasi
-                    </span>
-                  ) : null}
+                  <span className="text-muted-foreground shrink-0 text-[11px]">
+                    Terverifikasi
+                  </span>
                 </div>
                 <h3 className="mt-2 line-clamp-2 min-h-10 text-sm leading-5 font-medium group-hover:underline group-hover:underline-offset-4">
                   {item.title}
@@ -312,9 +350,7 @@ export function PublicListingsBrowser() {
               variant="outline"
               size="sm"
               disabled={page >= totalPages}
-              onClick={() =>
-                setPage((current) => Math.min(totalPages, current + 1))
-              }
+              onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
             >
               Berikutnya
             </Button>
