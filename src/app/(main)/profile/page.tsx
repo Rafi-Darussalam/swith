@@ -1,10 +1,10 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
+import { ProfilePageClient } from "@/features/profile/components/profile-page-client";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { profileService } from "@/modules/profile/profile-service";
-import { ProfilePageClient } from "@/features/profile/components/profile-page-client";
 
 export default async function ProfilePage() {
   const session = await auth.api.getSession({ headers: await headers() });
