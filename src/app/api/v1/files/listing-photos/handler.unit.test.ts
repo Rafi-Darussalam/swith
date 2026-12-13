@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import { z } from "zod";
 
 import { LISTING_PHOTO_MAX_SIZE_BYTES } from "@/shared/schemas/listing";
 
@@ -10,9 +11,18 @@ import type { ListingPhotoUploadDependencies } from "./handler";
 
 const TRUSTED_ORIGIN = "http://localhost:3000";
 const VALID_JPEG_BYTES = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]);
+
 const VALID_PNG_BYTES = new Uint8Array([
   0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00,
 ]);
+
+const uploadResponseSchema = z.object({
+  data: z.object({
+    mimeType: z.string(),
+    sizeBytes: z.number(),
+    storageKey: z.string(),
+  }),
+});
 
 const createUploadRequest = (file?: File, origin = TRUSTED_ORIGIN) => {
   const formData = new FormData();
@@ -30,20 +40,20 @@ const createUploadRequest = (file?: File, origin = TRUSTED_ORIGIN) => {
 
 const createDeps = (overrides: Partial<ListingPhotoUploadDependencies> = {}) =>
   ({
-    getSessionUserId: vi.fn(() => "supplier-1"),
-    findActor: vi.fn(() => ({
+    getSessionUserId: () => "supplier-1",
+    findActor: () => ({
       role: "pemasok" as const,
       verificationStatus: "verified" as const,
       hasActiveSubmission: true,
-    })),
+    }),
     getTrustedOrigins: () => [TRUSTED_ORIGIN],
-    checkRateLimit: vi.fn(() => ({
+    checkRateLimit: () => ({
       allowed: true,
       unavailable: false,
       retryAfterSeconds: 0,
-    })),
-    saveFile: vi.fn(({ storageKey }) => `https://cdn.example/${storageKey}`),
-    logSecurityEvent: vi.fn(),
+    }),
+    saveFile: ({ storageKey }) => `https://cdn.example/${storageKey}`,
+    logSecurityEvent: () => {},
     ...overrides,
   }) satisfies ListingPhotoUploadDependencies;
 
@@ -54,7 +64,9 @@ describe("detectListingImageMimeType", () => {
   });
 
   it("returns null for non-image payloads even if pretending to be image", () => {
-    const fakeSvg = new TextEncoder().encode("<svg><script>alert(1)</script></svg>");
+    const fakeSvg = new TextEncoder().encode(
+      "<svg><script>alert(1)</script></svg>"
+    );
 
     expect(detectListingImageMimeType(fakeSvg)).toBeNull();
   });
@@ -71,19 +83,25 @@ describe("createListingPhotoUploadHandler", () => {
 
     const response = await POST(createUploadRequest(file));
     const body: unknown = await response.json();
+    const parsed = uploadResponseSchema.parse(body);
 
     expect(response.status).toBe(201);
-    expect(body).toMatchObject({
-      data: {
-        mimeType: "image/jpeg",
-        sizeBytes: VALID_JPEG_BYTES.byteLength,
-        storageKey: expect.stringMatching(/^listings\/[0-9a-f-]{36}\.jpg$/u),
-      },
-    });
+    expect(parsed.data.mimeType).toBe("image/jpeg");
+    expect(parsed.data.sizeBytes).toBe(VALID_JPEG_BYTES.byteLength);
+    expect(parsed.data.storageKey).toMatch(/^listings\/[0-9a-f-]{36}\.jpg$/u);
   });
 
   it("rejects spoofed file extension with invalid magic bytes (SR-059)", async () => {
-    const deps = createDeps();
+    let saveCalled = false;
+
+    const deps = createDeps({
+      saveFile: ({ storageKey }) => {
+        saveCalled = true;
+
+        return `https://cdn.example/${storageKey}`;
+      },
+    });
+
     const { POST } = createListingPhotoUploadHandler(deps);
 
     const spoofed = new File(["<html>bad</html>"], "photo.jpg", {
@@ -93,11 +111,20 @@ describe("createListingPhotoUploadHandler", () => {
     const response = await POST(createUploadRequest(spoofed));
 
     expect(response.status).toBe(400);
-    expect(deps.saveFile).not.toHaveBeenCalled();
+    expect(saveCalled).toBe(false);
   });
 
   it("rejects files larger than 4 MB (ADR-005)", async () => {
-    const deps = createDeps();
+    let saveCalled = false;
+
+    const deps = createDeps({
+      saveFile: ({ storageKey }) => {
+        saveCalled = true;
+
+        return `https://cdn.example/${storageKey}`;
+      },
+    });
+
     const { POST } = createListingPhotoUploadHandler(deps);
 
     const oversized = new Uint8Array(LISTING_PHOTO_MAX_SIZE_BYTES + 1);
@@ -107,16 +134,16 @@ describe("createListingPhotoUploadHandler", () => {
     const response = await POST(createUploadRequest(file));
 
     expect(response.status).toBe(400);
-    expect(deps.saveFile).not.toHaveBeenCalled();
+    expect(saveCalled).toBe(false);
   });
 
   it("rejects unverified suppliers (SR-060)", async () => {
     const deps = createDeps({
-      findActor: vi.fn(() => ({
+      findActor: () => ({
         role: "pemasok" as const,
         verificationStatus: "pending" as const,
         hasActiveSubmission: false,
-      })),
+      }),
     });
 
     const { POST } = createListingPhotoUploadHandler(deps);
@@ -137,11 +164,11 @@ describe("createListingPhotoUploadHandler", () => {
 
   it("returns 429 with Retry-After when rate limited", async () => {
     const deps = createDeps({
-      checkRateLimit: vi.fn(() => ({
+      checkRateLimit: () => ({
         allowed: false,
         unavailable: false,
         retryAfterSeconds: 120,
-      })),
+      }),
     });
 
     const { POST } = createListingPhotoUploadHandler(deps);

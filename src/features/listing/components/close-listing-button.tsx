@@ -27,7 +27,20 @@ export const CloseListingButton = ({
 
     setIsSubmitting(true);
 
-    const result = await closeListingAction({ listingId });
+    let result: Awaited<ReturnType<typeof closeListingAction>>;
+
+    try {
+      result = await closeListingAction({ listingId });
+    } catch {
+      setIsSubmitting(false);
+      toast.add({
+        title: "Gagal menutup postingan",
+        description: "Terjadi kesalahan saat menutup postingan.",
+        type: "error",
+      });
+
+      return;
+    }
 
     setIsSubmitting(false);
 

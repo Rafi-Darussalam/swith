@@ -26,6 +26,7 @@ const PUBLIC_LISTINGS_BUCKET = "public-listings";
 const SYSTEM_CLOSE_REJECTION_REASON = "Postingan ditutup oleh pemasok.";
 const ACTIVE_ORDER_STATUSES = ["pending_payment", "paid", "disputed"] as const;
 const ACTIVE_FREE_REQUEST_STATUSES = ["pending", "approved"] as const;
+
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 
@@ -728,7 +729,7 @@ export const listingService = createListingService({
     });
 
     return rows.map((row) => {
-      const firstPhoto = row.photos[0];
+      const [firstPhoto] = row.photos;
 
       return {
         id: row.id,

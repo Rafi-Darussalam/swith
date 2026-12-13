@@ -35,8 +35,10 @@ export const LISTING_PHOTO_MAX_COUNT = 5;
 export const LISTING_PHOTO_MAX_SIZE_BYTES = 4 * 1024 * 1024;
 
 const REGION_ID_MAX_LENGTH = 16;
+
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
+
 const LISTING_STORAGE_KEY_REGEX =
   /^listings\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(?:jpg|png)$/u;
 

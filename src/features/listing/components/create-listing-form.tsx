@@ -5,6 +5,7 @@ import { AlertCircle, CheckCircle2, ShieldAlert } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
+import type { Control, FieldErrors, UseFormRegister } from "react-hook-form";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -58,11 +59,248 @@ const parseIntegerInput = (rawValue: string) => {
   const trimmed = rawValue.trim();
 
   if (trimmed.length === 0) {
-    return undefined;
+    return;
   }
 
   return Number(trimmed);
 };
+
+interface CreateListingAlertsProps {
+  isVerifiedSupplier: boolean;
+  serverError: string | null;
+  createdTitle: string | null;
+}
+
+const CreateListingAlerts = ({
+  isVerifiedSupplier,
+  serverError,
+  createdTitle,
+}: CreateListingAlertsProps) => (
+  <>
+    {!isVerifiedSupplier && (
+      <Alert variant="destructive">
+        <ShieldAlert className="size-4" />
+        <AlertTitle>Akun Pemasok Belum Terverifikasi</AlertTitle>
+        <AlertDescription className="space-y-2">
+          <p>
+            Hanya Pemasok terverifikasi yang dapat memposting barang. Lengkapi
+            profil usaha dan tunggu persetujuan Admin terlebih dahulu.
+          </p>
+          <Link
+            href="/profile"
+            className="inline-block font-medium underline underline-offset-4"
+          >
+            Lihat status verifikasi profil
+          </Link>
+        </AlertDescription>
+      </Alert>
+    )}
+
+    {serverError !== null && (
+      <Alert variant="destructive">
+        <AlertCircle className="size-4" />
+        <AlertTitle>Posting Gagal</AlertTitle>
+        <AlertDescription>{serverError}</AlertDescription>
+      </Alert>
+    )}
+
+    {createdTitle !== null && (
+      <Alert>
+        <CheckCircle2 className="text-primary size-4" />
+        <AlertTitle>Barang Berhasil Diposting</AlertTitle>
+        <AlertDescription>
+          {createdTitle} telah dipublikasikan dengan status aktif.
+        </AlertDescription>
+      </Alert>
+    )}
+  </>
+);
+
+interface CreateListingDetailsSectionProps {
+  register: UseFormRegister<CreateListingInput>;
+  control: Control<CreateListingInput>;
+  errors: FieldErrors<CreateListingInput>;
+  isDisabled: boolean;
+}
+
+const CreateListingDetailsSection = ({
+  register,
+  control,
+  errors,
+  isDisabled,
+}: CreateListingDetailsSectionProps) => (
+  <section className="border-border bg-card space-y-4 rounded-xl border p-4 sm:p-5">
+    <h2 className="text-sm font-semibold">Informasi Barang</h2>
+
+    <div className="grid gap-4 md:grid-cols-2">
+      <Field data-invalid={Boolean(errors.title)}>
+        <FieldLabel htmlFor="listing-title">Nama Barang</FieldLabel>
+        <Input
+          id="listing-title"
+          placeholder="Contoh: Kain Perca Katun Combed 30s"
+          disabled={isDisabled}
+          aria-invalid={Boolean(errors.title)}
+          {...register("title")}
+        />
+        <FieldError errors={[errors.title]} />
+      </Field>
+
+      <Field data-invalid={Boolean(errors.category)}>
+        <FieldLabel htmlFor="listing-category">Jenis Barang</FieldLabel>
+        <Controller
+          name="category"
+          control={control}
+          render={({ field }) => (
+            <Select
+              value={field.value ?? ""}
+              onValueChange={(value) => {
+                if (value !== null) {
+                  field.onChange(value);
+                }
+              }}
+              disabled={isDisabled}
+            >
+              <SelectTrigger
+                id="listing-category"
+                aria-invalid={Boolean(errors.category)}
+              >
+                <SelectValue placeholder="Pilih jenis barang" />
+              </SelectTrigger>
+              <SelectContent>
+                {LISTING_CATEGORIES.map((category) => (
+                  <SelectItem key={category} value={category}>
+                    {CATEGORY_LABELS[category]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        />
+        <FieldError errors={[errors.category]} />
+      </Field>
+    </div>
+
+    <Field data-invalid={Boolean(errors.description)}>
+      <FieldLabel htmlFor="listing-description">Deskripsi</FieldLabel>
+      <Textarea
+        id="listing-description"
+        rows={4}
+        placeholder="Jelaskan kondisi barang, ukuran/bahan, serta ketentuan pengambilan."
+        disabled={isDisabled}
+        aria-invalid={Boolean(errors.description)}
+        {...register("description")}
+      />
+      <FieldError errors={[errors.description]} />
+    </Field>
+  </section>
+);
+
+interface CreateListingOfferSectionProps {
+  register: UseFormRegister<CreateListingInput>;
+  control: Control<CreateListingInput>;
+  errors: FieldErrors<CreateListingInput>;
+  listingType: ListingType;
+  isDisabled: boolean;
+  onListingTypeChange: (nextType: ListingType) => void;
+}
+
+const CreateListingOfferSection = ({
+  register,
+  control,
+  errors,
+  listingType,
+  isDisabled,
+  onListingTypeChange,
+}: CreateListingOfferSectionProps) => (
+  <section className="border-border bg-card space-y-4 rounded-xl border p-4 sm:p-5">
+    <h2 className="text-sm font-semibold">Penawaran, Stok, & Harga</h2>
+
+    <Field data-invalid={Boolean(errors.listingType)}>
+      <FieldLabel>Tipe Penawaran</FieldLabel>
+      <Controller
+        name="listingType"
+        control={control}
+        render={({ field }) => (
+          <RadioGroup
+            value={field.value}
+            onValueChange={(value: unknown) => {
+              if (value === "paid" || value === "free") {
+                onListingTypeChange(value);
+              }
+            }}
+            disabled={isDisabled}
+            className="grid gap-3 sm:grid-cols-2"
+          >
+            <label
+              htmlFor="listing-type-paid"
+              className="border-border flex cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2.5 text-sm"
+            >
+              <RadioGroupItem id="listing-type-paid" value="paid" />
+              <span>Jual (Berbayar)</span>
+            </label>
+            <label
+              htmlFor="listing-type-free"
+              className="border-border flex cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2.5 text-sm"
+            >
+              <RadioGroupItem id="listing-type-free" value="free" />
+              <span>Gratis</span>
+            </label>
+          </RadioGroup>
+        )}
+      />
+      <FieldError errors={[errors.listingType]} />
+    </Field>
+
+    <div className="grid gap-4 sm:grid-cols-3">
+      <Field data-invalid={Boolean(errors.stockQuantity)}>
+        <FieldLabel htmlFor="listing-stock">Jumlah Stok</FieldLabel>
+        <Input
+          id="listing-stock"
+          type="number"
+          min={1}
+          step={1}
+          disabled={isDisabled}
+          aria-invalid={Boolean(errors.stockQuantity)}
+          {...register("stockQuantity", {
+            setValueAs: parseIntegerInput,
+          })}
+        />
+        <FieldError errors={[errors.stockQuantity]} />
+      </Field>
+
+      <Field data-invalid={Boolean(errors.unit)}>
+        <FieldLabel htmlFor="listing-unit">Satuan</FieldLabel>
+        <Input
+          id="listing-unit"
+          placeholder="kg, pcs, meter, karung"
+          disabled={isDisabled}
+          aria-invalid={Boolean(errors.unit)}
+          {...register("unit")}
+        />
+        <FieldError errors={[errors.unit]} />
+      </Field>
+
+      {listingType === "paid" && (
+        <Field data-invalid={Boolean(errors.pricePerUnit)}>
+          <FieldLabel htmlFor="listing-price">Harga per Satuan (Rp)</FieldLabel>
+          <Input
+            id="listing-price"
+            type="number"
+            min={1}
+            step={1}
+            placeholder="Contoh: 15000"
+            disabled={isDisabled}
+            aria-invalid={Boolean(errors.pricePerUnit)}
+            {...register("pricePerUnit", {
+              setValueAs: parseIntegerInput,
+            })}
+          />
+          <FieldError errors={[errors.pricePerUnit]} />
+        </Field>
+      )}
+    </div>
+  </section>
+);
 
 interface CreateListingFormProps {
   isVerifiedSupplier: boolean;
@@ -175,42 +413,11 @@ export const CreateListingForm = ({
         </p>
       </div>
 
-      {!isVerifiedSupplier && (
-        <Alert variant="destructive">
-          <ShieldAlert className="size-4" />
-          <AlertTitle>Akun Pemasok Belum Terverifikasi</AlertTitle>
-          <AlertDescription className="space-y-2">
-            <p>
-              Hanya Pemasok terverifikasi yang dapat memposting barang. Lengkapi
-              profil usaha dan tunggu persetujuan Admin terlebih dahulu.
-            </p>
-            <Link
-              href="/profile"
-              className="inline-block font-medium underline underline-offset-4"
-            >
-              Lihat status verifikasi profil
-            </Link>
-          </AlertDescription>
-        </Alert>
-      )}
-
-      {serverError !== null && (
-        <Alert variant="destructive">
-          <AlertCircle className="size-4" />
-          <AlertTitle>Posting Gagal</AlertTitle>
-          <AlertDescription>{serverError}</AlertDescription>
-        </Alert>
-      )}
-
-      {createdTitle !== null && (
-        <Alert>
-          <CheckCircle2 className="text-primary size-4" />
-          <AlertTitle>Barang Berhasil Diposting</AlertTitle>
-          <AlertDescription>
-            {createdTitle} telah dipublikasikan dengan status aktif.
-          </AlertDescription>
-        </Alert>
-      )}
+      <CreateListingAlerts
+        isVerifiedSupplier={isVerifiedSupplier}
+        serverError={serverError}
+        createdTitle={createdTitle}
+      />
 
       <form
         onSubmit={(event) => {
@@ -219,161 +426,21 @@ export const CreateListingForm = ({
         className="grid gap-6 lg:grid-cols-12 lg:items-start"
       >
         <div className="space-y-6 lg:col-span-8">
-          <section className="border-border bg-card space-y-4 rounded-xl border p-4 sm:p-5">
-            <h2 className="text-sm font-semibold">Informasi Barang</h2>
+          <CreateListingDetailsSection
+            register={register}
+            control={control}
+            errors={errors}
+            isDisabled={isDisabled}
+          />
 
-            <div className="grid gap-4 md:grid-cols-2">
-              <Field data-invalid={Boolean(errors.title)}>
-                <FieldLabel htmlFor="listing-title">Nama Barang</FieldLabel>
-                <Input
-                  id="listing-title"
-                  placeholder="Contoh: Kain Perca Katun Combed 30s"
-                  disabled={isDisabled}
-                  aria-invalid={Boolean(errors.title)}
-                  {...register("title")}
-                />
-                <FieldError errors={[errors.title]} />
-              </Field>
-
-              <Field data-invalid={Boolean(errors.category)}>
-                <FieldLabel htmlFor="listing-category">Jenis Barang</FieldLabel>
-                <Controller
-                  name="category"
-                  control={control}
-                  render={({ field }) => (
-                    <Select
-                      value={field.value ?? ""}
-                      onValueChange={(value) => {
-                        if (value !== null) {
-                          field.onChange(value);
-                        }
-                      }}
-                      disabled={isDisabled}
-                    >
-                      <SelectTrigger
-                        id="listing-category"
-                        aria-invalid={Boolean(errors.category)}
-                      >
-                        <SelectValue placeholder="Pilih jenis barang" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {LISTING_CATEGORIES.map((category) => (
-                          <SelectItem key={category} value={category}>
-                            {CATEGORY_LABELS[category]}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-                <FieldError errors={[errors.category]} />
-              </Field>
-            </div>
-
-            <Field data-invalid={Boolean(errors.description)}>
-              <FieldLabel htmlFor="listing-description">Deskripsi</FieldLabel>
-              <Textarea
-                id="listing-description"
-                rows={4}
-                placeholder="Jelaskan kondisi barang, ukuran/bahan, serta ketentuan pengambilan."
-                disabled={isDisabled}
-                aria-invalid={Boolean(errors.description)}
-                {...register("description")}
-              />
-              <FieldError errors={[errors.description]} />
-            </Field>
-          </section>
-
-          <section className="border-border bg-card space-y-4 rounded-xl border p-4 sm:p-5">
-            <h2 className="text-sm font-semibold">Penawaran, Stok, & Harga</h2>
-
-            <Field data-invalid={Boolean(errors.listingType)}>
-              <FieldLabel>Tipe Penawaran</FieldLabel>
-              <Controller
-                name="listingType"
-                control={control}
-                render={({ field }) => (
-                  <RadioGroup
-                    value={field.value}
-                    onValueChange={(value) => {
-                      if (value === "paid" || value === "free") {
-                        handleListingTypeChange(value);
-                      }
-                    }}
-                    disabled={isDisabled}
-                    className="grid gap-3 sm:grid-cols-2"
-                  >
-                    <label
-                      htmlFor="listing-type-paid"
-                      className="border-border flex cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2.5 text-sm"
-                    >
-                      <RadioGroupItem id="listing-type-paid" value="paid" />
-                      <span>Jual (Berbayar)</span>
-                    </label>
-                    <label
-                      htmlFor="listing-type-free"
-                      className="border-border flex cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2.5 text-sm"
-                    >
-                      <RadioGroupItem id="listing-type-free" value="free" />
-                      <span>Gratis</span>
-                    </label>
-                  </RadioGroup>
-                )}
-              />
-              <FieldError errors={[errors.listingType]} />
-            </Field>
-
-            <div className="grid gap-4 sm:grid-cols-3">
-              <Field data-invalid={Boolean(errors.stockQuantity)}>
-                <FieldLabel htmlFor="listing-stock">Jumlah Stok</FieldLabel>
-                <Input
-                  id="listing-stock"
-                  type="number"
-                  min={1}
-                  step={1}
-                  disabled={isDisabled}
-                  aria-invalid={Boolean(errors.stockQuantity)}
-                  {...register("stockQuantity", {
-                    setValueAs: parseIntegerInput,
-                  })}
-                />
-                <FieldError errors={[errors.stockQuantity]} />
-              </Field>
-
-              <Field data-invalid={Boolean(errors.unit)}>
-                <FieldLabel htmlFor="listing-unit">Satuan</FieldLabel>
-                <Input
-                  id="listing-unit"
-                  placeholder="kg, pcs, meter, karung"
-                  disabled={isDisabled}
-                  aria-invalid={Boolean(errors.unit)}
-                  {...register("unit")}
-                />
-                <FieldError errors={[errors.unit]} />
-              </Field>
-
-              {listingType === "paid" && (
-                <Field data-invalid={Boolean(errors.pricePerUnit)}>
-                  <FieldLabel htmlFor="listing-price">
-                    Harga per Satuan (Rp)
-                  </FieldLabel>
-                  <Input
-                    id="listing-price"
-                    type="number"
-                    min={1}
-                    step={1}
-                    placeholder="Contoh: 15000"
-                    disabled={isDisabled}
-                    aria-invalid={Boolean(errors.pricePerUnit)}
-                    {...register("pricePerUnit", {
-                      setValueAs: parseIntegerInput,
-                    })}
-                  />
-                  <FieldError errors={[errors.pricePerUnit]} />
-                </Field>
-              )}
-            </div>
-          </section>
+          <CreateListingOfferSection
+            register={register}
+            control={control}
+            errors={errors}
+            listingType={listingType}
+            isDisabled={isDisabled}
+            onListingTypeChange={handleListingTypeChange}
+          />
 
           <section className="border-border bg-card space-y-4 rounded-xl border p-4 sm:p-5">
             <h2 className="text-sm font-semibold">Lokasi Barang</h2>

@@ -121,7 +121,7 @@ describe("Supplier My Listings & Ownership (integration)", () => {
         description: "Kain sisa produksi aktif siap diolah.",
         stockQuantity: 12,
         unit: "kg",
-        pricePerUnit: BigInt(15_000),
+        pricePerUnit: 15_000,
         regencyId: REGENCY_ID,
         districtId: DISTRICT_ID,
         status: "active",
@@ -135,6 +135,7 @@ describe("Supplier My Listings & Ownership (integration)", () => {
         },
       },
     });
+
     supplierAActiveId = createdA1.id;
 
     await prisma.listing.create({
@@ -162,7 +163,7 @@ describe("Supplier My Listings & Ownership (integration)", () => {
         description: "Palet kayu bekas yang sudah ditutup pemasok.",
         stockQuantity: 4,
         unit: "unit",
-        pricePerUnit: BigInt(45_000),
+        pricePerUnit: 45_000,
         regencyId: REGENCY_ID,
         districtId: DISTRICT_ID,
         status: "closed",
@@ -179,12 +180,13 @@ describe("Supplier My Listings & Ownership (integration)", () => {
         description: "Sisa benang jahit milik Pemasok B.",
         stockQuantity: 8,
         unit: "roll",
-        pricePerUnit: BigInt(9000),
+        pricePerUnit: 9000,
         regencyId: REGENCY_ID,
         districtId: DISTRICT_ID,
         status: "active",
       },
     });
+
     supplierBActiveId = createdB1.id;
   });
 

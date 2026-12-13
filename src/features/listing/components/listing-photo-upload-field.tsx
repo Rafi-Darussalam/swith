@@ -2,6 +2,7 @@
 
 import { Image as ImageIcon, Loader2, Trash2, Upload } from "lucide-react";
 import { useId, useState } from "react";
+import { z } from "zod";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -36,24 +37,15 @@ const formatFileSize = (bytes: number) => {
   return `${(bytes / BYTES_PER_MB).toFixed(1)} MB`;
 };
 
-const extractErrorMessage = (body: unknown) => {
-  if (typeof body !== "object" || body === null || !("error" in body)) {
-    return null;
-  }
+const uploadErrorResponseSchema = z.object({
+  error: z.object({
+    message: z.string(),
+  }),
+});
 
-  const errorObj = body.error;
-
-  if (
-    typeof errorObj === "object" &&
-    errorObj !== null &&
-    "message" in errorObj &&
-    typeof errorObj.message === "string"
-  ) {
-    return errorObj.message;
-  }
-
-  return null;
-};
+const uploadSuccessResponseSchema = z.object({
+  data: listingPhotoInputSchema,
+});
 
 const uploadSinglePhoto = async (file: File) => {
   const formData = new FormData();
@@ -64,36 +56,26 @@ const uploadSinglePhoto = async (file: File) => {
     body: formData,
   });
 
-  const body: unknown = await response.json().catch(() => null);
-
   if (!response.ok) {
+    const errorPayload: unknown = await response.json().catch(() => null);
+    const parsedError = uploadErrorResponseSchema.safeParse(errorPayload);
+
     throw new Error(
-      extractErrorMessage(body) ?? "Gagal mengunggah foto barang."
+      parsedError.success
+        ? parsedError.data.error.message
+        : "Gagal mengunggah foto barang."
     );
   }
 
-  if (typeof body !== "object" || body === null || !("data" in body)) {
-    throw new Error("Respons unggah foto tidak valid.");
-  }
+  const successPayload: unknown = await response.json().catch(() => null);
+  const parsedSuccess = uploadSuccessResponseSchema.safeParse(successPayload);
 
-  const dataObj = body.data;
-
-  if (typeof dataObj !== "object" || dataObj === null) {
-    throw new Error("Respons unggah foto tidak valid.");
-  }
-
-  const parsed = listingPhotoInputSchema.safeParse({
-    storageKey: "storageKey" in dataObj ? dataObj.storageKey : undefined,
-    mimeType: "mimeType" in dataObj ? dataObj.mimeType : undefined,
-    sizeBytes: "sizeBytes" in dataObj ? dataObj.sizeBytes : undefined,
-  });
-
-  if (!parsed.success) {
+  if (!parsedSuccess.success) {
     throw new Error("Data foto dari server tidak valid.");
   }
 
   return {
-    ...parsed.data,
+    ...parsedSuccess.data.data,
     name: file.name,
   } satisfies UploadedListingPhoto;
 };
@@ -142,22 +124,19 @@ export const ListingPhotoUploadField = ({
     setIsUploading(true);
 
     try {
-      const uploadedPhotos: UploadedListingPhoto[] = [];
-
-      for (const file of selected) {
-        const uploaded = await uploadSinglePhoto(file);
-        uploadedPhotos.push(uploaded);
-      }
+      const uploadedPhotos = await Promise.all(
+        selected.map((file) => uploadSinglePhoto(file))
+      );
 
       onChange([...value, ...uploadedPhotos]);
+      setIsUploading(false);
     } catch (uploadError) {
+      setIsUploading(false);
       setLocalError(
         uploadError instanceof Error
           ? uploadError.message
           : "Gagal mengunggah foto barang."
       );
-    } finally {
-      setIsUploading(false);
     }
   };
 
@@ -168,6 +147,7 @@ export const ListingPhotoUploadField = ({
 
   const displayError = localError ?? error;
   const hasError = Boolean(displayError);
+
   const isInputDisabled =
     disabled || isUploading || value.length >= LISTING_PHOTO_MAX_COUNT;
 

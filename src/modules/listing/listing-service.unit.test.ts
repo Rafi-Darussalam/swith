@@ -1,6 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { DomainError } from "@/lib/errors";
+import type { SecurityLogEntry } from "@/lib/logger";
 import type {
   CreateListingInput,
   UpdateListingInput,
@@ -29,7 +30,8 @@ const SAMPLE_LISTING_ITEM: SupplierListingItem = {
   category: "bahan_sisa_produksi",
   listingType: "paid",
   title: "Kain Perca Katun Combed 30s",
-  description: "Sisa potongan kain katun bersih dan layak pakai untuk kerajinan.",
+  description:
+    "Sisa potongan kain katun bersih dan layak pakai untuk kerajinan.",
   stockQuantity: 20,
   unit: "kg",
   pricePerUnit: 15_000,
@@ -66,7 +68,8 @@ const VALID_INPUT: CreateListingInput = {
   category: "bahan_sisa_produksi",
   listingType: "paid",
   title: "Kain Perca Katun Combed 30s",
-  description: "Sisa potongan kain katun bersih dan layak pakai untuk kerajinan.",
+  description:
+    "Sisa potongan kain katun bersih dan layak pakai untuk kerajinan.",
   stockQuantity: 20,
   unit: "kg",
   pricePerUnit: 15_000,
@@ -81,20 +84,73 @@ const VALID_INPUT: CreateListingInput = {
   ],
 };
 
-const createDeps = (overrides: Partial<ListingServiceDependencies> = {}) =>
-  ({
-    findSupplierVerification: vi.fn(
-      async () =>
-        await Promise.resolve({
-          verificationStatus: "verified" as const,
-          hasActiveSubmission: true,
-        })
-    ),
-    isValidRegion: vi.fn(async () => await Promise.resolve(true)),
-    insertListing: vi.fn<ListingServiceDependencies["insertListing"]>(
-      async (params) =>
-        await Promise.resolve({
-          id: "listing-1",
+interface TestDepsState {
+  insertCalls: Parameters<ListingServiceDependencies["insertListing"]>[0][];
+  findListingsCalls: string[];
+  updateCalls: Parameters<
+    ListingServiceDependencies["updateListingWithOptimisticLock"]
+  >[0][];
+  securityEvents: SecurityLogEntry[];
+}
+
+const createDeps = (overrides: Partial<ListingServiceDependencies> = {}) => {
+  const state: TestDepsState = {
+    insertCalls: [],
+    findListingsCalls: [],
+    updateCalls: [],
+    securityEvents: [],
+  };
+
+  const deps: ListingServiceDependencies = {
+    findSupplierVerification: async () =>
+      await Promise.resolve({
+        verificationStatus: "verified" as const,
+        hasActiveSubmission: true,
+      }),
+    isValidRegion: async () => await Promise.resolve(true),
+    insertListing: async (params) => {
+      state.insertCalls.push(params);
+
+      return await Promise.resolve({
+        id: "listing-1",
+        category: params.category,
+        listingType: params.listingType,
+        title: params.title,
+        description: params.description,
+        stockQuantity: params.stockQuantity,
+        unit: params.unit,
+        pricePerUnit: params.pricePerUnit,
+        regencyId: params.regencyId,
+        districtId: params.districtId,
+        status: "active" as const,
+        version: 1,
+        createdAt: "2026-12-13T00:00:00.000Z",
+        photos: params.photos.map((photo, index) => ({
+          id: `photo-${index + 1}`,
+          storageKey: photo.storageKey,
+          mimeType: photo.mimeType,
+          sizeBytes: photo.sizeBytes,
+          sortOrder: index + 1,
+        })),
+      });
+    },
+    findListingsBySupplier: async (supplierUserId) => {
+      state.findListingsCalls.push(supplierUserId);
+
+      return await Promise.resolve([SAMPLE_LISTING_ITEM]);
+    },
+    findListingByIdForOwnership: async () =>
+      await Promise.resolve({
+        supplierUserId: SUPPLIER_ACTOR.userId,
+        listing: SAMPLE_LISTING_DETAIL,
+      }),
+    updateListingWithOptimisticLock: async (params) => {
+      state.updateCalls.push(params);
+
+      return await Promise.resolve({
+        status: "updated" as const,
+        listing: {
+          ...SAMPLE_LISTING_DETAIL,
           category: params.category,
           listingType: params.listingType,
           title: params.title,
@@ -102,86 +158,45 @@ const createDeps = (overrides: Partial<ListingServiceDependencies> = {}) =>
           stockQuantity: params.stockQuantity,
           unit: params.unit,
           pricePerUnit: params.pricePerUnit,
-          regencyId: params.regencyId,
-          districtId: params.districtId,
-          status: "active" as const,
-          version: 1,
-          createdAt: "2026-12-13T00:00:00.000Z",
-          photos: params.photos.map((photo, index) => ({
-            id: `photo-${index + 1}`,
-            storageKey: photo.storageKey,
-            mimeType: photo.mimeType,
-            sizeBytes: photo.sizeBytes,
-            sortOrder: index + 1,
-          })),
-        })
-    ),
-    findListingsBySupplier: vi.fn<
-      ListingServiceDependencies["findListingsBySupplier"]
-    >(async () => await Promise.resolve([SAMPLE_LISTING_ITEM])),
-    findListingByIdForOwnership: vi.fn<
-      ListingServiceDependencies["findListingByIdForOwnership"]
-    >(
-      async () =>
-        await Promise.resolve({
-          supplierUserId: SUPPLIER_ACTOR.userId,
-          listing: SAMPLE_LISTING_DETAIL,
-        })
-    ),
-    updateListingWithOptimisticLock: vi.fn<
-      ListingServiceDependencies["updateListingWithOptimisticLock"]
-    >(
-      async (params) =>
-        await Promise.resolve({
-          status: "updated" as const,
-          listing: {
-            ...SAMPLE_LISTING_DETAIL,
-            category: params.category,
-            listingType: params.listingType,
-            title: params.title,
-            description: params.description,
-            stockQuantity: params.stockQuantity,
-            unit: params.unit,
-            pricePerUnit: params.pricePerUnit,
-            status: params.nextStatus,
-            version: params.expectedVersion + 1,
-          },
-        })
-    ),
-    closeListingAtomically: vi.fn<
-      ListingServiceDependencies["closeListingAtomically"]
-    >(
-      async ({ listingId }) =>
-        await Promise.resolve({
-          id: listingId,
-          status: "closed" as const,
-          closedAt: "2026-12-13T12:00:00.000Z",
-          rejectedFreeRequestCount: 0,
-        })
-    ),
-    logSecurityEvent: vi.fn(),
+          status: params.nextStatus,
+          version: params.expectedVersion + 1,
+        },
+      });
+    },
+    closeListingAtomically: async ({ listingId }) =>
+      await Promise.resolve({
+        id: listingId,
+        status: "closed" as const,
+        closedAt: "2026-12-13T12:00:00.000Z",
+        rejectedFreeRequestCount: 0,
+      }),
+    logSecurityEvent: (entry) => {
+      state.securityEvents.push(entry);
+    },
     ...overrides,
-  }) satisfies ListingServiceDependencies;
+  };
+
+  return { deps, state };
+};
 
 describe("createListingService", () => {
   it("creates an active paid listing for a verified supplier", async () => {
-    const deps = createDeps();
+    const { deps, state } = createDeps();
     const service = createListingService(deps);
 
     const created = await service.createListing(SUPPLIER_ACTOR, VALID_INPUT);
 
     expect(created.status).toBe("active");
     expect(created.pricePerUnit).toBe(15_000);
-    expect(deps.insertListing).toHaveBeenCalledWith(
-      expect.objectContaining({
-        supplierUserId: SUPPLIER_ACTOR.userId,
-        pricePerUnit: 15_000,
-      })
-    );
+    expect(state.insertCalls).toHaveLength(1);
+    expect(state.insertCalls[0]).toMatchObject({
+      supplierUserId: SUPPLIER_ACTOR.userId,
+      pricePerUnit: 15_000,
+    });
   });
 
   it("creates an active free listing with null pricePerUnit", async () => {
-    const deps = createDeps();
+    const { deps } = createDeps();
     const service = createListingService(deps);
 
     const created = await service.createListing(SUPPLIER_ACTOR, {
@@ -195,7 +210,7 @@ describe("createListingService", () => {
   });
 
   it("rejects non-supplier roles (SR-060)", async () => {
-    const deps = createDeps();
+    const { deps, state } = createDeps();
     const service = createListingService(deps);
 
     await expect(
@@ -205,19 +220,18 @@ describe("createListingService", () => {
       )
     ).rejects.toThrow(DomainError);
 
-    expect(deps.insertListing).not.toHaveBeenCalled();
+    expect(state.insertCalls).toHaveLength(0);
   });
 
-  it("rejects unverified suppliers regardless of status (SR-060)", async () => {
-    for (const status of ["unsubmitted", "pending", "rejected"] as const) {
-      const deps = createDeps({
-        findSupplierVerification: vi.fn(
-          async () =>
-            await Promise.resolve({
-              verificationStatus: status,
-              hasActiveSubmission: false,
-            })
-        ),
+  it.each(["unsubmitted", "pending", "rejected"] as const)(
+    "rejects unverified suppliers with status %s (SR-060)",
+    async (status) => {
+      const { deps, state } = createDeps({
+        findSupplierVerification: async () =>
+          await Promise.resolve({
+            verificationStatus: status,
+            hasActiveSubmission: false,
+          }),
       });
 
       const service = createListingService(deps);
@@ -229,13 +243,13 @@ describe("createListingService", () => {
         httpStatus: 403,
       });
 
-      expect(deps.insertListing).not.toHaveBeenCalled();
+      expect(state.insertCalls).toHaveLength(0);
     }
-  });
+  );
 
   it("rejects invalid regency/district combinations", async () => {
-    const deps = createDeps({
-      isValidRegion: vi.fn(async () => await Promise.resolve(false)),
+    const { deps, state } = createDeps({
+      isValidRegion: async () => await Promise.resolve(false),
     });
 
     const service = createListingService(deps);
@@ -247,11 +261,11 @@ describe("createListingService", () => {
       httpStatus: 400,
     });
 
-    expect(deps.insertListing).not.toHaveBeenCalled();
+    expect(state.insertCalls).toHaveLength(0);
   });
 
   it("rejects duplicate photo storage keys", async () => {
-    const deps = createDeps();
+    const { deps, state } = createDeps();
     const service = createListingService(deps);
 
     await expect(
@@ -264,24 +278,22 @@ describe("createListingService", () => {
       httpStatus: 400,
     });
 
-    expect(deps.insertListing).not.toHaveBeenCalled();
+    expect(state.insertCalls).toHaveLength(0);
   });
 
   it("lists only listings owned by the authenticated verified supplier", async () => {
-    const deps = createDeps();
+    const { deps, state } = createDeps();
     const service = createListingService(deps);
 
     const listings = await service.listSupplierListings(SUPPLIER_ACTOR);
 
     expect(listings).toHaveLength(1);
     expect(listings[0]?.id).toBe(SAMPLE_LISTING_ID);
-    expect(deps.findListingsBySupplier).toHaveBeenCalledWith(
-      SUPPLIER_ACTOR.userId
-    );
+    expect(state.findListingsCalls).toEqual([SUPPLIER_ACTOR.userId]);
   });
 
   it("rejects listSupplierListings for non-supplier roles (SR-060)", async () => {
-    const deps = createDeps();
+    const { deps, state } = createDeps();
     const service = createListingService(deps);
 
     await expect(
@@ -291,19 +303,18 @@ describe("createListingService", () => {
       httpStatus: 403,
     });
 
-    expect(deps.findListingsBySupplier).not.toHaveBeenCalled();
+    expect(state.findListingsCalls).toHaveLength(0);
   });
 
   it("rejects listSupplierListings for unverified suppliers (SR-060)", async () => {
-    const deps = createDeps({
-      findSupplierVerification: vi.fn(
-        async () =>
-          await Promise.resolve({
-            verificationStatus: "pending" as const,
-            hasActiveSubmission: false,
-          })
-      ),
+    const { deps, state } = createDeps({
+      findSupplierVerification: async () =>
+        await Promise.resolve({
+          verificationStatus: "pending" as const,
+          hasActiveSubmission: false,
+        }),
     });
+
     const service = createListingService(deps);
 
     await expect(
@@ -313,11 +324,11 @@ describe("createListingService", () => {
       httpStatus: 403,
     });
 
-    expect(deps.findListingsBySupplier).not.toHaveBeenCalled();
+    expect(state.findListingsCalls).toHaveLength(0);
   });
 
   it("returns owned listing detail for the owner", async () => {
-    const deps = createDeps();
+    const { deps } = createDeps();
     const service = createListingService(deps);
 
     const listing = await service.getSupplierListingById(
@@ -330,15 +341,14 @@ describe("createListingService", () => {
   });
 
   it("rejects reading another supplier's listing (SR-060)", async () => {
-    const deps = createDeps({
-      findListingByIdForOwnership: vi.fn(
-        async () =>
-          await Promise.resolve({
-            supplierUserId: "supplier-other",
-            listing: SAMPLE_LISTING_DETAIL,
-          })
-      ),
+    const { deps, state } = createDeps({
+      findListingByIdForOwnership: async () =>
+        await Promise.resolve({
+          supplierUserId: "supplier-other",
+          listing: SAMPLE_LISTING_DETAIL,
+        }),
     });
+
     const service = createListingService(deps);
 
     await expect(
@@ -348,7 +358,7 @@ describe("createListingService", () => {
       httpStatus: 403,
     });
 
-    expect(deps.logSecurityEvent).toHaveBeenCalledWith(
+    expect(state.securityEvents).toContainEqual(
       expect.objectContaining({
         event: "listing.read_owned.forbidden_owner",
         outcome: "denied",
@@ -357,9 +367,10 @@ describe("createListingService", () => {
   });
 
   it("returns NOT_FOUND when listing id is invalid or does not exist", async () => {
-    const deps = createDeps({
-      findListingByIdForOwnership: vi.fn(async () => await Promise.resolve(null)),
+    const { deps } = createDeps({
+      findListingByIdForOwnership: async () => await Promise.resolve(null),
     });
+
     const service = createListingService(deps);
 
     await expect(
@@ -378,7 +389,7 @@ describe("createListingService", () => {
   });
 
   it("updates an owned listing and transitions stock status consistently (SR-061)", async () => {
-    const deps = createDeps();
+    const { deps } = createDeps();
     const service = createListingService(deps);
 
     const updateInput: UpdateListingInput = {
@@ -397,15 +408,14 @@ describe("createListingService", () => {
   });
 
   it("keeps a closed listing closed even when stock is updated > 0 (SR-061)", async () => {
-    const deps = createDeps({
-      findListingByIdForOwnership: vi.fn(
-        async () =>
-          await Promise.resolve({
-            supplierUserId: SUPPLIER_ACTOR.userId,
-            listing: { ...SAMPLE_LISTING_DETAIL, status: "closed" as const },
-          })
-      ),
+    const { deps } = createDeps({
+      findListingByIdForOwnership: async () =>
+        await Promise.resolve({
+          supplierUserId: SUPPLIER_ACTOR.userId,
+          listing: { ...SAMPLE_LISTING_DETAIL, status: "closed" as const },
+        }),
     });
+
     const service = createListingService(deps);
 
     const updated = await service.updateListing(SUPPLIER_ACTOR, {
@@ -419,15 +429,14 @@ describe("createListingService", () => {
   });
 
   it("rejects updating another supplier's listing (SR-060)", async () => {
-    const deps = createDeps({
-      findListingByIdForOwnership: vi.fn(
-        async () =>
-          await Promise.resolve({
-            supplierUserId: "supplier-other",
-            listing: SAMPLE_LISTING_DETAIL,
-          })
-      ),
+    const { deps, state } = createDeps({
+      findListingByIdForOwnership: async () =>
+        await Promise.resolve({
+          supplierUserId: "supplier-other",
+          listing: SAMPLE_LISTING_DETAIL,
+        }),
     });
+
     const service = createListingService(deps);
 
     await expect(
@@ -441,19 +450,18 @@ describe("createListingService", () => {
       httpStatus: 403,
     });
 
-    expect(deps.updateListingWithOptimisticLock).not.toHaveBeenCalled();
+    expect(state.updateCalls).toHaveLength(0);
   });
 
   it("locks listingType and unit when active transactions exist (SR-057)", async () => {
-    const deps = createDeps({
-      findListingByIdForOwnership: vi.fn(
-        async () =>
-          await Promise.resolve({
-            supplierUserId: SUPPLIER_ACTOR.userId,
-            listing: { ...SAMPLE_LISTING_DETAIL, hasActiveTransactions: true },
-          })
-      ),
+    const { deps, state } = createDeps({
+      findListingByIdForOwnership: async () =>
+        await Promise.resolve({
+          supplierUserId: SUPPLIER_ACTOR.userId,
+          listing: { ...SAMPLE_LISTING_DETAIL, hasActiveTransactions: true },
+        }),
     });
+
     const service = createListingService(deps);
 
     await expect(
@@ -468,7 +476,7 @@ describe("createListingService", () => {
       httpStatus: 422,
     });
 
-    expect(deps.updateListingWithOptimisticLock).not.toHaveBeenCalled();
+    expect(state.updateCalls).toHaveLength(0);
 
     const updatedPrice = await service.updateListing(SUPPLIER_ACTOR, {
       ...VALID_INPUT,
@@ -481,16 +489,15 @@ describe("createListingService", () => {
   });
 
   it("rejects stale version with latest stock details (SR-047)", async () => {
-    const deps = createDeps({
-      updateListingWithOptimisticLock: vi.fn(
-        async () =>
-          await Promise.resolve({
-            status: "stale_version" as const,
-            currentStockQuantity: 7,
-            currentVersion: 3,
-          })
-      ),
+    const { deps } = createDeps({
+      updateListingWithOptimisticLock: async () =>
+        await Promise.resolve({
+          status: "stale_version" as const,
+          currentStockQuantity: 7,
+          currentVersion: 3,
+        }),
     });
+
     const service = createListingService(deps);
 
     await expect(
@@ -510,17 +517,16 @@ describe("createListingService", () => {
   });
 
   it("closes an owned listing and blocks non-owner or duplicate close (SR-060, SR-061)", async () => {
-    const deps = createDeps({
-      closeListingAtomically: vi.fn(
-        async ({ listingId }) =>
-          await Promise.resolve({
-            id: listingId,
-            status: "closed" as const,
-            closedAt: "2026-12-13T12:00:00.000Z",
-            rejectedFreeRequestCount: 2,
-          })
-      ),
+    const { deps } = createDeps({
+      closeListingAtomically: async ({ listingId }) =>
+        await Promise.resolve({
+          id: listingId,
+          status: "closed" as const,
+          closedAt: "2026-12-13T12:00:00.000Z",
+          rejectedFreeRequestCount: 2,
+        }),
     });
+
     const service = createListingService(deps);
 
     const closed = await service.closeListing(
@@ -531,14 +537,12 @@ describe("createListingService", () => {
     expect(closed.status).toBe("closed");
     expect(closed.rejectedFreeRequestCount).toBe(2);
 
-    const nonOwnerDeps = createDeps({
-      findListingByIdForOwnership: vi.fn(
-        async () =>
-          await Promise.resolve({
-            supplierUserId: "supplier-other",
-            listing: SAMPLE_LISTING_DETAIL,
-          })
-      ),
+    const { deps: nonOwnerDeps } = createDeps({
+      findListingByIdForOwnership: async () =>
+        await Promise.resolve({
+          supplierUserId: "supplier-other",
+          listing: SAMPLE_LISTING_DETAIL,
+        }),
     });
 
     await expect(
@@ -551,14 +555,12 @@ describe("createListingService", () => {
       httpStatus: 403,
     });
 
-    const alreadyClosedDeps = createDeps({
-      findListingByIdForOwnership: vi.fn(
-        async () =>
-          await Promise.resolve({
-            supplierUserId: SUPPLIER_ACTOR.userId,
-            listing: { ...SAMPLE_LISTING_DETAIL, status: "closed" as const },
-          })
-      ),
+    const { deps: alreadyClosedDeps } = createDeps({
+      findListingByIdForOwnership: async () =>
+        await Promise.resolve({
+          supplierUserId: SUPPLIER_ACTOR.userId,
+          listing: { ...SAMPLE_LISTING_DETAIL, status: "closed" as const },
+        }),
     });
 
     await expect(

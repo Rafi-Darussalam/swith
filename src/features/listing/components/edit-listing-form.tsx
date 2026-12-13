@@ -6,6 +6,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
+import type { Control, FieldErrors, UseFormRegister } from "react-hook-form";
+import { z } from "zod";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -30,6 +32,7 @@ import {
 } from "@/shared/schemas/listing";
 import type {
   ListingCategory,
+  ListingType,
   UpdateListingInput,
 } from "@/shared/schemas/listing";
 
@@ -55,11 +58,16 @@ const FORM_FIELDS: readonly (keyof UpdateListingInput)[] = [
   "photos",
 ];
 
+const staleVersionDetailsSchema = z.object({
+  currentStockQuantity: z.number().optional(),
+  currentVersion: z.number().optional(),
+});
+
 const parseIntegerInput = (rawValue: string) => {
   const trimmed = rawValue.trim();
 
   if (trimmed.length === 0) {
-    return undefined;
+    return;
   }
 
   return Number(trimmed);
@@ -76,15 +84,247 @@ const toUploadedPhotos = (listing: SupplierListingDetail) =>
       }) satisfies UploadedListingPhoto
   );
 
+interface EditListingAlertsProps {
+  isClosed: boolean;
+  isLocked: boolean;
+  serverError: string | null;
+}
+
+const EditListingAlerts = ({
+  isClosed,
+  isLocked,
+  serverError,
+}: EditListingAlertsProps) => (
+  <>
+    {isClosed && (
+      <Alert variant="destructive">
+        <AlertCircle className="size-4" />
+        <AlertTitle>Postingan Sudah Ditutup</AlertTitle>
+        <AlertDescription>
+          Postingan yang sudah ditutup tidak dapat diaktifkan kembali.
+        </AlertDescription>
+      </Alert>
+    )}
+
+    {isLocked && (
+      <Alert>
+        <Info className="size-4" />
+        <AlertTitle>Sebagian Field Terkunci</AlertTitle>
+        <AlertDescription>
+          Tipe penawaran (jual/gratis) dan satuan tidak dapat diubah selama
+          masih ada pesanan atau permintaan aktif pada barang ini.
+        </AlertDescription>
+      </Alert>
+    )}
+
+    {serverError !== null && (
+      <Alert variant="destructive">
+        <AlertCircle className="size-4" />
+        <AlertTitle>Perubahan Gagal</AlertTitle>
+        <AlertDescription>{serverError}</AlertDescription>
+      </Alert>
+    )}
+  </>
+);
+
+interface EditListingDetailsSectionProps {
+  register: UseFormRegister<UpdateListingInput>;
+  control: Control<UpdateListingInput>;
+  errors: FieldErrors<UpdateListingInput>;
+  isDisabled: boolean;
+  isLocked: boolean;
+  onListingTypeChange: (nextType: ListingType) => void;
+}
+
+const EditListingDetailsSection = ({
+  register,
+  control,
+  errors,
+  isDisabled,
+  isLocked,
+  onListingTypeChange,
+}: EditListingDetailsSectionProps) => (
+  <section className="border-border bg-card space-y-4 rounded-xl border p-4 sm:p-5">
+    <h2 className="text-sm font-semibold">Informasi Barang</h2>
+
+    <Field data-invalid={Boolean(errors.title)}>
+      <FieldLabel htmlFor="edit-listing-title">Nama Barang</FieldLabel>
+      <Input
+        id="edit-listing-title"
+        disabled={isDisabled}
+        aria-invalid={Boolean(errors.title)}
+        {...register("title")}
+      />
+      <FieldError errors={[errors.title]} />
+    </Field>
+
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <Field data-invalid={Boolean(errors.category)}>
+        <FieldLabel htmlFor="edit-listing-category">Jenis Barang</FieldLabel>
+        <Controller
+          name="category"
+          control={control}
+          render={({ field }) => (
+            <Select
+              value={field.value}
+              onValueChange={(value) => {
+                field.onChange(value ?? "");
+              }}
+              disabled={isDisabled}
+            >
+              <SelectTrigger
+                id="edit-listing-category"
+                className="w-full"
+                aria-invalid={Boolean(errors.category)}
+              >
+                <SelectValue placeholder="Pilih jenis barang" />
+              </SelectTrigger>
+              <SelectContent>
+                {LISTING_CATEGORIES.map((category) => (
+                  <SelectItem key={category} value={category}>
+                    {CATEGORY_LABELS[category]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        />
+        <FieldError errors={[errors.category]} />
+      </Field>
+
+      <Field data-invalid={Boolean(errors.listingType)}>
+        <FieldLabel>Tipe Penawaran</FieldLabel>
+        <Controller
+          name="listingType"
+          control={control}
+          render={({ field }) => (
+            <RadioGroup
+              value={field.value}
+              onValueChange={(value: unknown) => {
+                if (value === "paid" || value === "free") {
+                  onListingTypeChange(value);
+                }
+              }}
+              disabled={isDisabled || isLocked}
+              className="flex h-9 items-center gap-6"
+            >
+              <label
+                htmlFor="edit-listing-type-paid"
+                className="flex cursor-pointer items-center gap-2 text-sm"
+              >
+                <RadioGroupItem id="edit-listing-type-paid" value="paid" />
+                <span>Dijual</span>
+              </label>
+              <label
+                htmlFor="edit-listing-type-free"
+                className="flex cursor-pointer items-center gap-2 text-sm"
+              >
+                <RadioGroupItem id="edit-listing-type-free" value="free" />
+                <span>Gratis</span>
+              </label>
+            </RadioGroup>
+          )}
+        />
+        <FieldError errors={[errors.listingType]} />
+      </Field>
+    </div>
+
+    <Field data-invalid={Boolean(errors.description)}>
+      <FieldLabel htmlFor="edit-listing-description">
+        Deskripsi Barang
+      </FieldLabel>
+      <Textarea
+        id="edit-listing-description"
+        rows={4}
+        disabled={isDisabled}
+        aria-invalid={Boolean(errors.description)}
+        {...register("description")}
+      />
+      <FieldError errors={[errors.description]} />
+    </Field>
+  </section>
+);
+
+interface EditListingPricingSectionProps {
+  register: UseFormRegister<UpdateListingInput>;
+  errors: FieldErrors<UpdateListingInput>;
+  listingType: ListingType;
+  isDisabled: boolean;
+  isLocked: boolean;
+}
+
+const EditListingPricingSection = ({
+  register,
+  errors,
+  listingType,
+  isDisabled,
+  isLocked,
+}: EditListingPricingSectionProps) => (
+  <section className="border-border bg-card space-y-4 rounded-xl border p-4 sm:p-5">
+    <h2 className="text-sm font-semibold">Stok & Harga</h2>
+
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <Field data-invalid={Boolean(errors.stockQuantity)}>
+        <FieldLabel htmlFor="edit-listing-stock">Jumlah Stok</FieldLabel>
+        <Input
+          id="edit-listing-stock"
+          type="number"
+          min={0}
+          step={1}
+          disabled={isDisabled}
+          aria-invalid={Boolean(errors.stockQuantity)}
+          {...register("stockQuantity", {
+            setValueAs: parseIntegerInput,
+          })}
+        />
+        <FieldError errors={[errors.stockQuantity]} />
+      </Field>
+
+      <Field data-invalid={Boolean(errors.unit)}>
+        <FieldLabel htmlFor="edit-listing-unit">Satuan</FieldLabel>
+        <Input
+          id="edit-listing-unit"
+          disabled={isDisabled || isLocked}
+          aria-invalid={Boolean(errors.unit)}
+          {...register("unit")}
+        />
+        <FieldError errors={[errors.unit]} />
+      </Field>
+
+      {listingType === "paid" && (
+        <Field data-invalid={Boolean(errors.pricePerUnit)}>
+          <FieldLabel htmlFor="edit-listing-price">
+            Harga per Satuan (Rp)
+          </FieldLabel>
+          <Input
+            id="edit-listing-price"
+            type="number"
+            min={1}
+            step={1}
+            disabled={isDisabled}
+            aria-invalid={Boolean(errors.pricePerUnit)}
+            {...register("pricePerUnit", {
+              setValueAs: parseIntegerInput,
+            })}
+          />
+          <FieldError errors={[errors.pricePerUnit]} />
+        </Field>
+      )}
+    </div>
+  </section>
+);
+
 interface EditListingFormProps {
   listing: SupplierListingDetail;
 }
 
 export const EditListingForm = ({ listing }: EditListingFormProps) => {
   const router = useRouter();
+
   const [photos, setPhotos] = useState<UploadedListingPhoto[]>(() =>
     toUploadedPhotos(listing)
   );
+
   const [serverError, setServerError] = useState<string | null>(null);
 
   const {
@@ -133,6 +373,14 @@ export const EditListingForm = ({ listing }: EditListingFormProps) => {
     );
   };
 
+  const handleListingTypeChange = (nextType: ListingType) => {
+    setValue("listingType", nextType, { shouldValidate: true });
+
+    if (nextType === "free") {
+      setValue("pricePerUnit", null, { shouldValidate: true });
+    }
+  };
+
   const onSubmit = async (data: UpdateListingInput) => {
     setServerError(null);
 
@@ -145,15 +393,20 @@ export const EditListingForm = ({ listing }: EditListingFormProps) => {
 
     if (!result.ok) {
       if (result.error.code === "STALE_VERSION") {
-        const currentStock = result.error.details?.currentStockQuantity;
-        const currentVersion = result.error.details?.currentVersion;
+        const parsedDetails = staleVersionDetailsSchema.safeParse(
+          result.error.details
+        );
 
-        if (typeof currentStock === "number") {
-          setValue("stockQuantity", currentStock, { shouldValidate: true });
-        }
+        if (parsedDetails.success) {
+          if (parsedDetails.data.currentStockQuantity !== undefined) {
+            setValue("stockQuantity", parsedDetails.data.currentStockQuantity, {
+              shouldValidate: true,
+            });
+          }
 
-        if (typeof currentVersion === "number") {
-          setValue("expectedVersion", currentVersion);
+          if (parsedDetails.data.currentVersion !== undefined) {
+            setValue("expectedVersion", parsedDetails.data.currentVersion);
+          }
         }
       }
 
@@ -208,193 +461,36 @@ export const EditListingForm = ({ listing }: EditListingFormProps) => {
         </Link>
       </div>
 
-      {listing.status === "closed" && (
-        <Alert variant="destructive">
-          <AlertCircle className="size-4" />
-          <AlertTitle>Postingan Sudah Ditutup</AlertTitle>
-          <AlertDescription>
-            Postingan yang sudah ditutup tidak dapat diaktifkan kembali.
-          </AlertDescription>
-        </Alert>
-      )}
-
-      {isLocked && (
-        <Alert>
-          <Info className="size-4" />
-          <AlertTitle>Sebagian Field Terkunci</AlertTitle>
-          <AlertDescription>
-            Tipe penawaran (jual/gratis) dan satuan tidak dapat diubah selama
-            masih ada pesanan atau permintaan aktif pada barang ini.
-          </AlertDescription>
-        </Alert>
-      )}
-
-      {serverError !== null && (
-        <Alert variant="destructive">
-          <AlertCircle className="size-4" />
-          <AlertTitle>Perubahan Gagal</AlertTitle>
-          <AlertDescription>{serverError}</AlertDescription>
-        </Alert>
-      )}
+      <EditListingAlerts
+        isClosed={listing.status === "closed"}
+        isLocked={isLocked}
+        serverError={serverError}
+      />
 
       <form
-        onSubmit={handleSubmit(onSubmit)}
+        onSubmit={(event) => {
+          void handleSubmit(onSubmit)(event);
+        }}
         noValidate
         className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start"
       >
         <div className="space-y-5 lg:col-span-8">
-          <section className="border-border bg-card space-y-4 rounded-xl border p-4 sm:p-5">
-            <h2 className="text-sm font-semibold">Informasi Barang</h2>
+          <EditListingDetailsSection
+            register={register}
+            control={control}
+            errors={errors}
+            isDisabled={isDisabled}
+            isLocked={isLocked}
+            onListingTypeChange={handleListingTypeChange}
+          />
 
-            <Field data-invalid={Boolean(errors.title)}>
-              <FieldLabel htmlFor="edit-listing-title">Nama Barang</FieldLabel>
-              <Input
-                id="edit-listing-title"
-                disabled={isDisabled}
-                aria-invalid={Boolean(errors.title)}
-                {...register("title")}
-              />
-              <FieldError errors={[errors.title]} />
-            </Field>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field data-invalid={Boolean(errors.category)}>
-                <FieldLabel>Jenis Barang</FieldLabel>
-                <Controller
-                  name="category"
-                  control={control}
-                  render={({ field }) => (
-                    <Select
-                      value={field.value}
-                      onValueChange={(value) => {
-                        field.onChange(value ?? "");
-                      }}
-                      disabled={isDisabled}
-                    >
-                      <SelectTrigger
-                        className="w-full"
-                        aria-invalid={Boolean(errors.category)}
-                      >
-                        <SelectValue placeholder="Pilih jenis barang" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {LISTING_CATEGORIES.map((category) => (
-                          <SelectItem key={category} value={category}>
-                            {CATEGORY_LABELS[category]}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-                <FieldError errors={[errors.category]} />
-              </Field>
-
-              <Field data-invalid={Boolean(errors.listingType)}>
-                <FieldLabel>Tipe Penawaran</FieldLabel>
-                <Controller
-                  name="listingType"
-                  control={control}
-                  render={({ field }) => (
-                    <RadioGroup
-                      value={field.value}
-                      onValueChange={(value) => {
-                        const nextType = value === "free" ? "free" : "paid";
-                        field.onChange(nextType);
-
-                        if (nextType === "free") {
-                          setValue("pricePerUnit", null, {
-                            shouldValidate: true,
-                          });
-                        }
-                      }}
-                      disabled={isDisabled || isLocked}
-                      className="flex h-9 items-center gap-6"
-                    >
-                      <label className="flex cursor-pointer items-center gap-2 text-sm">
-                        <RadioGroupItem value="paid" />
-                        <span>Dijual</span>
-                      </label>
-                      <label className="flex cursor-pointer items-center gap-2 text-sm">
-                        <RadioGroupItem value="free" />
-                        <span>Gratis</span>
-                      </label>
-                    </RadioGroup>
-                  )}
-                />
-                <FieldError errors={[errors.listingType]} />
-              </Field>
-            </div>
-
-            <Field data-invalid={Boolean(errors.description)}>
-              <FieldLabel htmlFor="edit-listing-description">
-                Deskripsi Barang
-              </FieldLabel>
-              <Textarea
-                id="edit-listing-description"
-                rows={4}
-                disabled={isDisabled}
-                aria-invalid={Boolean(errors.description)}
-                {...register("description")}
-              />
-              <FieldError errors={[errors.description]} />
-            </Field>
-          </section>
-
-          <section className="border-border bg-card space-y-4 rounded-xl border p-4 sm:p-5">
-            <h2 className="text-sm font-semibold">Stok & Harga</h2>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <Field data-invalid={Boolean(errors.stockQuantity)}>
-                <FieldLabel htmlFor="edit-listing-stock">
-                  Jumlah Stok
-                </FieldLabel>
-                <Input
-                  id="edit-listing-stock"
-                  type="number"
-                  min={0}
-                  step={1}
-                  disabled={isDisabled}
-                  aria-invalid={Boolean(errors.stockQuantity)}
-                  {...register("stockQuantity", {
-                    setValueAs: parseIntegerInput,
-                  })}
-                />
-                <FieldError errors={[errors.stockQuantity]} />
-              </Field>
-
-              <Field data-invalid={Boolean(errors.unit)}>
-                <FieldLabel htmlFor="edit-listing-unit">Satuan</FieldLabel>
-                <Input
-                  id="edit-listing-unit"
-                  disabled={isDisabled || isLocked}
-                  aria-invalid={Boolean(errors.unit)}
-                  {...register("unit")}
-                />
-                <FieldError errors={[errors.unit]} />
-              </Field>
-
-              {listingType === "paid" && (
-                <Field data-invalid={Boolean(errors.pricePerUnit)}>
-                  <FieldLabel htmlFor="edit-listing-price">
-                    Harga per Satuan (Rp)
-                  </FieldLabel>
-                  <Input
-                    id="edit-listing-price"
-                    type="number"
-                    min={1}
-                    step={1}
-                    disabled={isDisabled}
-                    aria-invalid={Boolean(errors.pricePerUnit)}
-                    {...register("pricePerUnit", {
-                      setValueAs: parseIntegerInput,
-                    })}
-                  />
-                  <FieldError errors={[errors.pricePerUnit]} />
-                </Field>
-              )}
-            </div>
-          </section>
+          <EditListingPricingSection
+            register={register}
+            errors={errors}
+            listingType={listingType}
+            isDisabled={isDisabled}
+            isLocked={isLocked}
+          />
 
           <section className="border-border bg-card space-y-4 rounded-xl border p-4 sm:p-5">
             <h2 className="text-sm font-semibold">Lokasi Barang</h2>

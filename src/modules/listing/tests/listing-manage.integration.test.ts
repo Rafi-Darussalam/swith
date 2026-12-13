@@ -128,6 +128,7 @@ describe("Edit & Close Listing (integration)", () => {
 
   it("enforces optimistic locking and ownership when updating a listing (US-203, SR-047, SR-060)", async () => {
     const photoKey = `listings/${randomUUID()}.jpg`;
+
     const created = await listingService.createListing(
       { userId: OWNER_ID, role: "pemasok" },
       {

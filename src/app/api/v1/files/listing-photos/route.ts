@@ -11,6 +11,7 @@ import type { ListingPhotoMimeType } from "@/shared/schemas/listing";
 import { createListingPhotoUploadHandler } from "./handler";
 
 const PUBLIC_LISTINGS_BUCKET = "public-listings";
+
 const LOCAL_STORAGE_ROOT = path.join(
   process.cwd(),
   ".local-storage",

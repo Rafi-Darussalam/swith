@@ -32,8 +32,8 @@ interface EditListingContentProps {
 }
 
 const EditListingContent = async ({ params }: EditListingContentProps) => {
-  const { id } = await params;
-  const session = await auth.api.getSession({ headers: await headers() });
+  const [{ id }, requestHeaders] = await Promise.all([params, headers()]);
+  const session = await auth.api.getSession({ headers: requestHeaders });
 
   if (session === null) {
     redirect(`/login?callbackUrl=/supplier/listings/${id}/edit`);

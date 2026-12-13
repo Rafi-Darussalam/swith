@@ -152,6 +152,7 @@ describe("Create Listing (integration)", () => {
     expect(created.photos[0]?.storageKey).toBe(photoKey);
 
     const prisma = getTestPrisma();
+
     const persisted = await prisma.listing.findUnique({
       where: { id: created.id },
       include: { photos: true },
