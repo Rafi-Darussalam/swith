@@ -50,7 +50,7 @@ export const SupplierProfileForm = ({
   status,
   onSubmitted,
 }: SupplierProfileFormProps) => {
-  const submission = profile.latestSubmission ?? profile.activeProfile;
+  const submission = profile.activeProfile ?? profile.latestSubmission;
   const initialFiles: UploadedFileItem[] =
     submission?.files.map((file, index) => ({
       id: file.fileId,
