@@ -2,7 +2,17 @@
 
 import dynamic from "next/dynamic";
 
-export const Area = dynamic(() => import("recharts").then((module) => module.Area), { ssr: false });
-export const AreaChart = dynamic(() => import("recharts").then((module) => module.AreaChart), { ssr: false });
-export const CartesianGrid = dynamic(() => import("recharts").then((module) => module.CartesianGrid), { ssr: false });
-export const XAxis = dynamic(() => import("recharts").then((module) => module.XAxis), { ssr: false });
+export const Area = dynamic(async () => (await import("recharts")).Area, {
+  ssr: false,
+});
+export const AreaChart = dynamic(
+  async () => (await import("recharts")).AreaChart,
+  { ssr: false }
+);
+export const CartesianGrid = dynamic(
+  async () => (await import("recharts")).CartesianGrid,
+  { ssr: false }
+);
+export const XAxis = dynamic(async () => (await import("recharts")).XAxis, {
+  ssr: false,
+});
