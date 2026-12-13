@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
-import { checkRateLimit } from "@/lib/rate-limit";
+import { buildIpRateLimitKey, checkRateLimit } from "@/lib/rate-limit";
 import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
@@ -87,10 +87,10 @@ const removeFromStorage = async (
   serviceKey: string,
   storageKey: string
 ) => {
-  await fetch(
+  const response = await fetch(
     `${storageUrl.replace(/\/+$/u, "")}/storage/v1/object/private-verification`,
     {
-      method: "POST",
+      method: "DELETE",
       headers: {
         Authorization: `Bearer ${serviceKey}`,
         apikey: serviceKey,
@@ -100,6 +100,10 @@ const removeFromStorage = async (
       cache: "no-store",
     }
   );
+
+  if (!response.ok) {
+    throw new Error("Storage cleanup failed");
+  }
 };
 
 export const POST = async (request: Request) => {
@@ -173,13 +177,29 @@ export const POST = async (request: Request) => {
   }
 
   const requestId = randomUUID();
-  const rateLimit = await checkRateLimit({
-    key: `verification-upload:user:${user.id}`,
-    limit: RATE_LIMIT_MAX_HITS,
-    windowSeconds: RATE_LIMIT_WINDOW_SECONDS,
-    requestId,
-    actorId: user.id,
-  });
+  const rateLimitInputs = [
+    {
+      key: `verification-upload:user:${user.id}`,
+      limit: RATE_LIMIT_MAX_HITS,
+      windowSeconds: RATE_LIMIT_WINDOW_SECONDS,
+      requestId,
+      actorId: user.id,
+    },
+    {
+      key: buildIpRateLimitKey("verification-upload", request.headers),
+      limit: RATE_LIMIT_MAX_HITS,
+      windowSeconds: RATE_LIMIT_WINDOW_SECONDS,
+      requestId,
+      actorId: user.id,
+    },
+  ];
+
+  const rateLimitResults = await Promise.all(
+    rateLimitInputs.map((input) => checkRateLimit(input))
+  );
+  const rateLimit = rateLimitResults.find((result) => !result.allowed);
+
+  if (rateLimit !== undefined) {
 
   if (!rateLimit.allowed) {
     return NextResponse.json(
