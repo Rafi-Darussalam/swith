@@ -531,14 +531,13 @@ export const profileService = createProfileService({
         });
       }
 
-      const lockedFileRows = await tx.$queryRaw<{ id: string }[]>\`
+      const lockedFileRows = await tx.$queryRaw<{ id: string }[]>`
         SELECT "id"
         FROM "verification_files"
-        WHERE "id" IN (${Prisma.join(params.fileIds.map((fileId) => Prisma.sql\` ${fileId}::uuid \`))}
-        )
+        WHERE "id" IN (${Prisma.join(params.fileIds)})
           AND "owner_user_id" = ${params.userId}
         FOR UPDATE
-      \`;
+      `;
 
       const lockedFileIds = lockedFileRows.map((file) => file.id);
 
