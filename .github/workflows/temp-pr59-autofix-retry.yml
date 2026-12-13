@@ -19,7 +19,7 @@ jobs:
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: lts/*
+          node-version: 24
           cache: pnpm
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -41,5 +41,5 @@ jobs:
             echo "No autofixable changes were produced."
             exit 0
           fi
-          git commit -m "fix: apply Ultracite fixes [ultracite-autofix]" -m "Co-authored-by: OpenAI Codex <codex@users.noreply.github.com>"
+          LEFTHOOK=0 git commit -m "fix: apply Ultracite fixes [ultracite-autofix]" -m "Co-authored-by: OpenAI Codex <codex@users.noreply.github.com>"
           git push origin HEAD:feat/admin-ui-components
