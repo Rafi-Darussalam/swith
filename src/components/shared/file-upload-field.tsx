@@ -63,8 +63,8 @@ const readErrorPayload = async (response: Response) => {
   return parsed.success ? parsed.data : null;
 };
 
-const getCaughtErrorMessage = (caught: unknown, fallback: string) => {
-  const parsedError = z.instanceof(Error).safeParse(caught);
+const getCaughtErrorMessage = (error: unknown, fallback: string) => {
+  const parsedError = z.instanceof(Error).safeParse(error);
 
   return parsedError.success ? parsedError.data.message : fallback;
 };
@@ -115,10 +115,10 @@ export const FileUploadField = ({
       const uploaded = await Promise.all(selected.map(uploadVerificationFile));
 
       onChange([...value, ...uploaded]);
-    } catch (caught: unknown) {
+    } catch (error: unknown) {
       setLocalError(
         getCaughtErrorMessage(
-          caught,
+          error,
           "Berkas gagal diunggah. Silakan coba lagi."
         )
       );
@@ -155,7 +155,9 @@ export const FileUploadField = ({
     }
 
     setIsUploading(true);
-    void uploadFiles(selected).finally(() => setIsUploading(false));
+    void uploadFiles(selected).finally(() => {
+      setIsUploading(false);
+    });
   };
 
   const removeFile = async (id: string) => {
@@ -191,6 +193,7 @@ export const FileUploadField = ({
     setIsUploading(true);
     void removeFile(id).finally(() => setIsUploading(false));
   };
+
   const displayError = localError ?? fieldError;
   const hasError = Boolean(displayError);
 
