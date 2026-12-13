@@ -1,7 +1,6 @@
 "use client";
 
 import type { VerificationStatus } from "@/components/shared/status-badge";
-import { StatusBadge } from "@/components/shared/status-badge";
 import type { SupplierVerificationStatus } from "@/shared/schemas/auth.schema";
 import type { UserProfileView } from "@/modules/profile/profile-service";
 
@@ -41,11 +40,6 @@ export const ProfilePageClient = ({ profile }: ProfilePageClientProps) => {
               : "Lengkapi informasi peminta untuk menggunakan fitur transaksi."}
           </p>
         </div>
-        {isSupplier ? (
-          <StatusBadge
-            status={VERIFICATION_STATUS[profile.verificationStatus]}
-          />
-        ) : null}
       </header>
 
       {profile.role === "pemasok" ? (
