@@ -131,6 +131,31 @@ export const POST = async (request: Request) => {
     return errorResponse(403, "FORBIDDEN", "Hanya Pemasok yang dapat mengunggah berkas.");
   }
 
+  const supplierProfile = await prisma.supplierProfile.findUnique({
+    where: { userId: user.id },
+    select: {
+      verificationStatus: true,
+      submissions: {
+        orderBy: { createdAt: "desc" },
+        take: 1,
+        select: { status: true },
+      },
+    },
+  });
+
+  const latestSubmission = supplierProfile?.submissions[0];
+
+  if (
+    supplierProfile?.verificationStatus === "verified" ||
+    latestSubmission?.status === "pending"
+  ) {
+    return errorResponse(
+      409,
+      "INVALID_STATE_TRANSITION",
+      "Berkas tidak dapat diunggah pada status profil saat ini."
+    );
+  }
+
   const storageUrl = process.env.STORAGE_URL;
   const serviceKey = process.env.STORAGE_SERVICE_KEY;
 
