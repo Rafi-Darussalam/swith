@@ -91,10 +91,10 @@ export function PublicListingsBrowser() {
   const submitSearch = (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); setQuery(draftQuery.trim()); setPage(1); };
 
   const filterControls = (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-3 lg:grid-cols-4">
       <label className="grid gap-2 text-sm font-medium">
         Kategori
-        <Select value={category} onValueChange={(value) => { setCategory(value ?? ""); setPage(1); }}>
+        <Select value={category} onValueChange={(value) => { setCategory(value === "all" ? "" : value ?? ""); setPage(1); }}>
           <SelectTrigger className="w-full"><SelectValue placeholder="Semua kategori" /></SelectTrigger>
           <SelectContent>{CATEGORIES.map((item) => <SelectItem key={item.value || "all"} value={item.value || "all"}>{item.label}</SelectItem>)}</SelectContent>
         </Select>
@@ -163,7 +163,7 @@ export function PublicListingsBrowser() {
             </SheetContent>
           </Sheet>
         </div>
-        <div className="mb-6 hidden flex-wrap items-center gap-2 lg:flex">
+        <div className="mb-6 hidden lg:block">
           {filterControls}
         </div>
 
