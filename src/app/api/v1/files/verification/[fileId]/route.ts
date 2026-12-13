@@ -204,12 +204,13 @@ const deleteOwnedUnattachedFile = async ({
       "/storage/v1/object/private-verification",
       storageUrl
     );
+
     const storageResponse = await fetch(
       storageObjectUrl,
       {
         method: "DELETE",
         headers: {
-          Authorization: "Bearer " + serviceKey,
+          Authorization: `Bearer ${serviceKey}`,
           apikey: serviceKey,
           "Content-Type": "application/json",
         },
