@@ -145,6 +145,29 @@ export const DELETE = async (request: Request, context: RouteContext) => {
     return errorResponse(403, "FORBIDDEN", "Akses ditolak.");
   }
 
+  const origin = request.headers.get("origin");
+  const requestUrl = new URL(request.url);
+  const allowedOrigins = new Set(
+    [process.env.APP_URL, ...(process.env.TRUSTED_ORIGINS ?? "").split(",")]
+      .map((value) => value?.trim())
+      .filter((value): value is string => Boolean(value))
+      .map((value) => {
+        try {
+          return new URL(value).origin;
+        } catch {
+          return null;
+        }
+      })
+      .filter((value): value is string => value !== null)
+  );
+
+  if (
+    origin === null ||
+    (!allowedOrigins.has(origin) &&
+      !(process.env.NODE_ENV !== "production" && origin === requestUrl.origin))
+  ) {
+    return errorResponse(403, "INVALID_ORIGIN", "Sumber permintaan tidak sah.");
+  }
   const file = await prisma.verificationFile.findUnique({
     where: { id: fileId },
     select: {
