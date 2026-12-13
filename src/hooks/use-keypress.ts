@@ -131,11 +131,11 @@ export const useKeypress = ({
     const element = target ?? window;
 
     if (enabled) {
-      element.addEventListener("keydown", onKeyDown, capture);
+      element.addEventListener("keydown", onKeyDown as EventListener, capture);
     }
 
     return () => {
-      element.removeEventListener("keydown", onKeyDown, capture);
+      element.removeEventListener("keydown", onKeyDown as EventListener, capture);
     };
   }, [capture, enabled, onKeyDown, target]);
 };
