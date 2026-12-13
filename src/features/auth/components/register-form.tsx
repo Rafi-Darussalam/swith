@@ -19,7 +19,6 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "@/components/ui/toast";
-import { authClient } from "@/lib/auth-client";
 import {
   deriveDefaultUserName,
   registerFormSchema,
@@ -51,17 +50,35 @@ export const RegisterForm = () => {
     ...data
   }: RegisterFormInput) => {
     try {
-      const result = await authClient.signUp.email({
-        email: data.email,
-        password: data.password,
-        name: data.name ?? deriveDefaultUserName(data.email),
-        role: data.role,
+      const response = await fetch("/api/auth/sign-up/email", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "same-origin",
+        body: JSON.stringify({
+          email: data.email,
+          password: data.password,
+          name: data.name ?? deriveDefaultUserName(data.email),
+          role: data.role,
+        }),
       });
+      const result: unknown = await response.json();
+      const errorMessage =
+        typeof result === "object" &&
+        result !== null &&
+        "error" in result &&
+        typeof result.error === "object" &&
+        result.error !== null &&
+        "message" in result.error &&
+        typeof result.error.message === "string"
+          ? result.error.message
+          : "Pendaftaran tidak berhasil. Periksa data Anda dan coba lagi.";
 
-      if (result.error) {
+      if (!response.ok) {
         toast.add({
           title: "Pendaftaran gagal",
-          description: result.error.message,
+          description: errorMessage,
           type: "error",
         });
         return;
