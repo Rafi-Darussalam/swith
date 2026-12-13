@@ -158,7 +158,7 @@ export function SupplierListingsManager() {
                   </div>
                   <p className="text-muted-foreground mt-1 text-sm">
                     {formatRupiah(item.pricePerUnit)}
-                    {item.pricePerUnit !== null ? \` / \${item.unit}\` : ""}
+                    {item.pricePerUnit !== null ? ` / ${item.unit}` : ""}
                     {" · "}
                     Stok {item.stockQuantity.toLocaleString("id-ID")}{" "}
                     {item.unit}
@@ -173,7 +173,7 @@ export function SupplierListingsManager() {
 
                 <div className="flex shrink-0 flex-wrap items-center gap-2">
                   <Button
-                    render={<Link href={\`/supplier/listings/\${item.id}/edit\`} />}
+                    render={<Link href={`/supplier/listings/${item.id}/edit`} />}
                     size="sm"
                     variant="outline"
                   >
