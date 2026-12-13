@@ -45,15 +45,77 @@ interface SupplierProfileFormProps {
   onSubmitted?: (data: SupplierProfileInput) => void;
 }
 
+const getSupplierSubmission = (
+  profile: SupplierProfileView,
+  status: VerificationStatus
+) =>
+  status === "verified"
+    ? (profile.activeProfile ?? profile.latestSubmission)
+    : (profile.latestSubmission ?? profile.activeProfile);
+
+interface SupplierProfileNoticesProps {
+  status: VerificationStatus;
+  rejectionReason?: string | null;
+  submitSuccess: boolean;
+}
+
+const SupplierProfileNotices = ({
+  status,
+  rejectionReason,
+  submitSuccess,
+}: SupplierProfileNoticesProps) => (
+  <>
+    {status === "pending" && (
+      <Alert>
+        <Clock className="size-4" />
+        <AlertTitle>Menunggu Verifikasi Admin</AlertTitle>
+        <AlertDescription>
+          Profil sedang ditinjau dan tidak dapat diubah hingga Admin
+          memberikan keputusan.
+        </AlertDescription>
+      </Alert>
+    )}
+
+    {status === "rejected" && (
+      <Alert variant="destructive">
+        <AlertCircle className="size-4" />
+        <AlertTitle>Pengajuan Ditolak</AlertTitle>
+        <AlertDescription>
+          {rejectionReason ??
+            "Berkas pendukung kurang jelas. Silakan perbaiki dan kirim ulang."}
+        </AlertDescription>
+      </Alert>
+    )}
+
+    {status === "verified" && (
+      <Alert>
+        <CheckCircle2 className="text-primary size-4" />
+        <AlertTitle>Akun Terverifikasi</AlertTitle>
+        <AlertDescription>
+          Profil usaha Anda telah disetujui dan siap digunakan untuk
+          memposting barang.
+        </AlertDescription>
+      </Alert>
+    )}
+
+    {submitSuccess && (
+      <Alert>
+        <CheckCircle2 className="text-primary size-4" />
+        <AlertTitle>Profil Dikirim</AlertTitle>
+        <AlertDescription>
+          Data profil usaha berhasil dikirim untuk verifikasi Admin.
+        </AlertDescription>
+      </Alert>
+    )}
+  </>
+);
+
 export const SupplierProfileForm = ({
   profile,
   status,
   onSubmitted,
 }: SupplierProfileFormProps) => {
-  const submission =
-    status === "verified"
-      ? (profile.activeProfile ?? profile.latestSubmission)
-      : (profile.latestSubmission ?? profile.activeProfile);
+  const submission = getSupplierSubmission(profile, status);
   const initialFiles: UploadedFileItem[] =
     submission?.files.map((file, index) => ({
       id: file.fileId,
@@ -62,6 +124,7 @@ export const SupplierProfileForm = ({
     })) ?? [];
 
   const [files, setFiles] = useState<UploadedFileItem[]>(initialFiles);
+
   const [submitSuccess, setSubmitSuccess] = useState(false);
 
   const isReadOnly = status === "pending" || status === "verified";
@@ -107,48 +170,11 @@ export const SupplierProfileForm = ({
         <StatusBadge status={status} />
       </div>
 
-      {status === "pending" && (
-        <Alert>
-          <Clock className="size-4" />
-          <AlertTitle>Menunggu Verifikasi Admin</AlertTitle>
-          <AlertDescription>
-            Profil sedang ditinjau dan tidak dapat diubah hingga Admin
-            memberikan keputusan.
-          </AlertDescription>
-        </Alert>
-      )}
-
-      {status === "rejected" && (
-        <Alert variant="destructive">
-          <AlertCircle className="size-4" />
-          <AlertTitle>Pengajuan Ditolak</AlertTitle>
-          <AlertDescription>
-            {submission?.rejectionReason ??
-              "Berkas pendukung kurang jelas. Silakan perbaiki dan kirim ulang."}
-          </AlertDescription>
-        </Alert>
-      )}
-
-      {status === "verified" && (
-        <Alert>
-          <CheckCircle2 className="text-primary size-4" />
-          <AlertTitle>Akun Terverifikasi</AlertTitle>
-          <AlertDescription>
-            Profil usaha Anda telah disetujui dan siap digunakan untuk
-            memposting barang.
-          </AlertDescription>
-        </Alert>
-      )}
-
-      {submitSuccess && (
-        <Alert>
-          <CheckCircle2 className="text-primary size-4" />
-          <AlertTitle>Profil Dikirim</AlertTitle>
-          <AlertDescription>
-            Data profil usaha berhasil dikirim untuk verifikasi Admin.
-          </AlertDescription>
-        </Alert>
-      )}
+      <SupplierProfileNotices
+        status={status}
+        rejectionReason={submission?.rejectionReason}
+        submitSuccess={submitSuccess}
+      />
 
       <form
         onSubmit={(event) => {
