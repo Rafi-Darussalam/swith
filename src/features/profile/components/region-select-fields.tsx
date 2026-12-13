@@ -64,7 +64,10 @@ export const RegionSelectFields = ({
         });
 
         if (!response.ok) {
-          throw new Error("Daftar wilayah gagal dimuat.");
+          setLoadError("Daftar wilayah gagal dimuat.");
+          setIsLoading(false);
+
+          return;
         }
 
         const payload: unknown = await response.json();
@@ -82,12 +85,12 @@ export const RegionSelectFields = ({
         }
 
         setIsLoading(false);
-      } catch (caught: unknown) {
+      } catch (error: unknown) {
         if (controller.signal.aborted) {
           return;
         }
 
-        const parsedError = z.instanceof(Error).safeParse(caught);
+        const parsedError = z.instanceof(Error).safeParse(error);
 
         setLoadError(
           parsedError.success
