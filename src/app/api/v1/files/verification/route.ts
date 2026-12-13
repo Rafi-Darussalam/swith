@@ -257,7 +257,7 @@ const uploadToStorage = async (
   mimeType: string
 ) =>
   await fetch(
-    `${storageUrl.replace(/\\/+$/u, "")}/storage/v1/object/private-verification/${storageKey}`,
+    `${storageUrl.replace(/\/+$/u, "")}/storage/v1/object/private-verification/${storageKey}`,
     {
       method: "POST",
       headers: {
@@ -277,7 +277,7 @@ const removeFromStorage = async (
   storageKey: string
 ) => {
   const response = await fetch(
-    `${storageUrl.replace(/\\/+$/u, "")}/storage/v1/object/private-verification`,
+    `${storageUrl.replace(/\/+$/u, "")}/storage/v1/object/private-verification`,
     {
       method: "DELETE",
       headers: {
