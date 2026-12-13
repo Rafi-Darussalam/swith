@@ -58,11 +58,7 @@ const FORM_FIELDS: readonly (keyof CreateListingInput)[] = [
 const parseIntegerInput = (rawValue: string) => {
   const trimmed = rawValue.trim();
 
-  if (trimmed.length === 0) {
-    return;
-  }
-
-  return Number(trimmed);
+  return trimmed.length === 0 ? null : Number(trimmed);
 };
 
 interface CreateListingAlertsProps {
@@ -223,10 +219,8 @@ const CreateListingOfferSection = ({
         render={({ field }) => (
           <RadioGroup
             value={field.value}
-            onValueChange={(value: unknown) => {
-              if (value === "paid" || value === "free") {
-                onListingTypeChange(value);
-              }
+            onValueChange={(value) => {
+              onListingTypeChange(value === "free" ? "free" : "paid");
             }}
             disabled={isDisabled}
             className="grid gap-3 sm:grid-cols-2"

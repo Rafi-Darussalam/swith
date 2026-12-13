@@ -125,7 +125,7 @@ export const ListingPhotoUploadField = ({
 
     try {
       const uploadedPhotos = await Promise.all(
-        selected.map((file) => uploadSinglePhoto(file))
+        selected.map(async (file) => await uploadSinglePhoto(file))
       );
 
       onChange([...value, ...uploadedPhotos]);
