@@ -84,3 +84,35 @@ Token dan aturan dalam v0.1 belum dianggap final sebelum diuji pada empat kontek
 | Version | Change |
 |---|---|
 | 0.1 | Initial foundation: product principles, neutral + one primary color strategy, typography, spacing, shape, elevation, responsive guidance, imagery, accessibility, and repository implementation notes. |
+
+## 16. E1 / E3 UI audit implementation record
+
+**Working branch:** `feat/e1-e3-ui-redesign`  
+**Audit basis:** current `master`, E1 merged implementation, open E3 pull requests, and the supplied Klarna interface screenshots.
+
+### Existing implementation found
+
+- E1 login and registration forms already used React Hook Form, Zod, server-backed authentication, and password visibility controls.
+- E1 requester and supplier profile forms already submitted to server actions and used the region master-data endpoint.
+- E1 verification domain service and decision server action already existed.
+- Admin home still rendered a generic analytics template with unrelated navigation and placeholder identity.
+- Main marketplace home was a placeholder. E3 public listing and detail APIs were present in open PR branches, but their UI was not present on master.
+
+### Changes on the working branch
+
+- Replaced the home placeholder with a responsive public catalog and added a dedicated catalog route.
+- Added search, category, listing-type, regency, district, pagination, loading, empty, and error states.
+- Added product detail with image selection, stock, price/unit, location, supplier identity, and verification label.
+- Integrated the more complete E3 API implementation from the US-301 and US-302 branches into this branch. The implementation retains bounded pagination, deterministic ordering, region validation, safe integer price conversion, and null image fallback when public storage configuration is absent.
+- Replaced the generic admin analytics home with the actual supplier verification queue and added a detail/decision flow using the existing verification service and server action.
+- Simplified account pages and navigation surfaces. Removed decorative blur/gradient navigation in favor of solid surfaces and borders.
+- Added marketplace-specific anti-pattern and page acceptance guidance in this design system.
+
+### Deferred / not yet verified
+
+- US-105 supplier profile revision is not implemented end-to-end in the existing profile service/UI; verified suppliers remain read-only in the current form.
+- E3 PR #51 overlaps the listing/detail API files and carries an older service implementation than the fixes in the US-301 branch. It was not copied over the newer implementation.
+- The open E3 PRs report merge conflicts against master. Their original PRs have not been merged into master by this branch operation.
+- GitHub did not report a workflow run or commit status for the working branch at audit time. Typecheck, Ultracite, unit/integration tests, Playwright, and responsive browser QA remain required before merge.
+- Search currently uses case-insensitive substring matching. For large catalog volumes, evaluate PostgreSQL trigram/full-text indexing with measured query plans before adding infrastructure.
+

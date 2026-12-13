@@ -1,6 +1,6 @@
 # Swith Design System
 
-**Version:** 0.1  
+**Version:** 0.2  
 **Status:** Working foundation / ready for page-level validation  
 **Product:** Swith — marketplace material surplus dan barang layak pakai untuk UMKM  
 **Platform:** Mobile-first web

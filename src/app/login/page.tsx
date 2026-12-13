@@ -5,71 +5,28 @@ import { LoginForm } from "@/features/auth/components/login-form";
 
 export default function LoginPage() {
   return (
-    <main className="bg-background flex min-h-screen flex-col lg:grid lg:grid-cols-2">
-      <section className="text-primary-foreground relative hidden min-h-screen flex-col justify-between overflow-hidden p-12 lg:flex">
-        <Image
-          alt="Ilustrasi berbagi dan menyalurkan barang di Swith"
-          className="object-cover"
-          fill
-          preload
-          sizes="(max-width: 1024px) 100vw, 50vw"
-          src="/images/auth-banner.jpeg"
-        />
-
-        <div
-          aria-hidden="true"
-          className="from-foreground/80 via-foreground/25 absolute inset-x-0 top-0 h-48 bg-linear-to-b to-transparent [mask-image:linear-gradient(to_bottom,black_15%,transparent)] backdrop-blur-xs"
-        />
-        <div
-          aria-hidden="true"
-          className="from-foreground/90 via-foreground/45 absolute inset-x-0 bottom-0 h-96 bg-linear-to-t to-transparent [mask-image:linear-gradient(to_top,black_20%,transparent)] backdrop-blur-sm"
-        />
-
-        <div className="relative z-10">
-          <Link className="inline-block" href="/">
-            <Image
-              alt="Swith"
-              className="brightness-0 invert"
-              height={32}
-              src="/logo/02-swith-logo-horizontal.svg"
-              width={120}
-            />
-          </Link>
+    <main className="bg-background grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(420px,0.85fr)]">
+      <section className="relative hidden flex-col justify-between overflow-hidden bg-primary p-10 text-primary-foreground lg:flex xl:p-16">
+        <Link href="/" aria-label="Swith, ke beranda" className="relative z-10 inline-flex w-fit rounded-sm">
+          <Image alt="Swith" src="/logo/02-swith-logo-horizontal.svg" width={138} height={45} className="brightness-0 invert" priority />
+        </Link>
+        <div className="relative z-10 max-w-lg pb-10">
+          <p className="text-primary-foreground/70 text-xs font-semibold uppercase tracking-[0.18em]">Marketplace material sirkular</p>
+          <h1 className="mt-4 text-4xl font-semibold leading-tight tracking-tight xl:text-5xl">Material yang tepat. Nilai yang terus berputar.</h1>
+          <p className="text-primary-foreground/80 mt-5 max-w-md text-base leading-7">Temukan bahan surplus dan barang layak pakai dari pemasok untuk mendukung usaha yang lebih efisien.</p>
         </div>
-
-        <div className="relative z-10 max-w-md space-y-2">
-          <h1 className="text-primary-foreground text-2xl font-bold tracking-tight sm:text-3xl lg:text-4xl">
-            Selamat Datang Kembali
-          </h1>
-          <p className="text-primary-foreground/85 text-sm leading-relaxed sm:text-base">
-            Masuk ke akun Swith Anda untuk melanjutkan pengelolaan atau
-            pencarian barang.
-          </p>
-        </div>
+        <p className="text-primary-foreground/60 relative z-10 text-xs">Swith · Marketplace untuk material dan barang layak pakai</p>
       </section>
-
-      <section className="flex flex-1 items-center justify-center p-6 sm:p-10 lg:p-12">
-        <div className="w-full max-w-md space-y-6">
-          <div className="lg:hidden">
-            <Link className="inline-block" href="/">
-              <Image
-                alt="Swith"
-                height={32}
-                src="/logo/02-swith-logo-horizontal.svg"
-                width={120}
-              />
-            </Link>
+      <section className="flex min-h-dvh items-center justify-center px-5 py-10 sm:px-8">
+        <div className="w-full max-w-md">
+          <Link href="/" aria-label="Swith, ke beranda" className="mb-12 inline-flex lg:hidden">
+            <Image alt="Swith" src="/logo/02-swith-logo-horizontal.svg" width={124} height={40} priority />
+          </Link>
+          <div className="mb-8">
+            <p className="text-primary text-xs font-semibold uppercase tracking-[0.16em]">Selamat datang kembali</p>
+            <h2 className="mt-2 text-3xl font-semibold tracking-tight">Masuk ke Swith</h2>
+            <p className="text-muted-foreground mt-2 text-sm leading-6">Gunakan email dan kata sandi yang terdaftar untuk melanjutkan.</p>
           </div>
-
-          <div className="space-y-1 text-center lg:text-left">
-            <h2 className="text-foreground text-2xl font-semibold">
-              Masuk ke Akun
-            </h2>
-            <p className="text-muted-foreground text-sm">
-              Masukkan email dan kata sandi Anda untuk melanjutkan.
-            </p>
-          </div>
-
           <LoginForm />
         </div>
       </section>

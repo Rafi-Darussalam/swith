@@ -1,82 +1,48 @@
 "use client";
 
-import {
-  UserIcon,
-  SettingsIcon,
-  CreditCardIcon,
-  LogOutIcon,
-} from "lucide-react";
+import { LogOut } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toast";
+import { authClient } from "@/lib/auth-client";
 
-const user = {
-  name: "Shaban Haider",
-  email: "shaban@efferd.com",
-  avatar: "https://github.com/shabanwtf.png",
+export const NavUser = () => {
+  const router = useRouter();
+  const { data: session, isPending } = authClient.useSession();
+  const [signingOut, setSigningOut] = useState(false);
+  const name = session?.user.name ?? "Admin";
+  const email = session?.user.email ?? "";
+
+  const signOut = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      const result = await authClient.signOut();
+      if (result.error) {
+        toast.add({ title: "Logout gagal", description: "Sesi belum dapat diakhiri. Silakan coba lagi.", type: "error" });
+        return;
+      }
+      router.replace("/login");
+      router.refresh();
+    } catch {
+      toast.add({ title: "Logout gagal", description: "Tidak dapat terhubung ke layanan. Silakan coba lagi.", type: "error" });
+    } finally {
+      setSigningOut(false);
+    }
+  };
+
+  return (
+    <div className="flex min-w-0 items-center gap-3">
+      <div className="hidden min-w-0 text-right sm:block">
+        <p className="truncate text-sm font-medium">{isPending ? "Memuat akun..." : name}</p>
+        <p className="text-muted-foreground truncate text-xs">{email}</p>
+      </div>
+      <Button size="sm" variant="ghost" disabled={signingOut || isPending} onClick={() => void signOut()}>
+        <LogOut className="size-4" />
+        <span className="hidden sm:inline">{signingOut ? "Keluar..." : "Keluar"}</span>
+      </Button>
+    </div>
+  );
 };
-
-const NavUser = () => (
-  <DropdownMenu>
-    <DropdownMenuTrigger aria-label={`Open user menu for ${user.name}`}>
-      <Avatar className="size-8">
-        <AvatarImage src={user.avatar} alt={user.name} />
-        <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
-      </Avatar>
-    </DropdownMenuTrigger>
-    <DropdownMenuContent align="end" className="w-60">
-      <DropdownMenuGroup>
-        <DropdownMenuLabel className="pointer-events-none">
-          <div className="flex items-center gap-2">
-            <Avatar className="isolate size-8">
-              <AvatarImage src={user.avatar} />
-              <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
-            </Avatar>
-            <div>
-              <span className="text-foreground font-medium">{user.name}</span>{" "}
-              <br />
-              <div className="text-muted-foreground max-w-full overflow-hidden text-xs text-ellipsis whitespace-nowrap">
-                {user.email}
-              </div>
-            </div>
-          </div>
-        </DropdownMenuLabel>
-      </DropdownMenuGroup>
-      <DropdownMenuSeparator />
-      <DropdownMenuGroup>
-        <DropdownMenuItem>
-          <UserIcon />
-          Account
-        </DropdownMenuItem>
-        <DropdownMenuItem>
-          <SettingsIcon />
-          Settings
-        </DropdownMenuItem>
-      </DropdownMenuGroup>
-      <DropdownMenuSeparator />
-      <DropdownMenuGroup>
-        <DropdownMenuItem>
-          <CreditCardIcon />
-          Plan & Billing
-        </DropdownMenuItem>
-      </DropdownMenuGroup>
-      <DropdownMenuSeparator />
-      <DropdownMenuGroup>
-        <DropdownMenuItem variant="destructive">
-          <LogOutIcon />
-          Log out
-        </DropdownMenuItem>
-      </DropdownMenuGroup>
-    </DropdownMenuContent>
-  </DropdownMenu>
-);
-
-export { NavUser };

@@ -1,8 +1,9 @@
 "use client";
 
-import { SettingsIcon } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 
-import { Button } from "@/components/ui/button";
 import {
   Sidebar,
   SidebarContent,
@@ -15,76 +16,42 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar";
-import { cn } from "@/lib/utils";
 
-import { AppSearch } from "./app-search";
 import { navGroups } from "./app-shared";
 import { CustomTrigger } from "./custom-trigger";
-import { LatestChange } from "./latest-change";
-import { LogoIcon } from "./logo";
-import { ThemeSwitcher } from "./theme-switcher";
 
-export const AppSidebar = ({ pathname }: { pathname?: string }) => (
-  <Sidebar
-    className={cn(
-      "*:data-[slot=sidebar-inner]:bg-background",
-      "transition-all group-data-[collapsible=offcanvas]:top-[calc(var(--app-header-height)*0.5)]"
-    )}
-    collapsible="offcanvas"
-    variant="sidebar"
-  >
-    <SidebarHeader className="h-(--app-header-height,3rem) flex-row items-center justify-between">
-      <Button
-        variant="ghost"
-        render={<a aria-label="Efferd home" href="#link" />}
-        nativeButton={false}
-      >
-        <LogoIcon />
-        <span className="font-medium">Efferd</span>
-      </Button>
-      <CustomTrigger place="sidebar" />
-    </SidebarHeader>
-    <SidebarContent>
-      <SidebarGroup>
-        <AppSearch />
-      </SidebarGroup>
-      {navGroups.map((group) => (
-        <SidebarGroup key={group.label}>
-          <SidebarGroupLabel className="group-data-[collapsible=icon]:pointer-events-none">
-            {group.label}
-          </SidebarGroupLabel>
-          <SidebarMenu>
-            {group.items.map((item) => (
-              <SidebarMenuItem key={item.title}>
-                <SidebarMenuButton
-                  isActive={item.path === pathname}
-                  tooltip={item.title}
-                  render={<a aria-label={item.title} href={item.path} />}
-                >
-                  {item.icon}
-                  <span>{item.title}</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            ))}
-          </SidebarMenu>
-        </SidebarGroup>
-      ))}
-    </SidebarContent>
-    <SidebarFooter className="px-4">
-      <LatestChange />
-      <div className="flex items-center pt-4 pb-2">
-        <ThemeSwitcher />
-        <Button
-          className="text-muted-foreground"
-          size="icon-sm"
-          variant="ghost"
-          render={<a aria-label="Settings" href="#/settings" />}
-          nativeButton={false}
-        >
-          <SettingsIcon />
-        </Button>
-      </div>
-    </SidebarFooter>
-    <SidebarRail />
-  </Sidebar>
-);
+export const AppSidebar = () => {
+  const pathname = usePathname();
+
+  return (
+    <Sidebar className="*:data-[slot=sidebar-inner]:bg-background" collapsible="offcanvas" variant="sidebar">
+      <SidebarHeader className="h-14 flex-row items-center justify-between border-b px-4">
+        <Link href="/admin" aria-label="Swith Admin" className="inline-flex items-center">
+          <Image src="/logo/02-swith-logo-horizontal.svg" alt="Swith" width={460} height={150} priority className="h-7 w-auto" />
+          <span className="text-muted-foreground ml-2 border-l pl-2 text-xs">Admin</span>
+        </Link>
+        <CustomTrigger place="sidebar" />
+      </SidebarHeader>
+      <SidebarContent>
+        {navGroups.map((group) => (
+          <SidebarGroup key={group.label}>
+            <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+            <SidebarMenu>
+              {group.items.map((item) => (
+                <SidebarMenuItem key={item.title}>
+                  <SidebarMenuButton isActive={item.path === pathname || (item.path === "/admin" && pathname.startsWith("/admin/verifications"))} tooltip={item.title} render={<a aria-label={item.title} href={item.path} />}>
+                    {item.icon}<span>{item.title}</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroup>
+        ))}
+      </SidebarContent>
+      <SidebarFooter className="border-t p-4">
+        <Link href="/" className="text-muted-foreground rounded-lg px-3 py-2 text-sm hover:bg-muted hover:text-foreground">Kembali ke marketplace</Link>
+      </SidebarFooter>
+      <SidebarRail />
+    </Sidebar>
+  );
+};

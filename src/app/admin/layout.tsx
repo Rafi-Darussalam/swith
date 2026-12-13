@@ -20,7 +20,7 @@ async function AdminLayoutContent({
     redirect("/profile");
   }
 
-  return <AppShell pathname="#/overview">{children}</AppShell>;
+  return <AppShell>{children}</AppShell>;
 }
 
 export default function AdminLayout({
