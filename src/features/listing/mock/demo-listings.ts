@@ -36,7 +36,6 @@ export const LISTING_STATUS_LABELS: Record<DemoListingStatus, string> = {
   closed: "Ditutup",
 };
 
-// Data contoh untuk rancangan UI. Belum terhubung ke API atau database.
 export const DEMO_LISTINGS: DemoListing[] = [
   {
     id: "demo-tekstil-01",
@@ -154,11 +153,11 @@ export const DEMO_LISTINGS: DemoListing[] = [
   },
 ];
 
+const RUPIAH_FORMATTER = new Intl.NumberFormat("id-ID", {
+  style: "currency",
+  currency: "IDR",
+  maximumFractionDigits: 0,
+});
+
 export const formatRupiah = (value: number | null) =>
-  value === null
-    ? "Gratis"
-    : new Intl.NumberFormat("id-ID", {
-        style: "currency",
-        currency: "IDR",
-        maximumFractionDigits: 0,
-      }).format(value);
+  value === null ? "Gratis" : RUPIAH_FORMATTER.format(value);
