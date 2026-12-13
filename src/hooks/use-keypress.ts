@@ -99,8 +99,7 @@ export const useKeypress = ({
   );
 
   const onKeyDown = useCallback(
-    (nativeEvent: Event) => {
-      const event = nativeEvent as KeyboardEvent;
+    (event: KeyboardEvent) => {
       const element =
         event.target instanceof HTMLElement ? event.target : undefined;
 
@@ -129,14 +128,22 @@ export const useKeypress = ({
   );
 
   useEffect(() => {
-    const element = target ?? window;
-
-    if (enabled) {
-      element.addEventListener("keydown", onKeyDown, capture);
+    if (!enabled) {
+      return;
     }
 
+    if (target) {
+      target.addEventListener("keydown", onKeyDown, capture);
+
+      return () => {
+        target.removeEventListener("keydown", onKeyDown, capture);
+      };
+    }
+
+    window.addEventListener("keydown", onKeyDown, capture);
+
     return () => {
-      element.removeEventListener("keydown", onKeyDown, capture);
+      window.removeEventListener("keydown", onKeyDown, capture);
     };
   }, [capture, enabled, onKeyDown, target]);
 };
