@@ -22,7 +22,7 @@ import {
 
 const PAGE_SIZE = 8;
 
-export function PublicListingsBrowser() {
+export const PublicListingsBrowser = () => {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
   const [listingType, setListingType] = useState("all");
@@ -338,7 +338,9 @@ export function PublicListingsBrowser() {
               variant="outline"
               size="sm"
               disabled={page <= 1}
-              onClick={() => setPage((current) => Math.max(1, current - 1))}
+              onClick={() => {
+                setPage((current) => Math.max(1, current - 1));
+              }}
             >
               Sebelumnya
             </Button>
@@ -350,7 +352,9 @@ export function PublicListingsBrowser() {
               variant="outline"
               size="sm"
               disabled={page >= totalPages}
-              onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
+              onClick={() => {
+                setPage((current) => Math.min(totalPages, current + 1));
+              }}
             >
               Berikutnya
             </Button>
@@ -359,4 +363,4 @@ export function PublicListingsBrowser() {
       </section>
     </main>
   );
-}
+};
