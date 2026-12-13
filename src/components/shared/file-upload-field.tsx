@@ -141,6 +141,7 @@ export const FileUploadField = ({
       const uploaded = await Promise.all(selected.map(uploadVerificationFile));
 
       onChange([...value, ...uploaded]);
+      setIsUploading(false);
     } catch (error: unknown) {
       const parsedError = z.instanceof(Error).safeParse(error);
 
@@ -149,7 +150,7 @@ export const FileUploadField = ({
           ? parsedError.data.message
           : "Berkas gagal diunggah. Silakan coba lagi."
       );
-    } finally {
+
       setIsUploading(false);
     }
   };
@@ -171,10 +172,12 @@ export const FileUploadField = ({
           getErrorMessage(errorPayload, "Berkas gagal dihapus.")
         );
 
+        setIsUploading(false);
         return;
       }
 
       onChange(value.filter((item) => item.id !== id));
+      setIsUploading(false);
     } catch (error: unknown) {
       const parsedError = z.instanceof(Error).safeParse(error);
 
@@ -183,7 +186,7 @@ export const FileUploadField = ({
           ? parsedError.data.message
           : "Berkas gagal dihapus. Silakan coba lagi."
       );
-    } finally {
+
       setIsUploading(false);
     }
   };
