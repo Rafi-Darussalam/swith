@@ -52,11 +52,7 @@ export const updateRequesterProfileAction = async (
       roles: ["peminta"],
       schema: requesterProfileSchema,
       handler: async ({ actor, input: validInput, requestId }) =>
-        await profileService.saveRequesterProfile(
-          actor,
-          validInput,
-          requestId
-        ),
+        await profileService.saveRequesterProfile(actor, validInput, requestId),
     },
     input
   );

@@ -121,66 +121,61 @@ describe("Profile & Admin Verification (integration)", () => {
     await disconnectTestPrisma();
   });
 
-  it(
-    "saves and retrieves requester profile with server-computed completeness (US-103)",
-    async () => {
-      const actor: ProfileActor = {
-        userId: REQUESTER_USER_ID,
-        role: "peminta",
-      };
+  it("saves and retrieves requester profile with server-computed completeness (US-103)", async () => {
+    const actor: ProfileActor = {
+      userId: REQUESTER_USER_ID,
+      role: "peminta",
+    };
 
-      const before = await profileService.getProfileForUser(actor);
+    const before = await profileService.getProfileForUser(actor);
 
-      expect(before.role).toBe("peminta");
+    expect(before.role).toBe("peminta");
 
-      if (before.role === "peminta") {
-        expect(before.isProfileComplete).toBe(false);
-        expect(before.profile).toBeNull();
-      }
+    if (before.role === "peminta") {
+      expect(before.isProfileComplete).toBe(false);
+      expect(before.profile).toBeNull();
+    }
 
-      await expect(
-        profileService.saveRequesterProfile(actor, {
-          name: "UMKM Test Bandung",
-          requesterType: "umkm",
-          regencyId: REGENCY_ID,
-          districtId: "non-existent",
-          whatsapp: "0812-3456-7890",
-        })
-      ).rejects.toMatchObject({ code: "VALIDATION_ERROR", httpStatus: 400 });
-
-      const saved = await profileService.saveRequesterProfile(actor, {
+    await expect(
+      profileService.saveRequesterProfile(actor, {
         name: "UMKM Test Bandung",
         requesterType: "umkm",
         regencyId: REGENCY_ID,
-        districtId: DISTRICT_ID,
+        districtId: "non-existent",
         whatsapp: "0812-3456-7890",
-      });
+      })
+    ).rejects.toMatchObject({ code: "VALIDATION_ERROR", httpStatus: 400 });
 
-      expect(saved.isProfileComplete).toBe(true);
-      expect(saved.profile.whatsappNumber).toBe("6281234567890");
-      expect(saved.profile.regencyName).toBe(`Test Regency ${RUN_TAG}`);
+    const saved = await profileService.saveRequesterProfile(actor, {
+      name: "UMKM Test Bandung",
+      requesterType: "umkm",
+      regencyId: REGENCY_ID,
+      districtId: DISTRICT_ID,
+      whatsapp: "0812-3456-7890",
+    });
 
-      const after = await profileService.getProfileForUser(actor);
+    expect(saved.isProfileComplete).toBe(true);
+    expect(saved.profile.whatsappNumber).toBe("6281234567890");
+    expect(saved.profile.regencyName).toBe(`Test Regency ${RUN_TAG}`);
 
-      if (after.role === "peminta") {
-        expect(after.isProfileComplete).toBe(true);
-        expect(after.profile?.name).toBe("UMKM Test Bandung");
-      }
+    const after = await profileService.getProfileForUser(actor);
+
+    if (after.role === "peminta") {
+      expect(after.isProfileComplete).toBe(true);
+      expect(after.profile?.name).toBe("UMKM Test Bandung");
     }
-  );
+  });
 
-  it(
-    "runs full supplier submission, admin reject, resubmit, and concurrent approve lock (US-103, US-104)",
-    async () => {
-      const supplier: ProfileActor = {
-        userId: SUPPLIER_USER_ID,
-        role: "pemasok",
-      };
+  it("runs full supplier submission, admin reject, resubmit, and concurrent approve lock (US-103, US-104)", async () => {
+    const supplier: ProfileActor = {
+      userId: SUPPLIER_USER_ID,
+      role: "pemasok",
+    };
 
-      const admin: VerificationActor = {
-        userId: ADMIN_USER_ID,
-        role: "admin",
-      };
+    const admin: VerificationActor = {
+      userId: ADMIN_USER_ID,
+      role: "admin",
+    };
 
     await expect(
       profileService.getProfileForUser(admin)
@@ -312,6 +307,5 @@ describe("Profile & Admin Verification (integration)", () => {
         "CV Konveksi Uji Revisi"
       );
     }
-  }
-  );
+  });
 });

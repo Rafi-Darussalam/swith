@@ -5,9 +5,7 @@ import { DomainError } from "@/lib/errors";
 import { createProfileService } from "./profile-service";
 import type { ProfileServiceDependencies } from "./profile-service";
 
-const createStubDeps = (
-  overrides: Partial<ProfileServiceDependencies> = {}
-) =>
+const createStubDeps = (overrides: Partial<ProfileServiceDependencies> = {}) =>
   ({
     isValidRegion: async () => await Promise.resolve(true),
     countOwnedFiles: async (_ownerUserId, fileIds) =>
