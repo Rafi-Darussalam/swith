@@ -117,7 +117,7 @@ export function PublicListingsBrowser() {
           <p className="text-primary text-xs font-semibold uppercase tracking-[0.16em]">Marketplace material sirkular</p>
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Temukan material yang masih bernilai.</h1>
           <p className="text-muted-foreground max-w-xl text-sm leading-6 sm:text-base">
-            Jelajahi bahan surplus dan barang layak pakai dari pemasok di sekitar Bandung.
+            Jelajahi bahan surplus dan barang layak pakai dari berbagai wilayah.
           </p>
         </div>
         <form onSubmit={submitSearch} className="flex w-full max-w-3xl items-center gap-2 rounded-2xl border bg-card p-2 shadow-sm">
@@ -183,7 +183,7 @@ export function PublicListingsBrowser() {
             <PackageSearch className="text-muted-foreground size-8" aria-hidden="true" />
             <h3 className="mt-4 font-semibold">Belum ada barang yang cocok</h3>
             <p className="text-muted-foreground mt-1 max-w-sm text-sm">Coba ubah kata kunci atau hapus beberapa filter.</p>
-            <button type="button" onClick={() => { setDraftQuery(""); setQuery(""); setCategory(""); setType(""); setRegencyId(""); setDistrictId(""); }} className="mt-4 text-sm font-semibold text-primary underline underline-offset-4">Hapus filter</button>
+            <button type="button" onClick={() => { setDraftQuery(""); setQuery(""); setCategory(""); setType(""); setRegencyId(""); setDistrictId(""); setPage(1); }} className="mt-4 text-sm font-semibold text-primary underline underline-offset-4">Hapus filter</button>
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-x-3 gap-y-7 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4 xl:grid-cols-5">
