@@ -84,6 +84,7 @@ export const RequesterProfileForm = ({
           result.error.fieldErrors ?? {}
         )) {
           const [message] = messages;
+
           const field = REQUESTER_SERVER_FIELDS.find(
             (candidate) => candidate === fieldName
           );
