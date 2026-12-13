@@ -137,7 +137,7 @@ describe("GET /api/v1/me (US-102, SR-034, SR-054)", () => {
     const json = meResponseSchema.parse(await response.json());
 
     expect(response.status).toBe(200);
-    expect(json.data.defaultRedirectPath).toBe("/admin/verifications");
-    expect(json.data.redirectPath).toBe("/admin/verifications");
+    expect(json.data.defaultRedirectPath).toBe("/admin");
+    expect(json.data.redirectPath).toBe("/admin");
   });
 });
