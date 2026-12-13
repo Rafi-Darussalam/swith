@@ -1,6 +1,7 @@
 "use client";
 
 import type { VerificationStatus } from "@/components/shared/status-badge";
+import { StatusBadge } from "@/components/shared/status-badge";
 import type { SupplierVerificationStatus } from "@/shared/schemas/auth.schema";
 import type { UserProfileView } from "@/modules/profile/profile-service";
 
@@ -21,15 +22,36 @@ const VERIFICATION_STATUS: Record<
   rejected: "rejected",
 };
 
-export const ProfilePageClient = ({ profile }: ProfilePageClientProps) => (
-    <div className="mx-auto w-full max-w-7xl px-4 pt-4 pb-28 md:px-6 md:pt-8 md:pb-12">
-      {profile.role === "peminta" ? (
-        <RequesterProfileForm profile={profile} />
+export const ProfilePageClient = ({ profile }: ProfilePageClientProps) => {
+  const isSupplier = profile.role === "pemasok";
+  const status = isSupplier
+    ? VERIFICATION_STATUS[profile.verificationStatus]
+    : null;
+
+  return (
+    <div className="mx-auto w-full max-w-6xl px-4 pb-28 pt-8 sm:px-6 lg:px-8 lg:pb-16">
+      <header className="mb-7 flex flex-col gap-4 border-b pb-6 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-muted-foreground text-sm font-medium">
+            Pengaturan akun
+          </p>
+          <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
+            Informasi profil
+          </h1>
+          <p className="text-muted-foreground mt-2 max-w-2xl text-sm leading-6">
+            {isSupplier
+              ? "Kelola data usaha dan pantau proses verifikasi pemasok."
+              : "Lengkapi informasi peminta untuk menggunakan fitur transaksi."}
+          </p>
+        </div>
+        {status ? <StatusBadge status={status} /> : null}
+      </header>
+
+      {isSupplier ? (
+        <SupplierProfileForm profile={profile} status={status} />
       ) : (
-        <SupplierProfileForm
-          profile={profile}
-          status={VERIFICATION_STATUS[profile.verificationStatus]}
-        />
+        <RequesterProfileForm profile={profile} />
       )}
     </div>
-);
+  );
+};
