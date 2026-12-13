@@ -57,38 +57,48 @@ export const RegionSelectFields = ({
   useEffect(() => {
     const controller = new AbortController();
 
-    void fetch("/api/v1/regions", { signal: controller.signal })
-      .then(async (response) => {
+    const loadRegions = async () => {
+      try {
+        const response = await fetch("/api/v1/regions", {
+          signal: controller.signal,
+        });
+
         if (!response.ok) {
           throw new Error("Daftar wilayah gagal dimuat.");
         }
 
-        return response.json();
-      })
-      .then((payload: unknown) => {
+        const payload: unknown = await response.json();
         const parsed = regionResponseSchema.safeParse(payload);
 
-        if (!parsed.success) {
-          setLoadError("Respons daftar wilayah tidak valid.");
-        } else {
-          setRegions(parsed.data.data);
-          setLoadError(null);
-        }
-
-        setIsLoading(false);
-      })
-      .catch((error: unknown) => {
         if (controller.signal.aborted) {
           return;
         }
 
+        if (parsed.success) {
+          setRegions(parsed.data.data);
+          setLoadError(null);
+        } else {
+          setLoadError("Respons daftar wilayah tidak valid.");
+        }
+
+        setIsLoading(false);
+      } catch (caught: unknown) {
+        if (controller.signal.aborted) {
+          return;
+        }
+
+        const parsedError = z.instanceof(Error).safeParse(caught);
+
         setLoadError(
-          error instanceof Error
-            ? error.message
+          parsedError.success
+            ? parsedError.data.message
             : "Daftar wilayah gagal dimuat."
         );
         setIsLoading(false);
-      });
+      }
+    };
+
+    void loadRegions();
 
     return () => {
       controller.abort();
