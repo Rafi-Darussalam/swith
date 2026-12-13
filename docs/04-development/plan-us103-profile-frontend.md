@@ -62,7 +62,7 @@ Fitur pengisian profil untuk pengguna yang sudah login (**Pemasok** dan **Pemint
 
 4. **Halaman App Router (`src/app/(main)/profile/page.tsx`)**
    - Halaman `/profile` yang menampilkan `ProfilePageClient` sesuai desain mobile-first dan token Tailwind CSS v4 + `shadcn/ui`.
-   - Route group `(main)` membungkus halaman aplikasi yang sudah login dan menyediakan _shell_ bersama (navigasi bawah `MobileDock` di `src/components/motion/dock.tsx`); route group tidak menambah segmen URL sehingga rute akhirnya tetap `/profile`.
+   - Route group `(main)` membungkus halaman aplikasi yang sudah login dan menyediakan _shell_ bersama (`SiteHeader` _fixed_ dengan logo + tautan di desktop dan logo saja di mobile, serta `MobileDock` di `src/components/motion/dock.tsx` sebagai navigasi bawah mobile); kontainer kontennya memakai `border` bertoken `--border` dengan radius atas, tanpa padding kiri/kanan/bawah. Route group tidak menambah segmen URL sehingga rute akhirnya tetap `/profile`.
 
 5. **Verifikasi Kualitas**
    - Jalankan `pnpm exec ultracite check` (dan `pnpm exec ultracite fix` jika diperlukan) untuk memastikan kepatuhan standar kode.

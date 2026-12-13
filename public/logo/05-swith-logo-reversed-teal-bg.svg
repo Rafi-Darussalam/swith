@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 280" width="360" height="280" fill="none">
+  <title>SWITH Reversed Logo on Deep Petrol Teal Background</title>
+  <rect width="360" height="280" rx="16" fill="#0F6B5F" />
+  <g fill="#FFFFFF">
+    <g transform="translate(104, 34)">
+      
+  <g id="swith-symbol">
+    <path d="M 0 34 L 34 0 L 114 0 L 82 32 L 46 32 L 68 70 L 0 70 Z" />
+    <path d="M 152 86 L 118 120 L 38 120 L 70 88 L 106 88 L 84 50 L 152 50 Z" />
+  </g>
+
+    </g>
+    <g transform="translate(62, 184)">
+      
+  <g id="swith-wordmark">
+    <!-- S with custom 45-degree chamfered terminals -->
+    <path d="M 35 9 L 35 6 L 29 0 L 9 0 L 0 9 L 0 19 L 9 27.5 L 27 27.5 L 27 37 L 9 37 L 4 32 L 0 36 L 0 40 L 6 46 L 29 46 L 37 38 L 37 26.5 L 28.5 18.5 L 10 18.5 L 10 9 Z" />
+    <!-- W with custom flat-cut geometric vertices -->
+    <path d="M 49 0 L 59 0 L 67.5 32 L 76.5 6 L 84.5 6 L 93.5 32 L 102 0 L 112 0 L 98.5 46 L 89.5 46 L 80.5 20 L 71.5 46 L 62.5 46 Z" />
+    <!-- I -->
+    <path d="M 124 0 L 133.5 0 L 133.5 46 L 124 46 Z" />
+    <!-- T -->
+    <path d="M 145 0 L 185 0 L 185 9 L 169.75 9 L 169.75 46 L 160.25 46 L 160.25 9 L 145 9 Z" />
+    <!-- H -->
+    <path d="M 197 0 L 206.5 0 L 206.5 18.5 L 226.5 18.5 L 226.5 0 L 236 0 L 236 46 L 226.5 46 L 226.5 27.5 L 206.5 27.5 L 206.5 46 L 197 46 Z" />
+  </g>
+
+    </g>
+  </g>
+</svg>
