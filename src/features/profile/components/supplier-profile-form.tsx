@@ -2,6 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertCircle, CheckCircle2, Clock, Phone } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { FieldPath } from "react-hook-form";
 import { Controller, useForm } from "react-hook-form";
@@ -124,6 +125,7 @@ export const SupplierProfileForm = ({
   profile,
   status,
 }: SupplierProfileFormProps) => {
+  const router = useRouter();
   const submission = getSupplierSubmission(profile, status);
   const initialFiles: UploadedFileItem[] =
     submission?.files.map((file, index) => ({
@@ -193,6 +195,7 @@ export const SupplierProfileForm = ({
       }
 
       setSubmitSuccess(true);
+      router.refresh();
     } catch {
       setSubmitError("Tidak dapat menghubungi server. Periksa koneksi lalu coba lagi.");
     }
