@@ -257,7 +257,6 @@ describe("resolvePostLoginRedirect (US-102, SR-009)", () => {
   });
 });
 
-
 describe("registerFormSchema (US-101 UI)", () => {
   const validForm = {
     email: "user@example.com",

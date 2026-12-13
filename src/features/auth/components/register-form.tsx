@@ -5,8 +5,8 @@ import { Eye, EyeOff, Mail } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { z } from "zod";
 import { Controller, useForm } from "react-hook-form";
+import { z } from "zod";
 
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
@@ -73,8 +73,8 @@ export const RegisterForm = () => {
         const parsedError =
           registrationErrorResponseSchema.safeParse(errorPayload);
         const errorMessage = parsedError.success
-          ? parsedError.data.error?.message ??
-            "Pendaftaran tidak berhasil. Periksa data Anda dan coba lagi."
+          ? (parsedError.data.error?.message ??
+            "Pendaftaran tidak berhasil. Periksa data Anda dan coba lagi.")
           : "Pendaftaran tidak berhasil. Periksa data Anda dan coba lagi.";
 
         toast.add({

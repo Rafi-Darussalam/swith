@@ -8,8 +8,8 @@ import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
-import { cn } from "@/lib/utils";
 import { authClient } from "@/lib/auth-client";
+import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
   { href: "/", label: "Jelajah" },
@@ -106,10 +106,7 @@ export const SiteHeader = () => {
           />
         </Link>
 
-        <nav
-          aria-label="Navigasi utama"
-          className="flex items-center gap-1"
-        >
+        <nav aria-label="Navigasi utama" className="flex items-center gap-1">
           {NAV_ITEMS.map((item) => {
             const isActive = isActivePath(pathname, item.href);
 
