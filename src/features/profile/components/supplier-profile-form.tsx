@@ -2,7 +2,9 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertCircle, CheckCircle2, Clock, Phone } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
+import type { FieldPath } from "react-hook-form";
 import { Controller, useForm } from "react-hook-form";
 
 import { FileUploadField } from "@/components/shared/file-upload-field";
@@ -13,6 +15,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { submitSupplierProfileAction } from "@/modules/profile/actions";
 import {
   Select,
   SelectContent,
@@ -42,7 +45,6 @@ const BUSINESS_TYPE_LABELS: Record<
 interface SupplierProfileFormProps {
   profile: SupplierProfileView;
   status: VerificationStatus;
-  onSubmitted?: (data: SupplierProfileInput) => void;
 }
 
 const getSupplierSubmission = (
@@ -57,12 +59,14 @@ interface SupplierProfileNoticesProps {
   status: VerificationStatus;
   rejectionReason?: string | null;
   submitSuccess: boolean;
+  submitError: string | null;
 }
 
 const SupplierProfileNotices = ({
   status,
   rejectionReason,
   submitSuccess,
+  submitError,
 }: SupplierProfileNoticesProps) => (
   <>
     {status === "pending" && (
@@ -98,6 +102,13 @@ const SupplierProfileNotices = ({
       </Alert>
     )}
 
+    {submitError !== null && (
+      <Alert variant="destructive" role="alert">
+        <AlertTitle>Pengajuan gagal dikirim</AlertTitle>
+        <AlertDescription>{submitError}</AlertDescription>
+      </Alert>
+    )}
+
     {submitSuccess && (
       <Alert>
         <CheckCircle2 className="text-primary size-4" />
@@ -113,19 +124,24 @@ const SupplierProfileNotices = ({
 export const SupplierProfileForm = ({
   profile,
   status,
-  onSubmitted,
 }: SupplierProfileFormProps) => {
+  const router = useRouter();
   const submission = getSupplierSubmission(profile, status);
   const initialFiles: UploadedFileItem[] =
-    submission?.files.map((file, index) => ({
-      id: file.fileId,
-      name: `Berkas pendukung ${index + 1}`,
-      size: file.sizeBytes,
-    })) ?? [];
+    status === "rejected"
+      ? []
+      : (
+          submission?.files.map((file, index) => ({
+            id: file.fileId,
+            name: `Berkas pendukung ${index + 1}`,
+            size: file.sizeBytes,
+          })) ?? []
+        );
 
   const [files, setFiles] = useState<UploadedFileItem[]>(initialFiles);
 
   const [submitSuccess, setSubmitSuccess] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const isReadOnly = status === "pending" || status === "verified";
 
@@ -134,6 +150,7 @@ export const SupplierProfileForm = ({
     control,
     handleSubmit,
     setValue,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<SupplierProfileInput>({
     resolver: zodResolver(supplierProfileSchema),
@@ -156,9 +173,36 @@ export const SupplierProfileForm = ({
     );
   };
 
-  const onSubmit = (data: SupplierProfileInput) => {
-    setSubmitSuccess(true);
-    onSubmitted?.(data);
+  const onSubmit = async (data: SupplierProfileInput) => {
+    setSubmitSuccess(false);
+    setSubmitError(null);
+
+    try {
+      const result = await submitSupplierProfileAction(data);
+
+      if (!result.ok) {
+        for (const [field, messages] of Object.entries(
+          result.error.fieldErrors ?? {}
+        )) {
+          const message = messages[0];
+
+          if (message !== undefined) {
+            setError(field as FieldPath<SupplierProfileInput>, {
+              type: "server",
+              message,
+            });
+          }
+        }
+
+        setSubmitError(result.error.message);
+        return;
+      }
+
+      setSubmitSuccess(true);
+      router.refresh();
+    } catch {
+      setSubmitError("Tidak dapat menghubungi server. Periksa koneksi lalu coba lagi.");
+    }
   };
 
   return (
@@ -174,6 +218,7 @@ export const SupplierProfileForm = ({
         status={status}
         rejectionReason={submission?.rejectionReason}
         submitSuccess={submitSuccess}
+        submitError={submitError}
       />
 
       <form
@@ -314,9 +359,11 @@ export const SupplierProfileForm = ({
         {!isReadOnly && (
           <div className="flex justify-end lg:col-span-8">
             <Button type="submit" size="lg" disabled={isSubmitting}>
-              {status === "rejected"
-                ? "Kirim Ulang Verifikasi"
-                : "Simpan & Kirim Verifikasi"}
+              {isSubmitting
+                ? "Mengirim..."
+                : status === "rejected"
+                  ? "Kirim Ulang Verifikasi"
+                  : "Simpan & Kirim Verifikasi"}
             </Button>
           </div>
         )}

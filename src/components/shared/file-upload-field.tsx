@@ -36,6 +36,51 @@ const formatFileSize = (bytes: number) => {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 };
 
+const uploadVerificationFile = async (file: File) => {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const response = await fetch("/api/v1/files/verification", {
+    method: "POST",
+    body: formData,
+  });
+
+  const payload: unknown = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    const message =
+      typeof payload === "object" &&
+      payload !== null &&
+      "error" in payload &&
+      typeof payload.error === "object" &&
+      payload.error !== null &&
+      "message" in payload.error &&
+      typeof payload.error.message === "string"
+        ? payload.error.message
+        : "Berkas gagal diunggah.";
+
+    throw new Error(message);
+  }
+
+  if (
+    typeof payload !== "object" ||
+    payload === null ||
+    !("data" in payload) ||
+    typeof payload.data !== "object" ||
+    payload.data === null ||
+    !("fileId" in payload.data) ||
+    typeof payload.data.fileId !== "string"
+  ) {
+    throw new Error("Respons unggahan tidak valid.");
+  }
+
+  return {
+    id: payload.data.fileId,
+    name: file.name,
+    size: file.size,
+  } satisfies UploadedFileItem;
+};
+
 export const FileUploadField = ({
   value,
   onChange,
@@ -44,8 +89,11 @@ export const FileUploadField = ({
 }: FileUploadFieldProps) => {
   const inputId = useId();
   const [localError, setLocalError] = useState<string | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
 
-  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileSelect = async (
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
     const selected = [...(event.target.files ?? [])];
     event.target.value = "";
     setLocalError(null);
@@ -56,38 +104,70 @@ export const FileUploadField = ({
 
     if (value.length + selected.length > MAX_FILES) {
       setLocalError(`Maksimal ${MAX_FILES} berkas pendukung.`);
-
       return;
     }
-
-    const nextFiles: UploadedFileItem[] = [];
 
     for (const file of selected) {
       if (!ACCEPTED_MIME_TYPES.has(file.type)) {
         setLocalError("Format berkas harus JPG, PNG, atau PDF.");
-
         return;
       }
 
-      if (file.size > MAX_FILE_SIZE_BYTES) {
-        setLocalError("Ukuran setiap berkas maksimal 4 MB.");
-
+      if (file.size === 0 || file.size > MAX_FILE_SIZE_BYTES) {
+        setLocalError("Ukuran setiap berkas harus 1 byte sampai 4 MB.");
         return;
       }
-
-      nextFiles.push({
-        id: `mock-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-        name: file.name,
-        size: file.size,
-      });
     }
 
-    onChange([...value, ...nextFiles]);
+    setIsUploading(true);
+
+    try {
+      const uploaded: UploadedFileItem[] = [];
+
+      for (const file of selected) {
+        uploaded.push(await uploadVerificationFile(file));
+        onChange([...value, ...uploaded]);
+      }
+    } catch (uploadError) {
+      setLocalError(
+        uploadError instanceof Error
+          ? uploadError.message
+          : "Berkas gagal diunggah. Silakan coba lagi."
+      );
+    } finally {
+      setIsUploading(false);
+    }
   };
 
-  const handleRemove = (id: string) => {
+  const handleRemove = async (id: string) => {
     setLocalError(null);
-    onChange(value.filter((item) => item.id !== id));
+    setIsUploading(true);
+
+    try {
+      const response = await fetch(
+        "/api/v1/files/verification/" + encodeURIComponent(id),
+        { method: "DELETE" }
+      );
+      const payload: unknown = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        const message =
+          typeof payload === "object" && payload !== null && "error" in payload &&
+          typeof payload.error === "object" && payload.error !== null &&
+          "message" in payload.error && typeof payload.error.message === "string"
+            ? payload.error.message
+            : "Berkas gagal dihapus.";
+        throw new Error(message);
+      }
+
+      onChange(value.filter((item) => item.id !== id));
+    } catch (removeError) {
+      setLocalError(
+        removeError instanceof Error ? removeError.message : "Berkas gagal dihapus. Silakan coba lagi."
+      );
+    } finally {
+      setIsUploading(false);
+    }
   };
 
   const displayError = localError ?? error;
@@ -116,12 +196,14 @@ export const FileUploadField = ({
         htmlFor={inputId}
         className={cn(
           "border-border bg-muted/30 hover:bg-muted/50 flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border px-4 py-5 text-center transition-colors",
-          disabled && "pointer-events-none opacity-60",
+          (disabled || isUploading) && "pointer-events-none opacity-60",
           hasError && "border-destructive ring-destructive/20 ring-3"
         )}
       >
         <Upload className="text-muted-foreground size-5" aria-hidden="true" />
-        <span className="text-sm font-medium">Pilih berkas</span>
+        <span className="text-sm font-medium">
+          {isUploading ? "Mengunggah berkas..." : "Pilih berkas"}
+        </span>
         <span className="text-muted-foreground text-xs">
           JPG, PNG, atau PDF (maks. 4 MB)
         </span>
@@ -130,8 +212,10 @@ export const FileUploadField = ({
           type="file"
           accept=".jpg,.jpeg,.png,.pdf"
           multiple
-          disabled={disabled || value.length >= MAX_FILES}
-          onChange={handleFileSelect}
+          disabled={disabled || isUploading || value.length >= MAX_FILES}
+          onChange={(event) => {
+            void handleFileSelect(event);
+          }}
           className="sr-only"
         />
       </label>
@@ -159,8 +243,9 @@ export const FileUploadField = ({
                   variant="ghost"
                   size="icon-xs"
                   aria-label={`Hapus ${file.name}`}
+                  disabled={isUploading}
                   onClick={() => {
-                    handleRemove(file.id);
+                    void handleRemove(file.id);
                   }}
                 >
                   <Trash2 className="text-destructive size-3.5" />

@@ -1,7 +1,7 @@
 # Rencana Implementasi Frontend: US-103 (Profil Usaha)
 
 **Story:** `US-103: Profil usaha` (Epic E1: Akun & Verifikasi)  
-**Cakupan:** Frontend only (`src/app/(main)/profile`, `src/features/profile`, `src/components/shared`, `src/shared/schemas`, `src/shared/data`)  
+**Cakupan:** Frontend dan endpoint pendukung US-103 (`src/app/(main)/profile`, `src/features/profile`, `src/components/shared`, `src/app/api/v1/regions`, `src/app/api/v1/files/verification`, `prisma/seed-regions.ts`)  
 **Referensi:**
 - `docs/02-requirements/002-user-story.md`
 - `docs/02-requirements/003-acceptance-criteria.md`
@@ -45,7 +45,7 @@ Fitur pengisian profil untuk pengguna yang sudah login (**Pemasok** dan **Pemint
 
 ---
 
-## 3. Langkah Implementasi (Frontend Only)
+## 3. Implementasi dan Status Integrasi
 
 1. **Skema Validasi Bersama (`src/shared/schemas/profile.ts`)**
    - Definisikan skema Zod `strict()` untuk form Pemasok dan Peminta (validasi panjang nama 2–100 char, enum jenis usaha/peminta, format nomor WhatsApp Indonesia, dan daftar ID berkas untuk Pemasok).
@@ -55,14 +55,14 @@ Fitur pengisian profil untuk pengguna yang sudah login (**Pemasok** dan **Pemint
    - `FileUploadField`: Komponen unggah 1–3 berkas (JPG/PNG/PDF) dengan preview daftar berkas, validasi ukuran/ekstensi di klien, dan keterangan bahwa KTP tidak diminta.
 
 3. **Komponen Fitur Profil (`src/features/profile/components/`)**
-   - `RegionSelectFields`: Dropdown bertingkat Kota/Kabupaten → Kecamatan (terintegrasi React Hook Form). Sumber datanya adalah **Region Master** bersama di `src/shared/data/mock-regions.ts` karena wilayah dipakai juga oleh listing & filter (`M_Region`), bukan milik domain profil; data mock diganti `GET /api/v1/regions` saat endpoint tersedia.
+   - `RegionSelectFields`: dropdown bertingkat mengambil Region Master melalui `GET /api/v1/regions`; data mock tidak lagi dipakai oleh komponen ini.
    - `SupplierProfileForm`: Form khusus Pemasok (termasuk `FileUploadField`), mendukung mode *editable* (belum kirim / ditolak) dan *read-only* (saat `pending`), plus banner alasan penolakan jika `rejected`.
    - `RequesterProfileForm`: Form khusus Peminta (tanpa upload berkas).
-   - `ProfilePageClient`: Wrapper yang merender form sesuai prop `role` (`supplier` vs `requester`) dan mengelola state submit (sementara menggunakan mock handler / toast sukses sambil menunggu Server Actions `submitSupplierProfileAction` & `updateRequesterProfileAction`). `role` dioper dari Server Component halaman setelah sesi tersedia (`ADR-011`), sehingga tidak di-hardcode di komponen klien.
+   - `ProfilePageClient`: Wrapper merender form berdasarkan role dari Server Component. Form Peminta menggunakan `updateRequesterProfileAction`; form Pemasok menggunakan `submitSupplierProfileAction`.
 
 4. **Halaman App Router (`src/app/(main)/profile/page.tsx`)**
    - Halaman `/profile` yang menampilkan `ProfilePageClient` sesuai desain mobile-first dan token Tailwind CSS v4 + `shadcn/ui`.
    - Route group `(main)` membungkus halaman aplikasi yang sudah login dan menyediakan _shell_ bersama (`SiteHeader` _fixed_ dengan logo + tautan di desktop dan logo saja di mobile, serta `MobileDock` di `src/components/motion/dock.tsx` sebagai navigasi bawah mobile); kontainer kontennya memakai `border` bertoken `--border` dengan radius atas, tanpa padding kiri/kanan/bawah. Route group tidak menambah segmen URL sehingga rute akhirnya tetap `/profile`.
 
 5. **Verifikasi Kualitas**
-   - Jalankan `pnpm exec ultracite check` (dan `pnpm exec ultracite fix` jika diperlukan) untuk memastikan kepatuhan standar kode.
+   - Jalankan `pnpm typecheck`, `pnpm exec ultracite check`, unit/integration tests, dan `pnpm build`.\n   - Verifikasi upload membutuhkan Supabase Storage dan database uji yang terkonfigurasi; belum dianggap lulus hanya dari review source.
