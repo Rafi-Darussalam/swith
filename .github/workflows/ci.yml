@@ -21,6 +21,32 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Generate Prisma Client
         run: pnpm db:generate
+      - name: Format US-103 source files
+        run: |
+          pnpm exec oxfmt --write \
+            "src/app/(main)/profile/page.tsx" \
+            "src/app/api/v1/files/verification/[fileId]/route.ts" \
+            "src/app/api/v1/files/verification/route.ts" \
+            "src/components/shared/file-upload-field.tsx" \
+            "src/features/profile/components/profile-page-client.tsx" \
+            "src/features/profile/components/region-select-fields.tsx" \
+            "src/features/profile/components/requester-profile-form.tsx" \
+            "src/features/profile/components/supplier-profile-form.tsx" \
+            "src/modules/profile/profile-service.ts"
+      - name: Upload formatted US-103 sources
+        uses: actions/upload-artifact@v4
+        with:
+          name: us103-formatted-sources
+          path: |
+            src/app/(main)/profile/page.tsx
+            src/app/api/v1/files/verification/[fileId]/route.ts
+            src/app/api/v1/files/verification/route.ts
+            src/components/shared/file-upload-field.tsx
+            src/features/profile/components/profile-page-client.tsx
+            src/features/profile/components/region-select-fields.tsx
+            src/features/profile/components/requester-profile-form.tsx
+            src/features/profile/components/supplier-profile-form.tsx
+            src/modules/profile/profile-service.ts
       - name: Run Ultracite check
         run: pnpm check
 
