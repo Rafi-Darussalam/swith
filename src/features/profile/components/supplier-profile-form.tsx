@@ -128,11 +128,15 @@ export const SupplierProfileForm = ({
   const router = useRouter();
   const submission = getSupplierSubmission(profile, status);
   const initialFiles: UploadedFileItem[] =
-    submission?.files.map((file, index) => ({
-      id: file.fileId,
-      name: `Berkas pendukung ${index + 1}`,
-      size: file.sizeBytes,
-    })) ?? [];
+    status === "rejected"
+      ? []
+      : (
+          submission?.files.map((file, index) => ({
+            id: file.fileId,
+            name: `Berkas pendukung ${index + 1}`,
+            size: file.sizeBytes,
+          })) ?? []
+        );
 
   const [files, setFiles] = useState<UploadedFileItem[]>(initialFiles);
 
