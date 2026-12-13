@@ -52,11 +52,11 @@ export const RegisterForm = () => {
   }: RegisterFormInput) => {
     try {
       const result = await authClient.signUp.email({
-      email: data.email,
-      password: data.password,
-      name: data.name ?? deriveDefaultUserName(data.email),
-      role: data.role,
-    });
+        email: data.email,
+        password: data.password,
+        name: data.name ?? deriveDefaultUserName(data.email),
+        role: data.role,
+      });
 
       if (result.error) {
         toast.add({
@@ -69,16 +69,18 @@ export const RegisterForm = () => {
 
       toast.add({
         title: "Pendaftaran berhasil",
-      description:
-        data.role === "pemasok"
-          ? "Akun berhasil dibuat. Lengkapi profil usaha untuk melanjutkan."
-          : "Akun berhasil dibuat. Selamat datang di Swith.",
-      type: "success",
-    });
+        description: "Akun berhasil dibuat. Sesi Anda sudah aktif.",
+        type: "success",
+      });
 
-    router.replace(
-      data.role === "pemasok" ? "/profile" : "/"
-    );
+      router.replace("/");
+    } catch {
+      toast.add({
+        title: "Pendaftaran gagal",
+        description: "Tidak dapat terhubung ke layanan. Coba lagi nanti.",
+        type: "error",
+      });
+    }
   };
 
   return (
