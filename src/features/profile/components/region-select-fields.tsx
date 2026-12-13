@@ -90,7 +90,9 @@ export const RegionSelectFields = ({
         setIsLoading(false);
       });
 
-    return () => {\n      controller.abort();\n    };
+    return () => {
+      controller.abort();
+    };
   }, []);
 
   const selectedRegency = regions.find((region) => region.id === regencyId);
