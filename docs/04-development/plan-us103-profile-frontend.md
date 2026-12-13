@@ -65,4 +65,5 @@ Fitur pengisian profil untuk pengguna yang sudah login (**Pemasok** dan **Pemint
    - Route group `(main)` membungkus halaman aplikasi yang sudah login dan menyediakan _shell_ bersama (`SiteHeader` _fixed_ dengan logo + tautan di desktop dan logo saja di mobile, serta `MobileDock` di `src/components/motion/dock.tsx` sebagai navigasi bawah mobile); kontainer kontennya memakai `border` bertoken `--border` dengan radius atas, tanpa padding kiri/kanan/bawah. Route group tidak menambah segmen URL sehingga rute akhirnya tetap `/profile`.
 
 5. **Verifikasi Kualitas**
-   - Jalankan `pnpm typecheck`, `pnpm exec ultracite check`, unit/integration tests, dan `pnpm build`.\n   - Verifikasi upload membutuhkan Supabase Storage dan database uji yang terkonfigurasi; belum dianggap lulus hanya dari review source.
+   - Jalankan `pnpm typecheck`, `pnpm exec ultracite check`, unit/integration tests, dan `pnpm build`.
+   - Verifikasi upload membutuhkan Supabase Storage dan database uji yang terkonfigurasi; belum dianggap lulus hanya dari review source.

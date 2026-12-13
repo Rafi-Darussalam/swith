@@ -62,7 +62,7 @@ Profil memiliki dua jalur menurut peran. Pemasok melalui verifikasi Admin. Pemin
 
 - Semua field wajib: nama usaha, jenis usaha, kota/kabupaten dan kecamatan, kontak (WhatsApp), dan berkas pendukung identitas usaha.
 - Jenis usaha dipilih dari daftar, tidak diketik bebas: Pabrik, Toko, Bengkel, Lainnya.
-- Berkas pendukung berjumlah 1 sampai 3 per profil, berupa foto tempat usaha atau dokumen usaha (misalnya NIB). Jenis berkas yang diterima hanya JPG, PNG, atau PDF, dengan ukuran maksimal [5 MB] per berkas. Formulir menjelaskan jenis berkas yang diterima dan bahwa KTP pribadi tidak diminta (SR-025).
+- Berkas pendukung berjumlah 1 sampai 3 per profil, berupa foto tempat usaha atau dokumen usaha (misalnya NIB). Jenis berkas yang diterima hanya JPG, PNG, atau PDF, dengan ukuran maksimal [4 MB] per berkas. Formulir menjelaskan jenis berkas yang diterima dan bahwa KTP pribadi tidak diminta (SR-025).
 - Ekstensi berkas harus sesuai dengan isinya. Berkas yang tidak lolos ditolak dengan pesan yang jelas. Nama berkas di server dibuat oleh sistem, berkas tidak pernah dijalankan, dan berkas disajikan sebagai unduhan, bukan ditampilkan sebagai halaman (SR-025).
 - Unggahan berulang dari klien yang sama dalam waktu singkat ditolak sementara. Angka batas [10] unggahan dalam [10] menit ditentukan di ADR (SR-031).
 - Di halaman publik hanya nama usaha, jenis usaha, kota/kecamatan, dan lencana terverifikasi yang dapat tampil. WhatsApp dan berkas tidak pernah tampil di sana (SR-027).

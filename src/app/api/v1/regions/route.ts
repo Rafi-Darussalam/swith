@@ -2,8 +2,6 @@ import { NextResponse } from "next/server";
 
 import { prisma } from "@/lib/prisma";
 
-export const revalidate = 3600;
-
 export const GET = async () => {
   const regions = await prisma.regency.findMany({
     where: {

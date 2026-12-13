@@ -7,8 +7,6 @@ import { logger } from "@/lib/logger";
 import { buildIpRateLimitKey, checkRateLimit } from "@/lib/rate-limit";
 import { prisma } from "@/lib/prisma";
 
-export const runtime = "nodejs";
-
 const MAX_FILE_SIZE_BYTES = 4 * 1024 * 1024;
 const RATE_LIMIT_MAX_HITS = 10;
 const RATE_LIMIT_WINDOW_SECONDS = 10 * 60;

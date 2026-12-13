@@ -5,8 +5,6 @@ import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
 
-export const runtime = "nodejs";
-
 interface RouteContext {
   params: Promise<{ fileId: string }>;
 }
