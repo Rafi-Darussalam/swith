@@ -178,7 +178,7 @@ const deleteOwnedUnattachedFile = async ({
       id: string;
       owner_user_id: string;
       storage_key: string;
-    }>`
+    }[]>`
       SELECT "id", "owner_user_id", "storage_key"
       FROM "verification_files"
       WHERE "id" = ${fileId}::uuid
@@ -200,9 +200,12 @@ const deleteOwnedUnattachedFile = async ({
       return "attached" as const;
     }
 
+    const storageObjectUrl = new URL(
+      "/storage/v1/object/private-verification",
+      storageUrl
+    );
     const storageResponse = await fetch(
-      storageUrl.replace(/\\/+$/u, "") +
-        "/storage/v1/object/private-verification",
+      storageObjectUrl,
       {
         method: "DELETE",
         headers: {
