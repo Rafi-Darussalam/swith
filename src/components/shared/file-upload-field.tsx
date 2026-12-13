@@ -2,6 +2,7 @@
 
 import { FileText, Trash2, Upload } from "lucide-react";
 import { useId, useState } from "react";
+import { z } from "zod";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -14,6 +15,18 @@ const ACCEPTED_MIME_TYPES = new Set([
 
 const MAX_FILE_SIZE_BYTES = 4 * 1024 * 1024;
 const MAX_FILES = 3;
+
+const uploadErrorSchema = z.object({
+  error: z.object({
+    message: z.string(),
+  }),
+});
+
+const uploadResponseSchema = z.object({
+  data: z.object({
+    fileId: z.string().uuid(),
+  }),
+});
 
 export interface UploadedFileItem {
   id: string;
@@ -36,6 +49,12 @@ const formatFileSize = (bytes: number) => {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 };
 
+const getErrorMessage = (payload: unknown, fallback: string) => {
+  const parsed = uploadErrorSchema.safeParse(payload);
+
+  return parsed.success ? parsed.data.error.message : fallback;
+};
+
 const uploadVerificationFile = async (file: File) => {
   const formData = new FormData();
   formData.append("file", file);
@@ -48,34 +67,19 @@ const uploadVerificationFile = async (file: File) => {
   const payload: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
-    const message =
-      typeof payload === "object" &&
-      payload !== null &&
-      "error" in payload &&
-      typeof payload.error === "object" &&
-      payload.error !== null &&
-      "message" in payload.error &&
-      typeof payload.error.message === "string"
-        ? payload.error.message
-        : "Berkas gagal diunggah.";
-
-    throw new Error(message);
+    return Promise.reject(
+      new Error(getErrorMessage(payload, "Berkas gagal diunggah."))
+    );
   }
 
-  if (
-    typeof payload !== "object" ||
-    payload === null ||
-    !("data" in payload) ||
-    typeof payload.data !== "object" ||
-    payload.data === null ||
-    !("fileId" in payload.data) ||
-    typeof payload.data.fileId !== "string"
-  ) {
-    throw new Error("Respons unggahan tidak valid.");
+  const parsed = uploadResponseSchema.safeParse(payload);
+
+  if (!parsed.success) {
+    return Promise.reject(new Error("Respons unggahan tidak valid."));
   }
 
   return {
-    id: payload.data.fileId,
+    id: parsed.data.data.fileId,
     name: file.name,
     size: file.size,
   } satisfies UploadedFileItem;
@@ -91,9 +95,7 @@ export const FileUploadField = ({
   const [localError, setLocalError] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
 
-  const handleFileSelect = async (
-    event: React.ChangeEvent<HTMLInputElement>
-  ) => {
+  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const selected = [...(event.target.files ?? [])];
     event.target.value = "";
     setLocalError(null);
@@ -121,53 +123,61 @@ export const FileUploadField = ({
 
     setIsUploading(true);
 
-    try {
-      const uploaded: UploadedFileItem[] = [];
-
-      for (const file of selected) {
-        uploaded.push(await uploadVerificationFile(file));
+    void Promise.all(selected.map(uploadVerificationFile)).then(
+      (uploaded) => {
+        setIsUploading(false);
         onChange([...value, ...uploaded]);
+      },
+      (uploadError: unknown) => {
+        setIsUploading(false);
+        setLocalError(
+          uploadError instanceof Error
+            ? uploadError.message
+            : "Berkas gagal diunggah. Silakan coba lagi."
+        );
       }
-    } catch (uploadError) {
-      setLocalError(
-        uploadError instanceof Error
-          ? uploadError.message
-          : "Berkas gagal diunggah. Silakan coba lagi."
-      );
-    } finally {
-      setIsUploading(false);
-    }
+    );
   };
 
-  const handleRemove = async (id: string) => {
+  const handleRemove = (id: string) => {
     setLocalError(null);
     setIsUploading(true);
 
-    try {
-      const response = await fetch(
-        "/api/v1/files/verification/" + encodeURIComponent(id),
-        { method: "DELETE" }
-      );
-      const payload: unknown = await response.json().catch(() => null);
+    void fetch(`/api/v1/files/verification/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    })
+      .then(async (response) => {
+        const payload: unknown = await response.json().catch(() => null);
 
-      if (!response.ok) {
-        const message =
-          typeof payload === "object" && payload !== null && "error" in payload &&
-          typeof payload.error === "object" && payload.error !== null &&
-          "message" in payload.error && typeof payload.error.message === "string"
-            ? payload.error.message
-            : "Berkas gagal dihapus.";
-        throw new Error(message);
-      }
+        if (!response.ok) {
+          return {
+            ok: false as const,
+            message: getErrorMessage(payload, "Berkas gagal dihapus."),
+          };
+        }
 
-      onChange(value.filter((item) => item.id !== id));
-    } catch (removeError) {
-      setLocalError(
-        removeError instanceof Error ? removeError.message : "Berkas gagal dihapus. Silakan coba lagi."
+        return { ok: true as const };
+      })
+      .then(
+        (result) => {
+          setIsUploading(false);
+
+          if (!result.ok) {
+            setLocalError(result.message);
+            return;
+          }
+
+          onChange(value.filter((item) => item.id !== id));
+        },
+        (removeError: unknown) => {
+          setIsUploading(false);
+          setLocalError(
+            removeError instanceof Error
+              ? removeError.message
+              : "Berkas gagal dihapus. Silakan coba lagi."
+          );
+        }
       );
-    } finally {
-      setIsUploading(false);
-    }
   };
 
   const displayError = localError ?? error;
@@ -213,9 +223,7 @@ export const FileUploadField = ({
           accept=".jpg,.jpeg,.png,.pdf"
           multiple
           disabled={disabled || isUploading || value.length >= MAX_FILES}
-          onChange={(event) => {
-            void handleFileSelect(event);
-          }}
+          onChange={handleFileSelect}
           className="sr-only"
         />
       </label>
@@ -245,7 +253,7 @@ export const FileUploadField = ({
                   aria-label={`Hapus ${file.name}`}
                   disabled={isUploading}
                   onClick={() => {
-                    void handleRemove(file.id);
+                    handleRemove(file.id);
                   }}
                 >
                   <Trash2 className="text-destructive size-3.5" />
