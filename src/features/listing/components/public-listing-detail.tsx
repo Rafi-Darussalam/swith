@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowLeft, BadgeCheck, MapPin, Package, ShieldCheck } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 type Detail = {
   id: string; title: string; category: string; listingType: "paid" | "free";
@@ -54,7 +55,7 @@ export function PublicListingDetail({ id }: { id: string }) {
           <div className="bg-muted relative aspect-square overflow-hidden rounded-2xl">
             {selectedPhoto ? <Image src={selectedPhoto} alt={item.title} fill unoptimized sizes="(max-width: 768px) 100vw, 55vw" className="object-cover" /> : <div className="text-muted-foreground flex h-full items-center justify-center"><Package className="size-12" /></div>}
           </div>
-          {item.photos.length > 1 && <div className="mt-3 grid grid-cols-4 gap-3">{item.photos.map((photo, index) => <button key={photo} type="button" onClick={() => setSelectedPhoto(photo)} aria-label={`Lihat foto ${index + 1} dari ${item.photos.length}`} aria-pressed={selectedPhoto === photo} className={`bg-muted relative aspect-square overflow-hidden rounded-xl border-2 ${selectedPhoto === photo ? "border-primary" : "border-transparent"}`}><Image src={photo} alt={`${item.title}, foto ${index + 1}`} fill unoptimized sizes="25vw" className="object-cover" /></button>)}</div>}
+          {item.photos.length > 1 && <div className="mt-3 grid grid-cols-4 gap-3">{item.photos.map((photo, index) => <Button key={photo} type="button" variant="ghost" size="icon" onClick={() => setSelectedPhoto(photo)} aria-label={`Lihat foto ${index + 1} dari ${item.photos.length}`} aria-pressed={selectedPhoto === photo} className={`bg-muted relative aspect-square h-auto w-full overflow-hidden rounded-xl border-2 p-0 ${selectedPhoto === photo ? "border-primary" : "border-transparent"}`}><Image src={photo} alt={`${item.title}, foto ${index + 1}`} fill unoptimized sizes="25vw" className="object-cover" /></Button>)}</div>}
         </section>
         <section className="min-w-0">
           <div className="flex flex-wrap gap-2"><span className="rounded-full bg-muted px-3 py-1 text-xs font-medium">{item.listingType === "free" ? "Barang gratis" : "Barang berbayar"}</span><span className="rounded-full bg-muted px-3 py-1 text-xs">{item.category.replaceAll("_", " ")}</span></div>
