@@ -177,9 +177,9 @@ describe("Profile & Admin Verification (integration)", () => {
       role: "admin",
     };
 
-    await expect(
-      profileService.getProfileForUser(admin)
-    ).rejects.toMatchObject({ code: "FORBIDDEN", httpStatus: 403 });
+    await expect(profileService.getProfileForUser(admin)).rejects.toMatchObject(
+      { code: "FORBIDDEN", httpStatus: 403 }
+    );
 
     await expect(
       profileService.submitSupplierProfile(supplier, {
@@ -221,9 +221,8 @@ describe("Profile & Admin Verification (integration)", () => {
       verificationService.listPendingSupplierVerifications(supplier)
     ).rejects.toMatchObject({ code: "FORBIDDEN", httpStatus: 403 });
 
-    const queue = await verificationService.listPendingSupplierVerifications(
-      admin
-    );
+    const queue =
+      await verificationService.listPendingSupplierVerifications(admin);
 
     expect(
       queue.some((item) => item.submissionId === firstSub.submissionId)

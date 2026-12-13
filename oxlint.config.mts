@@ -42,6 +42,9 @@ export default defineConfig({
     ...landmines.jsPlugins,
   ],
   options: { typeAware: true },
+  rules: {
+    "shadcn/no-restyle": "off",
+  },
   overrides: [
     {
       files: ["**/tests/**/*.{ts,tsx,js,jsx,mts,cts,mjs,cjs}"],

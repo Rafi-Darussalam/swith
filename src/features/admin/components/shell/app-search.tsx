@@ -12,7 +12,7 @@ import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { useSidebar } from "@/components/ui/sidebar";
 import { useKeypress } from "@/hooks/use-keypress";
 
-export function AppSearch() {
+export const AppSearch = () => {
   const groupRef = useRef<HTMLDivElement>(null);
   const { setOpen } = useSidebar();
 
@@ -47,4 +47,4 @@ export function AppSearch() {
       </InputGroupAddon>
     </InputGroup>
   );
-}
+};

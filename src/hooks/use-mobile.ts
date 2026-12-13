@@ -7,7 +7,9 @@ const subscribe = (onStoreChange: () => void) => {
   const media = window.matchMedia(mediaQuery);
   media.addEventListener("change", onStoreChange);
 
-  return () => media.removeEventListener("change", onStoreChange);
+  return () => {
+    media.removeEventListener("change", onStoreChange);
+  };
 };
 
 const getSnapshot = () => window.matchMedia(mediaQuery).matches;

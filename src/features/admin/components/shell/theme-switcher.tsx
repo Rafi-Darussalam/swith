@@ -5,7 +5,7 @@ import * as React from "react";
 
 import { Button } from "@/components/ui/button";
 
-export function ThemeSwitcher() {
+export const ThemeSwitcher = () => {
   const { setTheme, resolvedTheme } = useTheme();
 
   const toggleTheme = React.useCallback(() => {
@@ -41,4 +41,4 @@ export function ThemeSwitcher() {
       <span className="sr-only">Toggle theme</span>
     </Button>
   );
-}
+};

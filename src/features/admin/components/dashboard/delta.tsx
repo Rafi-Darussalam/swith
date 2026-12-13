@@ -24,7 +24,7 @@ interface DeltaContextValue {
 
 const DeltaContext = React.createContext<DeltaContextValue | null>(null);
 
-function useDeltaValue() {
+const useDeltaValue = () => {
   const context = React.useContext(DeltaContext);
 
   if (!context) {
@@ -34,9 +34,9 @@ function useDeltaValue() {
   }
 
   return context.value;
-}
+};
 
-function Delta({
+const Delta = ({
   className,
   value,
   variant = "default",
@@ -44,16 +44,18 @@ function Delta({
 }: React.ComponentProps<"div"> & {
   value: number;
   variant?: DeltaVariant;
-}) {
+}) => {
+  const contextValue = React.useMemo(() => ({ value }), [value]);
+
   return (
-    <DeltaContext.Provider value={{ value }}>
+    <DeltaContext.Provider value={contextValue}>
       {variant === "badge" ? (
         <Badge
           className={cn(
             "gap-1 border-none tabular-nums [&_svg]:size-4 [&_svg]:shrink-0",
             value > 0
-              ? "bg-emerald-500/10 text-emerald-500"
-              : "bg-red-500/10 text-red-500",
+              ? "bg-success/10 text-success"
+              : "bg-destructive/10 text-destructive",
             className
           )}
           data-slot="delta"
@@ -65,8 +67,8 @@ function Delta({
           className={cn(
             "text-muted-foreground inline-flex items-center gap-1 tabular-nums",
             "[&_svg]:size-3 [&_svg]:shrink-0",
-            value > 0 ? "text-emerald-600 dark:text-emerald-400" : "",
-            value < 0 ? "text-rose-600 dark:text-rose-400" : "",
+            value > 0 ? "text-success" : "",
+            value < 0 ? "text-destructive" : "",
             className
           )}
           data-slot="delta"
@@ -75,32 +77,30 @@ function Delta({
       )}
     </DeltaContext.Provider>
   );
-}
+};
 
-function FilledShell({
+const FilledShell = ({
   value,
   children,
 }: {
   value: number;
   children: React.ReactNode;
-}) {
-  return (
-    <span
-      className={cn(
-        "inline-flex size-3 shrink-0 items-center justify-center rounded-full",
-        "[&_svg]:text-background [&_svg]:size-2! [&_svg]:shrink-0 [&_svg]:stroke-3!",
-        value > 0 && "bg-emerald-500",
-        value < 0 && "bg-red-500",
-        (!value || value === 0) && "bg-muted-foreground"
-      )}
-      data-slot="delta-icon"
-    >
-      {children}
-    </span>
-  );
-}
+}) => (
+  <span
+    className={cn(
+      "inline-flex size-3 shrink-0 items-center justify-center rounded-full",
+      "[&_svg]:text-background [&_svg]:size-2! [&_svg]:shrink-0 [&_svg]:stroke-3!",
+      value > 0 && "bg-success",
+      value < 0 && "bg-destructive",
+      (!value || value === 0) && "bg-muted-foreground"
+    )}
+    data-slot="delta-icon"
+  >
+    {children}
+  </span>
+);
 
-function DeltaIcon({
+const DeltaIcon = ({
   variant = "default",
   filled = false,
   className,
@@ -108,7 +108,7 @@ function DeltaIcon({
 }: Omit<React.ComponentProps<"svg">, "fill"> & {
   variant?: DeltaIconVariant;
   filled?: boolean;
-}) {
+}) => {
   const resolvedValue = useDeltaValue();
 
   const mergedClassName = cn(className);
@@ -176,9 +176,9 @@ function DeltaIcon({
   return shell(
     <ChevronDownIcon {...slotProps} className={mergedClassName} {...props} />
   );
-}
+};
 
-function DeltaValue({
+const DeltaValue = ({
   className,
   precision = 1,
   suffix = "%",
@@ -188,7 +188,7 @@ function DeltaValue({
   precision?: number;
   suffix?: string;
   absolute?: boolean;
-}) {
+}) => {
   const resolvedValue = useDeltaValue();
 
   const formattedValue = (
@@ -205,6 +205,6 @@ function DeltaValue({
       {suffix}
     </span>
   );
-}
+};
 
 export { Delta, DeltaIcon, DeltaValue };

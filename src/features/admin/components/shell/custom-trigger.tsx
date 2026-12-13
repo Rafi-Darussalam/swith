@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 
 type Place = "sidebar" | "navbar";
 
-export function CustomTrigger({ place }: { place: Place }) {
+export const CustomTrigger = ({ place }: { place: Place }) => {
   const isMobile = useIsMobile();
   const { open, openMobile } = useSidebar();
   const sidebarOpen = isMobile ? openMobile : open;
@@ -23,4 +23,4 @@ export function CustomTrigger({ place }: { place: Place }) {
       )}
     />
   );
-}
+};

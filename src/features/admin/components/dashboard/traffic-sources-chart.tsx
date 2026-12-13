@@ -27,41 +27,39 @@ const chartData = [
 
 const maxSessions = Math.max(...chartData.map((d) => d.sessions));
 
-function barWidthPercent(sessions: number) {
+const barWidthPercent = (sessions: number) => {
   if (maxSessions <= 0) {
     return 0;
   }
 
   return (sessions / maxSessions) * 75;
-}
+};
 
-export function TrafficSourcesChart() {
-  return (
-    <Card className="dark:bg-transparent">
-      <CardHeader className="border-b">
-        <CardTitle className="text-balance">Sessions by source</CardTitle>
-        <CardDescription className="text-pretty">
-          Attributed sessions in the last 12 months.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="p-0 py-1">
-        <ShareBarList aria-label="Sessions by traffic source">
-          {chartData.map((row) => (
-            <ShareBarListItem
-              key={row.source}
-              value={barWidthPercent(row.sessions)}
-            >
-              <ShareBarListContent>
-                <ShareBarListLabel>{row.source}</ShareBarListLabel>
-                <ShareBarListValue>
-                  {formatCompactNumber(row.sessions)}
-                </ShareBarListValue>
-              </ShareBarListContent>
-              <ShareBarListFill />
-            </ShareBarListItem>
-          ))}
-        </ShareBarList>
-      </CardContent>
-    </Card>
-  );
-}
+export const TrafficSourcesChart = () => (
+  <Card className="dark:bg-transparent">
+    <CardHeader className="border-b">
+      <CardTitle className="text-balance">Sessions by source</CardTitle>
+      <CardDescription className="text-pretty">
+        Attributed sessions in the last 12 months.
+      </CardDescription>
+    </CardHeader>
+    <CardContent className="p-0 py-1">
+      <ShareBarList aria-label="Sessions by traffic source">
+        {chartData.map((row) => (
+          <ShareBarListItem
+            key={row.source}
+            value={barWidthPercent(row.sessions)}
+          >
+            <ShareBarListContent>
+              <ShareBarListLabel>{row.source}</ShareBarListLabel>
+              <ShareBarListValue>
+                {formatCompactNumber(row.sessions)}
+              </ShareBarListValue>
+            </ShareBarListContent>
+            <ShareBarListFill />
+          </ShareBarListItem>
+        ))}
+      </ShareBarList>
+    </CardContent>
+  </Card>
+);

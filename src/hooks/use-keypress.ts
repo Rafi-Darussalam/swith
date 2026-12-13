@@ -4,6 +4,11 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 
 const MODS = ["ctrl", "alt", "shift", "meta"] as const;
 const MOD_SET: ReadonlySet<string> = new Set(MODS);
+
+const MOD_ORDER: ReadonlyMap<string, number> = new Map(
+  MODS.map((mod, index) => [mod, index])
+);
+
 const IGNORE_FOCUS = new Set(["INPUT", "TEXTAREA", "SELECT"]);
 
 export interface UseKeypressOptions {
@@ -30,7 +35,8 @@ const normalize = (combo: string) => {
 
   const mods = parts
     .filter((part) => MOD_SET.has(part))
-    .toSorted((a, b) => MODS.indexOf(a as (typeof MODS)[number]) - MODS.indexOf(b as (typeof MODS)[number]));
+    .toSorted((a, b) => (MOD_ORDER.get(a) ?? 0) - (MOD_ORDER.get(b) ?? 0));
+
   const keys = parts.filter((part) => !MOD_SET.has(part));
 
   return [...mods, ...keys].join("+");
@@ -42,10 +48,22 @@ const matches = (event: KeyboardEvent, normalizedCombo: string) => {
   const wantedKey = segments.find((part) => !MOD_SET.has(part));
 
   const actualMods = new Set<string>();
-  if (event.ctrlKey) actualMods.add("ctrl");
-  if (event.altKey) actualMods.add("alt");
-  if (event.shiftKey) actualMods.add("shift");
-  if (event.metaKey) actualMods.add("meta");
+
+  if (event.ctrlKey) {
+    actualMods.add("ctrl");
+  }
+
+  if (event.altKey) {
+    actualMods.add("alt");
+  }
+
+  if (event.shiftKey) {
+    actualMods.add("shift");
+  }
+
+  if (event.metaKey) {
+    actualMods.add("meta");
+  }
 
   if (
     wantedMods.size !== actualMods.size ||
@@ -84,6 +102,7 @@ export const useKeypress = ({
     (event: KeyboardEvent) => {
       const element =
         event.target instanceof HTMLElement ? event.target : undefined;
+
       const focusIsInput =
         (element !== undefined && IGNORE_FOCUS.has(element.tagName)) ||
         Boolean(element?.isContentEditable);
@@ -109,12 +128,11 @@ export const useKeypress = ({
   );
 
   useEffect(() => {
-    if (!enabled) {
-      return;
-    }
-
     const element = target ?? window;
-    element.addEventListener("keydown", onKeyDown, capture);
+
+    if (enabled) {
+      element.addEventListener("keydown", onKeyDown, capture);
+    }
 
     return () => {
       element.removeEventListener("keydown", onKeyDown, capture);

@@ -13,7 +13,7 @@ const latestChange = {
   url: "#",
 } as const;
 
-export function LatestChange() {
+export const LatestChange = () => {
   const [isOpen, setIsOpen] = useState(true);
 
   if (!isOpen) {
@@ -28,14 +28,14 @@ export function LatestChange() {
     >
       <div className="relative flex size-full flex-col gap-1.5 overflow-hidden px-3 pt-4 pb-1">
         <p className="font-heading text-xs font-medium">{latestChange.title}</p>
-        <span className="text-muted-foreground text-[10px]">
+        <span className="text-muted-foreground text-xs">
           {latestChange.description}
         </span>
         <Button
           className="w-max px-0 text-xs font-light"
           size="sm"
           variant="link"
-          render={<a href={latestChange.url} />}
+          render={<a aria-label="Read more" href={latestChange.url} />}
           nativeButton={false}
         >
           Read more
@@ -53,4 +53,4 @@ export function LatestChange() {
       </div>
     </div>
   );
-}
+};

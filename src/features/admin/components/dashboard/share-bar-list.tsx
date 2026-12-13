@@ -4,8 +4,6 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-const BAR_COLOR = "var(--chart-2)";
-
 interface ShareBarListItemContextValue {
   value: number;
 }
@@ -13,7 +11,7 @@ interface ShareBarListItemContextValue {
 const ShareBarListItemContext =
   React.createContext<ShareBarListItemContextValue | null>(null);
 
-function useShareBarListItemContext(component: string) {
+const useShareBarListItemContext = (component: string) => {
   const ctx = React.useContext(ShareBarListItemContext);
 
   if (!ctx) {
@@ -23,27 +21,25 @@ function useShareBarListItemContext(component: string) {
   }
 
   return ctx;
-}
+};
 
-function ShareBarList({ className, ...props }: React.ComponentProps<"ul">) {
-  return (
-    <ul
-      className={cn(
-        "relative z-10 my-auto flex w-full flex-col gap-0.5",
-        className
-      )}
-      data-slot="share-bar-list"
-      {...props}
-    />
-  );
-}
+const ShareBarList = ({ className, ...props }: React.ComponentProps<"ul">) => (
+  <ul
+    className={cn(
+      "relative z-10 my-auto flex w-full flex-col gap-0.5",
+      className
+    )}
+    data-slot="share-bar-list"
+    {...props}
+  />
+);
 
-function ShareBarListItem({
+const ShareBarListItem = ({
   className,
   value,
   children,
   ...props
-}: React.ComponentProps<"li"> & { value: number }) {
+}: React.ComponentProps<"li"> & { value: number }) => {
   const clamped = Math.min(100, Math.max(0, value));
 
   const ctx = React.useMemo(
@@ -65,80 +61,71 @@ function ShareBarListItem({
       </li>
     </ShareBarListItemContext.Provider>
   );
-}
+};
 
-function ShareBarListContent({
+const ShareBarListContent = ({
   className,
   ...props
-}: React.ComponentProps<"div">) {
-  return (
-    <div
-      className={cn(
-        "z-10 flex w-full items-center justify-between gap-2 text-sm",
-        className
-      )}
-      data-slot="share-bar-list-content"
-      {...props}
-    />
-  );
-}
+}: React.ComponentProps<"div">) => (
+  <div
+    className={cn(
+      "z-10 flex w-full items-center justify-between gap-2 text-sm",
+      className
+    )}
+    data-slot="share-bar-list-content"
+    {...props}
+  />
+);
 
-function ShareBarListLabel({
+const ShareBarListLabel = ({
   className,
   ...props
-}: React.ComponentProps<"span">) {
-  return (
-    <span
-      className={cn("text-pretty", className)}
-      data-slot="share-bar-list-label"
-      {...props}
-    />
-  );
-}
+}: React.ComponentProps<"span">) => (
+  <span
+    className={cn("text-pretty", className)}
+    data-slot="share-bar-list-label"
+    {...props}
+  />
+);
 
-function ShareBarListValue({
+const ShareBarListValue = ({
   className,
   ...props
-}: React.ComponentProps<"span">) {
-  return (
-    <span
-      className={cn("font-medium tabular-nums", className)}
-      data-slot="share-bar-list-value"
-      {...props}
-    />
-  );
-}
+}: React.ComponentProps<"span">) => (
+  <span
+    className={cn("font-medium tabular-nums", className)}
+    data-slot="share-bar-list-value"
+    {...props}
+  />
+);
 
-function ShareBarListFill({
+const ShareBarListFill = ({
   className,
   style,
   ...props
-}: React.ComponentProps<"div">) {
+}: React.ComponentProps<"div">) => {
   const { value } = useShareBarListItemContext("ShareBarListFill");
   const borderMixPercent = Math.min(100, Math.max(36, value * 1.75));
-  const borderRightColor = `color-mix(in srgb, ${BAR_COLOR} ${borderMixPercent}%, transparent)`;
-  const fillStartColor = `color-mix(in srgb, ${BAR_COLOR} 4%, transparent)`;
-  const fillEndColor = `color-mix(in srgb, ${BAR_COLOR} 36%, transparent)`;
-  const backgroundImage = `linear-gradient(to right, ${fillStartColor}, ${fillEndColor})`;
+
+  const fillStyle: React.CSSProperties & Record<`--${string}`, string> = {
+    ...style,
+    "--share-bar-width": `${value}%`,
+    "--share-bar-border-mix": `${borderMixPercent}%`,
+  };
 
   return (
     <div
       aria-hidden
       className={cn(
-        "pointer-events-none absolute top-0 left-0 h-full border-r-2 border-solid",
+        "share-bar-fill pointer-events-none absolute top-0 left-0 h-full border-r-2 border-solid",
         className
       )}
       data-slot="share-bar-list-fill"
-      style={{
-        ...style,
-        width: `${value}%`,
-        borderRightColor,
-        backgroundImage,
-      }}
+      style={fillStyle}
       {...props}
     />
   );
-}
+};
 
 export {
   ShareBarList,

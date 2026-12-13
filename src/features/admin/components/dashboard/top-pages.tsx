@@ -24,55 +24,53 @@ const rows = [
   { path: "/changelog", visits: 2150, delta: 0.4 },
 ] as const;
 
-export function TopPages() {
-  return (
-    <Card className="md:col-span-2 dark:bg-transparent">
-      <CardHeader>
-        <CardTitle className="text-balance">Top pages</CardTitle>
-        <CardDescription className="text-pretty">
-          First page in session, ranked by visits.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="p-0 pb-2">
-        <Table className="border-t">
-          <TableCaption className="sr-only">
-            Top landing pages by visits with year-over-year change.
-          </TableCaption>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="pl-6" scope="col">
-                Path
-              </TableHead>
-              <TableHead className="text-end tabular-nums" scope="col">
-                Visits
-              </TableHead>
-              <TableHead className="pr-6 text-end" scope="col">
-                Change
-              </TableHead>
+export const TopPages = () => (
+  <Card className="md:col-span-2 dark:bg-transparent">
+    <CardHeader>
+      <CardTitle className="text-balance">Top pages</CardTitle>
+      <CardDescription className="text-pretty">
+        First page in session, ranked by visits.
+      </CardDescription>
+    </CardHeader>
+    <CardContent className="p-0 pb-2">
+      <Table className="border-t">
+        <TableCaption className="sr-only">
+          Top landing pages by visits with year-over-year change.
+        </TableCaption>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="pl-6" scope="col">
+              Path
+            </TableHead>
+            <TableHead className="text-end tabular-nums" scope="col">
+              Visits
+            </TableHead>
+            <TableHead className="pr-6 text-end" scope="col">
+              Change
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.map((row) => (
+            <TableRow className="hover:bg-transparent" key={row.path}>
+              <TableCell className="max-w-[200px] truncate pl-6 font-medium">
+                <span className="border-border bg-muted/50 w-max rounded border px-1 py-px text-xs">
+                  {row.path}
+                </span>
+              </TableCell>
+              <TableCell className="text-muted-foreground text-end text-xs tabular-nums">
+                {formatInteger(row.visits)}
+              </TableCell>
+              <TableCell className="text-muted-foreground pr-6 text-end text-xs">
+                <span className="tabular-nums">
+                  {row.delta > 0 ? "+" : ""}
+                  {row.delta}%
+                </span>
+              </TableCell>
             </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((row) => (
-              <TableRow className="hover:bg-transparent" key={row.path}>
-                <TableCell className="max-w-[200px] truncate pl-6 font-medium">
-                  <span className="border-border bg-muted/50 w-max rounded border px-1 py-px text-xs">
-                    {row.path}
-                  </span>
-                </TableCell>
-                <TableCell className="text-muted-foreground text-end text-xs tabular-nums">
-                  {formatInteger(row.visits)}
-                </TableCell>
-                <TableCell className="text-muted-foreground pr-6 text-end text-xs">
-                  <span className="tabular-nums">
-                    {row.delta > 0 ? "+" : ""}
-                    {row.delta}%
-                  </span>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </CardContent>
-    </Card>
-  );
-}
+          ))}
+        </TableBody>
+      </Table>
+    </CardContent>
+  </Card>
+);

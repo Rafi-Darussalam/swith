@@ -47,7 +47,7 @@ const chartConfig = {
   },
 } satisfies ChartConfig;
 
-export function VisitorsChart() {
+export const VisitorsChart = () => {
   const gradientId = `visitors-area-${useId().replaceAll(":", "")}`;
 
   return (
@@ -130,4 +130,4 @@ export function VisitorsChart() {
       </CardContent>
     </Card>
   );
-}
+};

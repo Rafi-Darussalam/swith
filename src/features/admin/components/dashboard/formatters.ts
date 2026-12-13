@@ -6,22 +6,47 @@ const wholeCurrencyFormatter = new Intl.NumberFormat(DASHBOARD_LOCALE, {
   maximumFractionDigits: 0,
   style: "currency",
 });
+
 const compactCurrencyFormatter = new Intl.NumberFormat(DASHBOARD_LOCALE, {
   currency: DASHBOARD_CURRENCY,
   maximumFractionDigits: 0,
   notation: "compact",
   style: "currency",
 });
+
 const fullCurrencyFormatter = new Intl.NumberFormat(DASHBOARD_LOCALE, {
   currency: DASHBOARD_CURRENCY,
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
   style: "currency",
 });
+
 const compactNumberFormatter = new Intl.NumberFormat(DASHBOARD_LOCALE, {
   maximumFractionDigits: 2,
   notation: "compact",
 });
+
+const compactCurrencyFormatters = new Map<number, Intl.NumberFormat>();
+
+const getCompactCurrencyFormatter = (maximumFractionDigits: number) => {
+  const cached = compactCurrencyFormatters.get(maximumFractionDigits);
+
+  if (cached) {
+    return cached;
+  }
+
+  const formatter = new Intl.NumberFormat(DASHBOARD_LOCALE, {
+    currency: DASHBOARD_CURRENCY,
+    maximumFractionDigits,
+    notation: "compact",
+    style: "currency",
+  });
+
+  compactCurrencyFormatters.set(maximumFractionDigits, formatter);
+
+  return formatter;
+};
+
 const integerFormatter = new Intl.NumberFormat(DASHBOARD_LOCALE, {
   maximumFractionDigits: 0,
 });
@@ -94,12 +119,7 @@ export const formatCompactCurrency = (
     return compactCurrencyFormatter.format(value);
   }
 
-  return new Intl.NumberFormat(DASHBOARD_LOCALE, {
-    currency: DASHBOARD_CURRENCY,
-    maximumFractionDigits,
-    notation: "compact",
-    style: "currency",
-  }).format(value);
+  return getCompactCurrencyFormatter(maximumFractionDigits).format(value);
 };
 
 /** Full-precision USD (e.g. average order value). */

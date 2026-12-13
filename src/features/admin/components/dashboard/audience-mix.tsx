@@ -22,28 +22,26 @@ const segments = [
   { label: "Logged-in users", share: 5 },
 ] as const;
 
-export function AudienceMix() {
-  return (
-    <Card className="dark:bg-transparent">
-      <CardHeader className="border-b">
-        <CardTitle className="text-balance">Audience mix</CardTitle>
-        <CardDescription className="text-pretty">
-          Session split by familiarity in the last 12 months.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="p-0 py-1">
-        <ShareBarList aria-label="Audience segments by share of sessions">
-          {segments.map((row) => (
-            <ShareBarListItem key={row.label} value={row.share}>
-              <ShareBarListContent>
-                <ShareBarListLabel>{row.label}</ShareBarListLabel>
-                <ShareBarListValue>{row.share}%</ShareBarListValue>
-              </ShareBarListContent>
-              <ShareBarListFill />
-            </ShareBarListItem>
-          ))}
-        </ShareBarList>
-      </CardContent>
-    </Card>
-  );
-}
+export const AudienceMix = () => (
+  <Card className="dark:bg-transparent">
+    <CardHeader className="border-b">
+      <CardTitle className="text-balance">Audience mix</CardTitle>
+      <CardDescription className="text-pretty">
+        Session split by familiarity in the last 12 months.
+      </CardDescription>
+    </CardHeader>
+    <CardContent className="p-0 py-1">
+      <ShareBarList aria-label="Audience segments by share of sessions">
+        {segments.map((row) => (
+          <ShareBarListItem key={row.label} value={row.share}>
+            <ShareBarListContent>
+              <ShareBarListLabel>{row.label}</ShareBarListLabel>
+              <ShareBarListValue>{row.share}%</ShareBarListValue>
+            </ShareBarListContent>
+            <ShareBarListFill />
+          </ShareBarListItem>
+        ))}
+      </ShareBarList>
+    </CardContent>
+  </Card>
+);

@@ -98,7 +98,9 @@ export const navGroups: SidebarNavGroup[] = [
 ];
 
 export const navLinks: SidebarNavItem[] = navGroups.flatMap((group) =>
-  group.items.flatMap((item) =>
-    item.subItems?.length ? [item, ...item.subItems] : [item]
-  )
+  group.items.flatMap((item) => {
+    const subItems = item.subItems ?? [];
+
+    return subItems.length > 0 ? [item, ...subItems] : [item];
+  })
 );

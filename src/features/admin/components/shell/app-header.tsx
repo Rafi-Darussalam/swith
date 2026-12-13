@@ -13,7 +13,7 @@ import { navLinks } from "./app-shared";
 import { CustomTrigger } from "./custom-trigger";
 import { NavUser } from "./nav-user";
 
-export function AppHeader({ pathname }: { pathname?: string }) {
+export const AppHeader = ({ pathname }: { pathname?: string }) => {
   const activeItem = navLinks.find((item) => item.path === pathname);
 
   return (
@@ -43,4 +43,4 @@ export function AppHeader({ pathname }: { pathname?: string }) {
       </div>
     </header>
   );
-}
+};
