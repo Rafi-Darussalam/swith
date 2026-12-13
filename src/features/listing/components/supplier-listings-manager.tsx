@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { PackagePlus, Pencil, Search, X } from "lucide-react";
+import { PackagePlus, Pencil, Search } from "lucide-react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -64,11 +64,9 @@ export function SupplierListingsManager() {
             postingan yang sudah tidak tersedia.
           </p>
         </div>
-        <Button asChild>
-          <Link href="/supplier/listings/new">
-            <PackagePlus className="size-4" aria-hidden="true" />
-            Posting barang
-          </Link>
+        <Button render={<Link href="/supplier/listings/new" />}>
+          <PackagePlus className="size-4" aria-hidden="true" />
+          Posting barang
         </Button>
       </header>
 
@@ -174,11 +172,13 @@ export function SupplierListingsManager() {
                 </div>
 
                 <div className="flex shrink-0 flex-wrap items-center gap-2">
-                  <Button asChild size="sm" variant="outline">
-                    <Link href={\`/supplier/listings/\${item.id}/edit\`}>
-                      <Pencil className="size-3.5" aria-hidden="true" />
-                      Edit
-                    </Link>
+                  <Button
+                    render={<Link href={\`/supplier/listings/\${item.id}/edit\`} />}
+                    size="sm"
+                    variant="outline"
+                  >
+                    <Pencil className="size-3.5" aria-hidden="true" />
+                    Edit
                   </Button>
                   {item.status !== "closed" ? (
                     <Button
