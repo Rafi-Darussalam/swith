@@ -168,28 +168,6 @@ export const DELETE = async (request: Request, context: RouteContext) => {
   ) {
     return errorResponse(403, "INVALID_ORIGIN", "Sumber permintaan tidak sah.");
   }
-  const file = await prisma.verificationFile.findUnique({
-    where: { id: fileId },
-    select: {
-      id: true,
-      ownerUserId: true,
-      storageKey: true,
-      submissionFiles: { select: { submissionId: true }, take: 1 },
-    },
-  });
-
-  if (file === null || file.ownerUserId !== user.id) {
-    return errorResponse(404, "NOT_FOUND", "Berkas tidak ditemukan.");
-  }
-
-  if (file.submissionFiles.length > 0) {
-    return errorResponse(
-      409,
-      "FILE_ALREADY_ATTACHED",
-      "Berkas yang sudah menjadi bagian pengajuan tidak dapat dihapus."
-    );
-  }
-
   const storageUrl = process.env.STORAGE_URL;
   const serviceKey = process.env.STORAGE_SERVICE_KEY;
 
@@ -197,35 +175,82 @@ export const DELETE = async (request: Request, context: RouteContext) => {
     return errorResponse(503, "STORAGE_UNAVAILABLE", "Penyimpanan berkas sementara tidak tersedia.");
   }
 
-  let storageResponse: Response;
+  let deleteResult: "deleted" | "not-found" | "attached";
 
   try {
-    storageResponse = await fetch(
-      `${storageUrl.replace(/\\/+$/u, "")}/storage/v1/object/private-verification`,
-      {
-        method: "DELETE",
-        headers: {
-          Authorization: `Bearer ${serviceKey}`,
-          apikey: serviceKey,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ prefixes: [file.storageKey] }),
-        cache: "no-store",
-      }
-    );
-  } catch {
-    return errorResponse(503, "STORAGE_UNAVAILABLE", "Berkas gagal dihapus dari penyimpanan.");
-  }
+    deleteResult = await prisma.$transaction(async (tx) => {
+      const rows = await tx.$queryRaw<{
+        id: string;
+        owner_user_id: string;
+        storage_key: string;
+      }[]>`
+        SELECT "id", "owner_user_id", "storage_key"
+        FROM "verification_files"
+        WHERE "id" = ${fileId}::uuid
+        FOR UPDATE
+      `;
 
-  if (!storageResponse.ok) {
+      const file = rows[0];
+
+      if (file === undefined || file.owner_user_id !== user.id) {
+        return "not-found";
+      }
+
+      const linkedFile = await tx.submissionFile.findFirst({
+        where: { fileId },
+        select: { fileId: true },
+      });
+
+      if (linkedFile !== null) {
+        return "attached";
+      }
+
+      const storageResponse = await fetch(
+        `${storageUrl.replace(/\\/+$/u, "")}/storage/v1/object/private-verification`,
+        {
+          method: "DELETE",
+          headers: {
+            Authorization: `Bearer ${serviceKey}`,
+            apikey: serviceKey,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ prefixes: [file.storage_key] }),
+          cache: "no-store",
+        }
+      );
+
+      if (!storageResponse.ok) {
+        throw new Error("Storage object deletion failed");
+      }
+
+      await tx.verificationFile.delete({ where: { id: fileId } });
+
+      return "deleted";
+    });
+  } catch (error) {
     logger.error(
-      { component: "verification-upload", actorId: user.id, fileId },
+      {
+        component: "verification-upload",
+        actorId: user.id,
+        fileId,
+        errorName: error instanceof Error ? error.name : "UnknownError",
+      },
       "Unattached verification file removal failed"
     );
     return errorResponse(503, "STORAGE_UNAVAILABLE", "Berkas gagal dihapus dari penyimpanan.");
   }
 
-  await prisma.verificationFile.delete({ where: { id: fileId } });
+  if (deleteResult === "not-found") {
+    return errorResponse(404, "NOT_FOUND", "Berkas tidak ditemukan.");
+  }
+
+  if (deleteResult === "attached") {
+    return errorResponse(
+      409,
+      "FILE_ALREADY_ATTACHED",
+      "Berkas yang sudah menjadi bagian pengajuan tidak dapat dihapus."
+    );
+  }
 
   return NextResponse.json(
     { data: { fileId, deleted: true } },
