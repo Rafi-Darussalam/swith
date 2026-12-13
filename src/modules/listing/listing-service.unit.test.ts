@@ -1,14 +1,65 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { DomainError } from "@/lib/errors";
-import type { CreateListingInput } from "@/shared/schemas/listing";
+import type {
+  CreateListingInput,
+  UpdateListingInput,
+} from "@/shared/schemas/listing";
 
-import { createListingService } from "./listing-service";
-import type { ListingActor, ListingServiceDependencies } from "./listing-service";
+import {
+  assertListingAcceptsTransactions,
+  createListingService,
+} from "./listing-service";
+import type {
+  ListingActor,
+  ListingServiceDependencies,
+  SupplierListingDetail,
+  SupplierListingItem,
+} from "./listing-service";
 
 const SUPPLIER_ACTOR: ListingActor = {
   userId: "supplier-1",
   role: "pemasok",
+};
+
+const SAMPLE_LISTING_ID = "0193d8b4-7c2a-7b10-9e4f-1a2b3c4d5e6f";
+
+const SAMPLE_LISTING_ITEM: SupplierListingItem = {
+  id: SAMPLE_LISTING_ID,
+  category: "bahan_sisa_produksi",
+  listingType: "paid",
+  title: "Kain Perca Katun Combed 30s",
+  description: "Sisa potongan kain katun bersih dan layak pakai untuk kerajinan.",
+  stockQuantity: 20,
+  unit: "kg",
+  pricePerUnit: 15_000,
+  regencyId: "kota-bandung",
+  regencyName: "Kota Bandung",
+  districtId: "cicendo",
+  districtName: "Cicendo",
+  status: "active",
+  version: 1,
+  thumbnailUrl:
+    "/local-storage/public-listings/listings/0193d910-1234-7000-8000-abcdef123456.jpg",
+  closedAt: null,
+  createdAt: "2026-12-13T00:00:00.000Z",
+  updatedAt: "2026-12-13T00:00:00.000Z",
+};
+
+const SAMPLE_LISTING_DETAIL: SupplierListingDetail = {
+  ...SAMPLE_LISTING_ITEM,
+  hasActiveTransactions: false,
+  photos: [
+    {
+      id: "photo-1",
+      storageKey: "listings/0193d910-1234-7000-8000-abcdef123456.jpg",
+      mimeType: "image/jpeg",
+      sizeBytes: 320_000,
+      sortOrder: 1,
+      publicUrl:
+        "/local-storage/public-listings/listings/0193d910-1234-7000-8000-abcdef123456.jpg",
+    },
+  ],
 };
 
 const VALID_INPUT: CreateListingInput = {
@@ -63,6 +114,49 @@ const createDeps = (overrides: Partial<ListingServiceDependencies> = {}) =>
             sizeBytes: photo.sizeBytes,
             sortOrder: index + 1,
           })),
+        })
+    ),
+    findListingsBySupplier: vi.fn<
+      ListingServiceDependencies["findListingsBySupplier"]
+    >(async () => await Promise.resolve([SAMPLE_LISTING_ITEM])),
+    findListingByIdForOwnership: vi.fn<
+      ListingServiceDependencies["findListingByIdForOwnership"]
+    >(
+      async () =>
+        await Promise.resolve({
+          supplierUserId: SUPPLIER_ACTOR.userId,
+          listing: SAMPLE_LISTING_DETAIL,
+        })
+    ),
+    updateListingWithOptimisticLock: vi.fn<
+      ListingServiceDependencies["updateListingWithOptimisticLock"]
+    >(
+      async (params) =>
+        await Promise.resolve({
+          status: "updated" as const,
+          listing: {
+            ...SAMPLE_LISTING_DETAIL,
+            category: params.category,
+            listingType: params.listingType,
+            title: params.title,
+            description: params.description,
+            stockQuantity: params.stockQuantity,
+            unit: params.unit,
+            pricePerUnit: params.pricePerUnit,
+            status: params.nextStatus,
+            version: params.expectedVersion + 1,
+          },
+        })
+    ),
+    closeListingAtomically: vi.fn<
+      ListingServiceDependencies["closeListingAtomically"]
+    >(
+      async ({ listingId }) =>
+        await Promise.resolve({
+          id: listingId,
+          status: "closed" as const,
+          closedAt: "2026-12-13T12:00:00.000Z",
+          rejectedFreeRequestCount: 0,
         })
     ),
     logSecurityEvent: vi.fn(),
@@ -171,5 +265,327 @@ describe("createListingService", () => {
     });
 
     expect(deps.insertListing).not.toHaveBeenCalled();
+  });
+
+  it("lists only listings owned by the authenticated verified supplier", async () => {
+    const deps = createDeps();
+    const service = createListingService(deps);
+
+    const listings = await service.listSupplierListings(SUPPLIER_ACTOR);
+
+    expect(listings).toHaveLength(1);
+    expect(listings[0]?.id).toBe(SAMPLE_LISTING_ID);
+    expect(deps.findListingsBySupplier).toHaveBeenCalledWith(
+      SUPPLIER_ACTOR.userId
+    );
+  });
+
+  it("rejects listSupplierListings for non-supplier roles (SR-060)", async () => {
+    const deps = createDeps();
+    const service = createListingService(deps);
+
+    await expect(
+      service.listSupplierListings({ userId: "requester-1", role: "peminta" })
+    ).rejects.toMatchObject({
+      code: "FORBIDDEN",
+      httpStatus: 403,
+    });
+
+    expect(deps.findListingsBySupplier).not.toHaveBeenCalled();
+  });
+
+  it("rejects listSupplierListings for unverified suppliers (SR-060)", async () => {
+    const deps = createDeps({
+      findSupplierVerification: vi.fn(
+        async () =>
+          await Promise.resolve({
+            verificationStatus: "pending" as const,
+            hasActiveSubmission: false,
+          })
+      ),
+    });
+    const service = createListingService(deps);
+
+    await expect(
+      service.listSupplierListings(SUPPLIER_ACTOR)
+    ).rejects.toMatchObject({
+      code: "SUPPLIER_UNVERIFIED",
+      httpStatus: 403,
+    });
+
+    expect(deps.findListingsBySupplier).not.toHaveBeenCalled();
+  });
+
+  it("returns owned listing detail for the owner", async () => {
+    const deps = createDeps();
+    const service = createListingService(deps);
+
+    const listing = await service.getSupplierListingById(
+      SUPPLIER_ACTOR,
+      SAMPLE_LISTING_ID
+    );
+
+    expect(listing.id).toBe(SAMPLE_LISTING_ID);
+    expect(listing.photos).toHaveLength(1);
+  });
+
+  it("rejects reading another supplier's listing (SR-060)", async () => {
+    const deps = createDeps({
+      findListingByIdForOwnership: vi.fn(
+        async () =>
+          await Promise.resolve({
+            supplierUserId: "supplier-other",
+            listing: SAMPLE_LISTING_DETAIL,
+          })
+      ),
+    });
+    const service = createListingService(deps);
+
+    await expect(
+      service.getSupplierListingById(SUPPLIER_ACTOR, SAMPLE_LISTING_ID)
+    ).rejects.toMatchObject({
+      code: "FORBIDDEN",
+      httpStatus: 403,
+    });
+
+    expect(deps.logSecurityEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: "listing.read_owned.forbidden_owner",
+        outcome: "denied",
+      })
+    );
+  });
+
+  it("returns NOT_FOUND when listing id is invalid or does not exist", async () => {
+    const deps = createDeps({
+      findListingByIdForOwnership: vi.fn(async () => await Promise.resolve(null)),
+    });
+    const service = createListingService(deps);
+
+    await expect(
+      service.getSupplierListingById(SUPPLIER_ACTOR, "not-a-uuid")
+    ).rejects.toMatchObject({
+      code: "NOT_FOUND",
+      httpStatus: 404,
+    });
+
+    await expect(
+      service.getSupplierListingById(SUPPLIER_ACTOR, SAMPLE_LISTING_ID)
+    ).rejects.toMatchObject({
+      code: "NOT_FOUND",
+      httpStatus: 404,
+    });
+  });
+
+  it("updates an owned listing and transitions stock status consistently (SR-061)", async () => {
+    const deps = createDeps();
+    const service = createListingService(deps);
+
+    const updateInput: UpdateListingInput = {
+      ...VALID_INPUT,
+      listingId: SAMPLE_LISTING_ID,
+      expectedVersion: 1,
+      stockQuantity: 0,
+      pricePerUnit: 18_000,
+    };
+
+    const updated = await service.updateListing(SUPPLIER_ACTOR, updateInput);
+
+    expect(updated.status).toBe("out_of_stock");
+    expect(updated.version).toBe(2);
+    expect(updated.pricePerUnit).toBe(18_000);
+  });
+
+  it("keeps a closed listing closed even when stock is updated > 0 (SR-061)", async () => {
+    const deps = createDeps({
+      findListingByIdForOwnership: vi.fn(
+        async () =>
+          await Promise.resolve({
+            supplierUserId: SUPPLIER_ACTOR.userId,
+            listing: { ...SAMPLE_LISTING_DETAIL, status: "closed" as const },
+          })
+      ),
+    });
+    const service = createListingService(deps);
+
+    const updated = await service.updateListing(SUPPLIER_ACTOR, {
+      ...VALID_INPUT,
+      listingId: SAMPLE_LISTING_ID,
+      expectedVersion: 1,
+      stockQuantity: 10,
+    });
+
+    expect(updated.status).toBe("closed");
+  });
+
+  it("rejects updating another supplier's listing (SR-060)", async () => {
+    const deps = createDeps({
+      findListingByIdForOwnership: vi.fn(
+        async () =>
+          await Promise.resolve({
+            supplierUserId: "supplier-other",
+            listing: SAMPLE_LISTING_DETAIL,
+          })
+      ),
+    });
+    const service = createListingService(deps);
+
+    await expect(
+      service.updateListing(SUPPLIER_ACTOR, {
+        ...VALID_INPUT,
+        listingId: SAMPLE_LISTING_ID,
+        expectedVersion: 1,
+      })
+    ).rejects.toMatchObject({
+      code: "FORBIDDEN",
+      httpStatus: 403,
+    });
+
+    expect(deps.updateListingWithOptimisticLock).not.toHaveBeenCalled();
+  });
+
+  it("locks listingType and unit when active transactions exist (SR-057)", async () => {
+    const deps = createDeps({
+      findListingByIdForOwnership: vi.fn(
+        async () =>
+          await Promise.resolve({
+            supplierUserId: SUPPLIER_ACTOR.userId,
+            listing: { ...SAMPLE_LISTING_DETAIL, hasActiveTransactions: true },
+          })
+      ),
+    });
+    const service = createListingService(deps);
+
+    await expect(
+      service.updateListing(SUPPLIER_ACTOR, {
+        ...VALID_INPUT,
+        listingId: SAMPLE_LISTING_ID,
+        expectedVersion: 1,
+        unit: "pcs",
+      })
+    ).rejects.toMatchObject({
+      code: "FIELD_LOCKED",
+      httpStatus: 422,
+    });
+
+    expect(deps.updateListingWithOptimisticLock).not.toHaveBeenCalled();
+
+    const updatedPrice = await service.updateListing(SUPPLIER_ACTOR, {
+      ...VALID_INPUT,
+      listingId: SAMPLE_LISTING_ID,
+      expectedVersion: 1,
+      pricePerUnit: 20_000,
+    });
+
+    expect(updatedPrice.pricePerUnit).toBe(20_000);
+  });
+
+  it("rejects stale version with latest stock details (SR-047)", async () => {
+    const deps = createDeps({
+      updateListingWithOptimisticLock: vi.fn(
+        async () =>
+          await Promise.resolve({
+            status: "stale_version" as const,
+            currentStockQuantity: 7,
+            currentVersion: 3,
+          })
+      ),
+    });
+    const service = createListingService(deps);
+
+    await expect(
+      service.updateListing(SUPPLIER_ACTOR, {
+        ...VALID_INPUT,
+        listingId: SAMPLE_LISTING_ID,
+        expectedVersion: 1,
+      })
+    ).rejects.toMatchObject({
+      code: "STALE_VERSION",
+      httpStatus: 409,
+      details: {
+        currentStockQuantity: 7,
+        currentVersion: 3,
+      },
+    });
+  });
+
+  it("closes an owned listing and blocks non-owner or duplicate close (SR-060, SR-061)", async () => {
+    const deps = createDeps({
+      closeListingAtomically: vi.fn(
+        async ({ listingId }) =>
+          await Promise.resolve({
+            id: listingId,
+            status: "closed" as const,
+            closedAt: "2026-12-13T12:00:00.000Z",
+            rejectedFreeRequestCount: 2,
+          })
+      ),
+    });
+    const service = createListingService(deps);
+
+    const closed = await service.closeListing(
+      SUPPLIER_ACTOR,
+      SAMPLE_LISTING_ID
+    );
+
+    expect(closed.status).toBe("closed");
+    expect(closed.rejectedFreeRequestCount).toBe(2);
+
+    const nonOwnerDeps = createDeps({
+      findListingByIdForOwnership: vi.fn(
+        async () =>
+          await Promise.resolve({
+            supplierUserId: "supplier-other",
+            listing: SAMPLE_LISTING_DETAIL,
+          })
+      ),
+    });
+
+    await expect(
+      createListingService(nonOwnerDeps).closeListing(
+        SUPPLIER_ACTOR,
+        SAMPLE_LISTING_ID
+      )
+    ).rejects.toMatchObject({
+      code: "FORBIDDEN",
+      httpStatus: 403,
+    });
+
+    const alreadyClosedDeps = createDeps({
+      findListingByIdForOwnership: vi.fn(
+        async () =>
+          await Promise.resolve({
+            supplierUserId: SUPPLIER_ACTOR.userId,
+            listing: { ...SAMPLE_LISTING_DETAIL, status: "closed" as const },
+          })
+      ),
+    });
+
+    await expect(
+      createListingService(alreadyClosedDeps).closeListing(
+        SUPPLIER_ACTOR,
+        SAMPLE_LISTING_ID
+      )
+    ).rejects.toMatchObject({
+      code: "INVALID_STATE_TRANSITION",
+      httpStatus: 409,
+    });
+  });
+
+  it("blocks closed and out-of-stock listings from accepting orders/requests (SR-061)", () => {
+    expect(() => {
+      assertListingAcceptsTransactions({ status: "active", stockQuantity: 5 });
+    }).not.toThrow();
+
+    expect(() => {
+      assertListingAcceptsTransactions({ status: "closed", stockQuantity: 5 });
+    }).toThrow(DomainError);
+
+    expect(() => {
+      assertListingAcceptsTransactions({
+        status: "out_of_stock",
+        stockQuantity: 0,
+      });
+    }).toThrow(DomainError);
   });
 });
