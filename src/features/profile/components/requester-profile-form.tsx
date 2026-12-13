@@ -5,7 +5,6 @@ import { CheckCircle2, Phone } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
-import type { FieldPath } from "react-hook-form";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -35,6 +34,14 @@ const REQUESTER_TYPE_LABELS: Record<(typeof REQUESTER_TYPES)[number], string> =
     pengepul: "Pengepul",
     lainnya: "Lainnya",
   };
+
+const REQUESTER_SERVER_FIELDS = [
+  "name",
+  "requesterType",
+  "regencyId",
+  "districtId",
+  "whatsapp",
+] as const satisfies readonly (keyof RequesterProfileInput)[];
 
 interface RequesterProfileFormProps {
   profile: RequesterProfileView;
@@ -73,16 +80,16 @@ export const RequesterProfileForm = ({
       const result = await updateRequesterProfileAction(data);
 
       if (!result.ok) {
-        for (const [field, messages] of Object.entries(
+        for (const [fieldName, messages] of Object.entries(
           result.error.fieldErrors ?? {}
         )) {
-          const message = messages[0];
+          const [message] = messages;
+          const field = REQUESTER_SERVER_FIELDS.find(
+            (candidate) => candidate === fieldName
+          );
 
-          if (message !== undefined) {
-            setError(field as FieldPath<RequesterProfileInput>, {
-              type: "server",
-              message,
-            });
+          if (message !== undefined && field !== undefined) {
+            setError(field, { type: "server", message });
           }
         }
 
