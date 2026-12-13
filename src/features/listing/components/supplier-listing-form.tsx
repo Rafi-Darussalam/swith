@@ -18,6 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { RegionSelectFields } from "@/features/profile/components/region-select-fields";
 import type { DemoListing } from "@/features/listing/mock/demo-listings";
 import {
   CATEGORY_LABELS,
@@ -46,6 +47,8 @@ export function SupplierListingForm({
       ? ""
       : String(initialItem.pricePerUnit)
   );
+  const [regencyId, setRegencyId] = useState("");
+  const [districtId, setDistrictId] = useState("");
   const [photoFiles, setPhotoFiles] = useState<File[]>([]);
   const [submitted, setSubmitted] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
@@ -58,7 +61,12 @@ export function SupplierListingForm({
     if (title.trim().length < 5 || title.trim().length > 120) {
       nextErrors.push("Judul barang harus terdiri dari 5–120 karakter.");
     }
-    if (description.trim().length < 20) nextErrors.push("Deskripsi minimal 20 karakter.");
+    if (description.trim().length < 20) {
+      nextErrors.push("Deskripsi minimal 20 karakter.");
+    }
+    if (!regencyId || !districtId) {
+      nextErrors.push("Pilih kota/kabupaten dan kecamatan barang.");
+    }
     const stockNumber = Number(stock);
     if (!Number.isInteger(stockNumber) || stockNumber < 1) {
       nextErrors.push("Stok harus berupa bilangan bulat lebih dari 0.");
@@ -78,8 +86,8 @@ export function SupplierListingForm({
     if (photoFiles.some((file) => !["image/jpeg", "image/png"].includes(file.type))) {
       nextErrors.push("Foto hanya boleh menggunakan JPG atau PNG.");
     }
-    if (photoFiles.some((file) => file.size > 4 * 1024 * 1024)) {
-      nextErrors.push("Ukuran setiap foto maksimal 4 MB.");
+    if (photoFiles.some((file) => file.size > 5 * 1024 * 1024)) {
+      nextErrors.push("Ukuran setiap foto maksimal 5 MB.");
     }
     setErrors(nextErrors);
     setSubmitted(nextErrors.length === 0);
@@ -227,6 +235,28 @@ export function SupplierListingForm({
           </Field>
         </section>
 
+        <section className="space-y-4 border-t pt-6">
+          <div>
+            <h2 className="font-semibold">Lokasi barang</h2>
+            <p className="text-muted-foreground mt-1 text-sm">
+              Gunakan daftar wilayah yang sama dengan profil usaha.
+            </p>
+          </div>
+          <RegionSelectFields
+            regencyId={regencyId}
+            districtId={districtId}
+            onRegencyChange={(value) => {
+              setRegencyId(value);
+              setDistrictId("");
+              setSubmitted(false);
+            }}
+            onDistrictChange={(value) => {
+              setDistrictId(value);
+              setSubmitted(false);
+            }}
+          />
+        </section>
+
         <section className="space-y-5 border-t pt-6">
           <div>
             <h2 className="font-semibold">Stok dan harga</h2>
@@ -253,10 +283,13 @@ export function SupplierListingForm({
             </Field>
             <Field>
               <FieldLabel htmlFor="listing-unit">Satuan</FieldLabel>
-              <Select value={unit} onValueChange={(value) => {
-                setUnit(value);
-                setSubmitted(false);
-              }}>
+              <Select
+                value={unit}
+                onValueChange={(value) => {
+                  setUnit(value);
+                  setSubmitted(false);
+                }}
+              >
                 <SelectTrigger id="listing-unit" className="w-full">
                   <SelectValue placeholder="Pilih satuan" />
                 </SelectTrigger>
@@ -282,7 +315,11 @@ export function SupplierListingForm({
               step={1}
               inputMode="numeric"
               disabled={listingType === "free"}
-              placeholder={listingType === "free" ? "Tidak berlaku untuk barang gratis" : "Contoh: 18000"}
+              placeholder={
+                listingType === "free"
+                  ? "Tidak berlaku untuk barang gratis"
+                  : "Contoh: 18000"
+              }
               value={price}
               onChange={(event) => {
                 setPrice(event.target.value);
@@ -301,7 +338,7 @@ export function SupplierListingForm({
           <div>
             <h2 className="font-semibold">Foto barang</h2>
             <p className="text-muted-foreground mt-1 text-sm">
-              Satu sampai lima foto JPG atau PNG, maksimal 4 MB per foto.
+              Satu sampai lima foto JPG atau PNG, maksimal 5 MB per foto.
             </p>
           </div>
           <Field>
@@ -324,7 +361,10 @@ export function SupplierListingForm({
           {photoFiles.length > 0 ? (
             <ul className="divide-y border-y text-sm">
               {photoFiles.map((file) => (
-                <li key={\`\${file.name}-\${file.lastModified}\`} className="flex items-center gap-2 py-2">
+                <li
+                  key={\`\${file.name}-\${file.lastModified}\`}
+                  className="flex items-center gap-2 py-2"
+                >
                   <ImagePlus className="text-muted-foreground size-4" />
                   <span className="truncate">{file.name}</span>
                   <span className="text-muted-foreground ml-auto text-xs">
