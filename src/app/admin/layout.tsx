@@ -1,10 +1,11 @@
+import { Suspense } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { AppShell } from "@/features/admin/components/shell/app-shell";
 import { auth } from "@/lib/auth";
 
-export default async function AdminLayout({
+async function AdminLayoutContent({
   children,
 }: {
   children: React.ReactNode;
@@ -20,4 +21,16 @@ export default async function AdminLayout({
   }
 
   return <AppShell pathname="#/overview">{children}</AppShell>;
+}
+
+export default function AdminLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <Suspense fallback={null}>
+      <AdminLayoutContent>{children}</AdminLayoutContent>
+    </Suspense>
+  );
 }
