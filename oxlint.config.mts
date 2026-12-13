@@ -31,10 +31,7 @@ export default defineConfig({
     "docs/**",
     ".github/**",
     "prisma/**",
-    "src/generated/**",
     "*.config.*",
-    "src/components/ui/**",
-    "scripts/check-commit-message.mjs",
   ],
   jsPlugins: [
     ...jsPlugins.jsPlugins,

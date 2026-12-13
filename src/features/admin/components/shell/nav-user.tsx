@@ -1,10 +1,13 @@
 "use client";
 
-import { LogOutIcon, UserIcon } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import {
+  UserIcon,
+  SettingsIcon,
+  CreditCardIcon,
+  LogOutIcon,
+} from "lucide-react";
 
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,78 +17,61 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { toast } from "@/components/ui/toast";
-import { authClient } from "@/lib/auth-client";
 
-export function NavUser({ name, email }: { name: string; email: string }) {
-  const router = useRouter();
-  const [isSigningOut, setIsSigningOut] = useState(false);
-  const initials = name.trim().charAt(0).toUpperCase() || "A";
+const user = {
+  name: "Shaban Haider",
+  email: "shaban@efferd.com",
+  avatar: "https://github.com/shabanwtf.png",
+};
 
-  const handleSignOut = async () => {
-    if (isSigningOut) {
-      return;
-    }
-
-    setIsSigningOut(true);
-
-    try {
-      const result = await authClient.signOut();
-
-      if (result.error) {
-        toast.add({
-          title: "Logout gagal",
-          description: "Sesi belum dapat diakhiri. Silakan coba lagi.",
-          type: "error",
-        });
-        setIsSigningOut(false);
-        return;
-      }
-
-      router.replace("/login");
-      router.refresh();
-    } catch {
-      toast.add({
-        title: "Logout gagal",
-        description: "Tidak dapat terhubung ke layanan. Silakan coba lagi.",
-        type: "error",
-      });
-      setIsSigningOut(false);
-    }
-  };
-
+export function NavUser() {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Avatar className="size-8 cursor-pointer" />}>
-        <AvatarFallback>{initials}</AvatarFallback>
+      <DropdownMenuTrigger render={<Avatar className="size-8" />}>
+        <AvatarImage src={user.avatar} />
+        <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60">
         <DropdownMenuGroup>
-          <DropdownMenuLabel className="flex items-center gap-2">
-            <Avatar className="size-8">
-              <AvatarFallback>{initials}</AvatarFallback>
+          <DropdownMenuLabel className="pointer-events-none flex items-center gap-2">
+            <Avatar className="isolate size-8">
+              <AvatarImage src={user.avatar} />
+              <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
             </Avatar>
-            <span className="min-w-0">
-              <span className="block truncate font-medium">{name}</span>
-              <span className="text-muted-foreground block truncate text-xs">
-                {email}
-              </span>
-            </span>
+            <div>
+              <span className="text-foreground font-medium">{user.name}</span>{" "}
+              <br />
+              <div className="text-muted-foreground max-w-full overflow-hidden text-xs text-ellipsis whitespace-nowrap">
+                {user.email}
+              </div>
+            </div>
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuItem disabled>
-          <UserIcon />
-          Administrator
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          disabled={isSigningOut}
-          onClick={() => void handleSignOut()}
-          variant="destructive"
-        >
-          <LogOutIcon />
-          {isSigningOut ? "Signing out..." : "Sign out"}
-        </DropdownMenuItem>
+        <DropdownMenuGroup>
+          <DropdownMenuItem>
+            <UserIcon />
+            Account
+          </DropdownMenuItem>
+          <DropdownMenuItem>
+            <SettingsIcon />
+            Settings
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownMenuItem>
+            <CreditCardIcon />
+            Plan & Billing
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownMenuItem variant="destructive">
+            <LogOutIcon />
+            Log out
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   );

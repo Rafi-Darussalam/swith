@@ -1,11 +1,18 @@
 "use client";
 
-import Link from "next/link";
+import { SettingsIcon } from "lucide-react";
 
+import { AppSearch } from "@/components/app-search";
+import { navGroups } from "@/components/app-shared";
+import { CustomTrigger } from "@/components/custom-trigger";
+import { LatestChange } from "@/components/latest-change";
+import { LogoIcon } from "@/components/logo";
+import { ThemeSwitcher } from "@/components/theme-switcher";
 import { Button } from "@/components/ui/button";
 import {
   Sidebar,
   SidebarContent,
+  SidebarFooter,
   SidebarGroup,
   SidebarGroupLabel,
   SidebarHeader,
@@ -14,39 +21,45 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar";
-import { CustomTrigger } from "@/features/admin/components/shell/custom-trigger";
-import { LogoIcon } from "@/features/admin/components/shell/logo";
-import { navGroups } from "@/features/admin/components/shell/app-shared";
+import { cn } from "@/lib/utils";
 
-export function AppSidebar({ pathname }: { pathname: string }) {
+export function AppSidebar({ pathname }: { pathname?: string }) {
   return (
     <Sidebar
-      className="*:data-[slot=sidebar-inner]:bg-background"
+      className={cn(
+        "*:data-[slot=sidebar-inner]:bg-background",
+        "transition-[left,right,top,width] group-data-[collapsible=offcanvas]:top-[calc(var(--app-header-height)*0.5)]"
+      )}
       collapsible="offcanvas"
       variant="sidebar"
     >
-      <SidebarHeader className="flex h-(--app-header-height) flex-row items-center justify-between">
+      <SidebarHeader className="h-(--app-header-height,3rem) flex-row items-center justify-between">
         <Button
-          nativeButton={false}
-          render={<Link href="/admin" />}
           variant="ghost"
+          render={<a href="#link" />}
+          nativeButton={false}
         >
           <LogoIcon />
-          <span className="font-semibold tracking-tight">Swith</span>
+          <span className="font-medium">Efferd</span>
         </Button>
         <CustomTrigger place="sidebar" />
       </SidebarHeader>
       <SidebarContent>
+        <SidebarGroup>
+          <AppSearch />
+        </SidebarGroup>
         {navGroups.map((group) => (
           <SidebarGroup key={group.label}>
-            <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+            <SidebarGroupLabel className="group-data-[collapsible=icon]:pointer-events-none">
+              {group.label}
+            </SidebarGroupLabel>
             <SidebarMenu>
               {group.items.map((item) => (
-                <SidebarMenuItem key={item.path}>
+                <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton
                     isActive={item.path === pathname}
-                    render={<Link href={item.path} />}
                     tooltip={item.title}
+                    render={<a href={item.path} />}
                   >
                     {item.icon}
                     <span>{item.title}</span>
@@ -57,6 +70,21 @@ export function AppSidebar({ pathname }: { pathname: string }) {
           </SidebarGroup>
         ))}
       </SidebarContent>
+      <SidebarFooter className="px-4">
+        <LatestChange />
+        <div className="flex items-center pt-4 pb-2">
+          <ThemeSwitcher />
+          <Button
+            className="text-muted-foreground"
+            size="icon-sm"
+            variant="ghost"
+            render={<a aria-label="Settings" href="#" />}
+            nativeButton={false}
+          >
+            <SettingsIcon />
+          </Button>
+        </div>
+      </SidebarFooter>
       <SidebarRail />
     </Sidebar>
   );

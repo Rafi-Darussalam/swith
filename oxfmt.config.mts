@@ -10,6 +10,5 @@ export default defineConfig({
     "prisma/**",
     "*.config.*",
     "*.md",
-    "scripts/check-commit-message.mjs",
   ],
 });
