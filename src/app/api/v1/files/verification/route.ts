@@ -256,7 +256,7 @@ const uploadToStorage = async (
   bytes: Buffer,
   mimeType: string
 ) =>
-  fetch(
+  await fetch(
     `${storageUrl.replace(/\\/+$/u, "")}/storage/v1/object/private-verification/${storageKey}`,
     {
       method: "POST",
@@ -443,7 +443,7 @@ export const POST = async (request: Request) => {
     return upload.response;
   }
 
-  return persistVerificationFile({
+  return await persistVerificationFile({
     userId,
     storageUrl,
     serviceKey,
