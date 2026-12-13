@@ -1,12 +1,15 @@
 "use client";
 
-import { User } from "lucide-react";
+import { LogOut, User } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
+import { authClient } from "@/lib/auth-client";
 
 const NAV_ITEMS = [
   { href: "/", label: "Jelajah" },
@@ -19,7 +22,10 @@ const isActivePath = (pathname: string, href: string) =>
 
 export const SiteHeader = () => {
   const pathname = usePathname();
+  const router = useRouter();
+  const { data: session, isPending } = authClient.useSession();
   const [isScrolled, setIsScrolled] = useState(false);
+  const [isSigningOut, setIsSigningOut] = useState(false);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -33,6 +39,38 @@ export const SiteHeader = () => {
       window.removeEventListener("scroll", handleScroll);
     };
   }, []);
+
+  const handleSignOut = async () => {
+    if (isSigningOut) {
+      return;
+    }
+
+    setIsSigningOut(true);
+
+    try {
+      const result = await authClient.signOut();
+
+      if (result.error) {
+        toast.add({
+          title: "Logout gagal",
+          description: "Sesi belum dapat diakhiri. Silakan coba lagi.",
+          type: "error",
+        });
+        return;
+      }
+
+      router.replace("/login");
+      router.refresh();
+    } catch {
+      toast.add({
+        title: "Logout gagal",
+        description: "Tidak dapat terhubung ke layanan. Silakan coba lagi.",
+        type: "error",
+      });
+    } finally {
+      setIsSigningOut(false);
+    }
+  };
 
   return (
     <header className="fixed inset-x-0 top-0 z-40">
@@ -68,7 +106,7 @@ export const SiteHeader = () => {
 
         <nav
           aria-label="Navigasi utama"
-          className="hidden items-center gap-1 sm:flex"
+          className="flex items-center gap-1"
         >
           {NAV_ITEMS.map((item) => {
             const isActive = isActivePath(pathname, item.href);
@@ -79,7 +117,7 @@ export const SiteHeader = () => {
                 href={item.href}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "rounded-full px-4 py-2 text-sm font-medium transition-colors",
+                  "hidden rounded-full px-4 py-2 text-sm font-medium transition-colors sm:inline-flex",
                   isActive
                     ? "bg-background/70 text-foreground"
                     : "text-muted-foreground hover:text-foreground"
@@ -90,7 +128,10 @@ export const SiteHeader = () => {
             );
           })}
 
-          <span aria-hidden className="bg-border mx-1 h-6 w-px self-center" />
+          <span
+            aria-hidden
+            className="bg-border mx-1 hidden h-6 w-px self-center sm:block"
+          />
 
           <Link
             href="/profile"
@@ -99,7 +140,7 @@ export const SiteHeader = () => {
               isActivePath(pathname, "/profile") ? "page" : undefined
             }
             className={cn(
-              "flex size-9 items-center justify-center rounded-full border transition-colors",
+              "hidden size-9 items-center justify-center rounded-full border transition-colors sm:flex",
               isActivePath(pathname, "/profile")
                 ? "border-border bg-background/70 text-foreground"
                 : "text-muted-foreground hover:text-foreground border-transparent"
@@ -107,6 +148,22 @@ export const SiteHeader = () => {
           >
             <User className="size-4" aria-hidden />
           </Link>
+
+          {!isPending && session?.user ? (
+            <Button
+              aria-label="Keluar"
+              className="gap-2"
+              disabled={isSigningOut}
+              onClick={() => void handleSignOut()}
+              size="sm"
+              variant="ghost"
+            >
+              <LogOut className="size-4" aria-hidden />
+              <span className="hidden sm:inline">
+                {isSigningOut ? "Keluar..." : "Keluar"}
+              </span>
+            </Button>
+          ) : null}
         </nav>
       </div>
     </header>
