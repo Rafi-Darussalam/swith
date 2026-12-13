@@ -105,11 +105,13 @@ export const GET = async (request: Request, context: RouteContext) => {
     return errorResponse(404, "NOT_FOUND", "Berkas tidak ditemukan.");
   }
 
-  const extension = file.mimeType === "application/pdf"
-    ? "pdf"
-    : file.mimeType === "image/png"
-      ? "png"
-      : "jpg";
+  let extension = "jpg";
+
+  if (file.mimeType === "application/pdf") {
+    extension = "pdf";
+  } else if (file.mimeType === "image/png") {
+    extension = "png";
+  }
 
   return new Response(storageResponse.body, {
     status: 200,
@@ -147,19 +149,22 @@ export const DELETE = async (request: Request, context: RouteContext) => {
 
   const origin = request.headers.get("origin");
   const requestUrl = new URL(request.url);
-  const allowedOrigins = new Set(
-    [process.env.APP_URL, ...(process.env.TRUSTED_ORIGINS ?? "").split(",")]
-      .map((value) => value?.trim())
-      .filter((value): value is string => Boolean(value))
-      .map((value) => {
-        try {
-          return new URL(value).origin;
-        } catch {
-          return null;
-        }
-      })
-      .filter((value): value is string => value !== null)
-  );
+  const allowedOrigins = new Set<string>();
+
+  for (const value of [
+    process.env.APP_URL,
+    ...(process.env.TRUSTED_ORIGINS ?? "").split(","),
+  ]) {
+    if (value === undefined || value.trim().length === 0) {
+      continue;
+    }
+
+    try {
+      allowedOrigins.add(new URL(value.trim()).origin);
+    } catch {
+      continue;
+    }
+  }
 
   if (
     origin === null ||
