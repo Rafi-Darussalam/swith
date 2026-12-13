@@ -76,7 +76,7 @@ export const RegisterForm = () => {
     });
 
     router.replace(
-      data.role === "pemasok" ? "/supplier/verification-status" : "/listings"
+      data.role === "pemasok" ? "/profile" : "/"
     );
   };
 
