@@ -2,12 +2,12 @@
 
 import { SettingsIcon } from "lucide-react";
 
-import { AppSearch } from "@/components/app-search";
-import { navGroups } from "@/components/app-shared";
-import { CustomTrigger } from "@/components/custom-trigger";
-import { LatestChange } from "@/components/latest-change";
-import { LogoIcon } from "@/components/logo";
-import { ThemeSwitcher } from "@/components/theme-switcher";
+import { AppSearch } from "./app-search";
+import { navGroups } from "./app-shared";
+import { CustomTrigger } from "./custom-trigger";
+import { LatestChange } from "./latest-change";
+import { LogoIcon } from "./logo";
+import { ThemeSwitcher } from "./theme-switcher";
 import { Button } from "@/components/ui/button";
 import {
   Sidebar,

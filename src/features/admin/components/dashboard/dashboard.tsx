@@ -1,12 +1,12 @@
-import { AudienceMix } from "@/components/audience-mix";
-import { BrowserShare } from "@/components/browser-share";
-import { OnlineNow } from "@/components/online-now";
-import { TopCountries } from "@/components/top-countries";
-import { TopPages } from "@/components/top-pages";
-import { TopReferrers } from "@/components/top-referrers";
-import { TrafficSourcesChart } from "@/components/traffic-sources-chart";
-import { VisitorsChart } from "@/components/visitors-chart";
-import { WebVitals } from "@/components/web-vitals";
+import { AudienceMix } from "./audience-mix";
+import { BrowserShare } from "./browser-share";
+import { OnlineNow } from "./online-now";
+import { TopCountries } from "./top-countries";
+import { TopPages } from "./top-pages";
+import { TopReferrers } from "./top-referrers";
+import { TrafficSourcesChart } from "./traffic-sources-chart";
+import { VisitorsChart } from "./visitors-chart";
+import { WebVitals } from "./web-vitals";
 
 export function Dashboard() {
   return (

@@ -1,8 +1,8 @@
 import { HelpCircleIcon, BellIcon } from "lucide-react";
 
-import { navLinks } from "@/components/app-shared";
-import { CustomTrigger } from "@/components/custom-trigger";
-import { NavUser } from "@/components/nav-user";
+import { navLinks } from "./app-shared";
+import { CustomTrigger } from "./custom-trigger";
+import { NavUser } from "./nav-user";
 import {
   Breadcrumb,
   BreadcrumbItem,
