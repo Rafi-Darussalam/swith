@@ -63,12 +63,6 @@ const readErrorPayload = async (response: Response) => {
   return parsed.success ? parsed.data : null;
 };
 
-const getCaughtErrorMessage = (error: unknown, fallback: string) => {
-  const parsedError = z.instanceof(Error).safeParse(error);
-
-  return parsedError.success ? parsedError.data.message : fallback;
-};
-
 const uploadVerificationFile = async (file: File) => {
   const formData = new FormData();
   formData.append("file", file);
@@ -116,11 +110,12 @@ export const FileUploadField = ({
 
       onChange([...value, ...uploaded]);
     } catch (error: unknown) {
+      const parsedError = z.instanceof(Error).safeParse(error);
+
       setLocalError(
-        getCaughtErrorMessage(
-          error,
-          "Berkas gagal diunggah. Silakan coba lagi."
-        )
+        parsedError.success
+          ? parsedError.data.message
+          : "Berkas gagal diunggah. Silakan coba lagi."
       );
     }
   };
@@ -178,12 +173,13 @@ export const FileUploadField = ({
       }
 
       onChange(value.filter((item) => item.id !== id));
-    } catch (caught: unknown) {
+    } catch (error: unknown) {
+      const parsedError = z.instanceof(Error).safeParse(error);
+
       setLocalError(
-        getCaughtErrorMessage(
-          caught,
-          "Berkas gagal dihapus. Silakan coba lagi."
-        )
+        parsedError.success
+          ? parsedError.data.message
+          : "Berkas gagal dihapus. Silakan coba lagi."
       );
     }
   };
@@ -191,7 +187,9 @@ export const FileUploadField = ({
   const handleRemove = (id: string) => {
     setLocalError(null);
     setIsUploading(true);
-    void removeFile(id).finally(() => setIsUploading(false));
+    void removeFile(id).finally(() => {
+      setIsUploading(false);
+    });
   };
 
   const displayError = localError ?? fieldError;
