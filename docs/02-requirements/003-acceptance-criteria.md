@@ -22,7 +22,7 @@ Setiap bagian di bawah berisi acceptance criteria untuk satu user story, diurutk
 - Kata sandi tidak dipotong atau diubah (misalnya huruf besar/kecil) saat registrasi maupun login. Kata sandi yang sama persis dengan yang didaftarkan selalu berhasil login, termasuk yang 64 sampai 128 karakter dengan unicode dan spasi (SR-011).
 - Kata sandi tidak pernah disimpan dalam bentuk aslinya, hanya sebagai hash (SR-012).
 - Kolom kata sandi menyembunyikan karakter, mengizinkan paste, dan kompatibel dengan pengelola kata sandi (SR-013).
-- Lebih dari 5 pendaftaran dalam 15 menit dari IP yang sama ditolak sementara (SR-016).
+- Maksimal 5 pendaftaran dalam 15 menit per IP; pendaftaran berikutnya ditolak sementara (SR-016).
 - Tidak ada akun Admin dengan kredensial bawaan. Akun Admin pertama dibuat lewat proses terkontrol, bukan pendaftaran publik (SR-014).
 
 ### US-102: Login dan logout
