@@ -19,7 +19,7 @@ describe("local listing photo serving route", () => {
 
   afterEach(async () => {
     process.env.NODE_ENV = previousNodeEnv;
-    await rm(STORAGE_ROOT, { recursive: true, force: true });
+    await rm(path.join(STORAGE_ROOT, "listings", `${PHOTO_ID}.jpg`), { force: true });
   });
 
   it("serves a stored JPEG with safe image headers in development", async () => {
