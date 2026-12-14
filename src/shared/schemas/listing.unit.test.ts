@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createListingSchema } from "./listing";
+import { createListingSchema, updateListingSchema } from "./listing";
 
 const VALID_STORAGE_KEY = "listings/0193d910-1234-7000-8000-abcdef123456.jpg";
 
@@ -125,5 +125,73 @@ describe("createListingSchema", () => {
     });
 
     expect(parsed.success).toBe(false);
+  });
+});
+
+
+describe("updateListingSchema", () => {
+  const buildValidUpdateInput = () => ({
+    ...buildValidPaidInput(),
+    listingId: "0193d8b4-7c2a-7b10-9e4f-1a2b3c4d5e6f",
+    expectedVersion: 2,
+  });
+
+  it("accepts zero stock and a valid positive expected version", () => {
+    const parsed = updateListingSchema.safeParse({
+      ...buildValidUpdateInput(),
+      stockQuantity: 0,
+    });
+
+    expect(parsed.success).toBe(true);
+  });
+
+  it("rejects invalid expected versions and negative stock", () => {
+    for (const input of [
+      { expectedVersion: 0 },
+      { expectedVersion: 1.5 },
+      { expectedVersion: -1 },
+      { stockQuantity: -1 },
+      { stockQuantity: 1_000_001 },
+      { stockQuantity: 2.5 },
+    ]) {
+      const parsed = updateListingSchema.safeParse({
+        ...buildValidUpdateInput(),
+        ...input,
+      });
+
+      expect(parsed.success).toBe(false);
+    }
+  });
+
+  it("rejects invalid photo replacement payloads and server-controlled fields", () => {
+    const parsed = updateListingSchema.safeParse({
+      ...buildValidUpdateInput(),
+      photos: [
+        {
+          storageKey: "listings/../outside.jpg",
+          mimeType: "image/jpeg",
+          sizeBytes: 100,
+        },
+      ],
+      status: "closed",
+      supplierUserId: "another-supplier",
+    });
+
+    expect(parsed.success).toBe(false);
+  });
+
+  it("enforces paid and free price rules on updates", () => {
+    const paidWithoutPrice = updateListingSchema.safeParse({
+      ...buildValidUpdateInput(),
+      pricePerUnit: null,
+    });
+    const freeWithPrice = updateListingSchema.safeParse({
+      ...buildValidUpdateInput(),
+      listingType: "free",
+      pricePerUnit: 1000,
+    });
+
+    expect(paidWithoutPrice.success).toBe(false);
+    expect(freeWithPrice.success).toBe(false);
   });
 });
