@@ -27,7 +27,9 @@ export interface VerificationSupplierProfile {
 export interface VerificationUploadDependencies {
   getSessionUserId: (headers: Headers) => Promise<string | null>;
   findActor: (userId: string) => Promise<VerificationUploadActor | null>;
-  findSupplierProfile: (userId: string) => Promise<VerificationSupplierProfile | null>;
+  findSupplierProfile: (
+    userId: string,
+  ) => Promise<VerificationSupplierProfile | null>;
   getAllowedOrigins: () => string[];
   isProduction: boolean;
   buildIpRateLimitKey: (action: string, headers: Headers) => string;
@@ -47,10 +49,7 @@ export interface VerificationUploadDependencies {
     sizeBytes: number;
     sha256Hash: string;
   }) => Promise<void>;
-  logError: (
-    payload: Record<string, string | number>,
-    message: string,
-  ) => void;
+  logError: (payload: Record<string, string | number>, message: string) => void;
 }
 
 const errorResponse = (
@@ -207,11 +206,7 @@ export const createVerificationUploadHandler = (
 
     const file = formData.get("file");
     if (!(file instanceof File)) {
-      return errorResponse(
-        400,
-        "VALIDATION_ERROR",
-        "Berkas wajib disertakan.",
-      );
+      return errorResponse(400, "VALIDATION_ERROR", "Berkas wajib disertakan.");
     }
 
     if (file.size === 0 || file.size > MAX_FILE_SIZE_BYTES) {
@@ -244,7 +239,9 @@ export const createVerificationUploadHandler = (
       });
     } catch (error) {
       const storageStatus =
-        typeof error === "object" && error !== null && "status" in error &&
+        typeof error === "object" &&
+        error !== null &&
+        "status" in error &&
         typeof error.status === "number"
           ? error.status
           : undefined;
@@ -296,11 +293,7 @@ export const createVerificationUploadHandler = (
         "Verification file metadata insert failed",
       );
 
-      return errorResponse(
-        500,
-        "INTERNAL_ERROR",
-        "Berkas gagal disimpan.",
-      );
+      return errorResponse(500, "INTERNAL_ERROR", "Berkas gagal disimpan.");
     }
 
     return NextResponse.json(

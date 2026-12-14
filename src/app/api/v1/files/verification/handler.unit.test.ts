@@ -69,7 +69,10 @@ describe("createVerificationUploadHandler", () => {
       const body = await response.json();
 
       expect(response.status).toBe(201);
-      expect(body.data).toMatchObject({ mimeType, sizeBytes: bytes.byteLength });
+      expect(body.data).toMatchObject({
+        mimeType,
+        sizeBytes: bytes.byteLength,
+      });
       expect(body.data.fileId).toMatch(/^[0-9a-f-]{36}$/u);
       expect(response.headers.get("Cache-Control")).toBe("no-store, private");
       expect(deps.uploadFile).toHaveBeenCalledOnce();
@@ -86,7 +89,8 @@ describe("createVerificationUploadHandler", () => {
 
   it("rejects a missing file", async () => {
     const deps = createDeps();
-    const response = await createVerificationUploadHandler(deps).POST(createRequest());
+    const response =
+      await createVerificationUploadHandler(deps).POST(createRequest());
     expect(response.status).toBe(400);
     expect(deps.uploadFile).not.toHaveBeenCalled();
   });
