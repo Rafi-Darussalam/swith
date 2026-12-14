@@ -96,9 +96,7 @@ describe("public listing queries", () => {
   it("fetches only active listing details by ID", async () => {
     prisma.listing.findFirst.mockResolvedValue(null);
 
-    await expect(
-      findPublicListingDetailById("listing-1"),
-    ).resolves.toBeNull();
+    await expect(findPublicListingDetailById("listing-1")).resolves.toBeNull();
 
     expect(prisma.listing.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
