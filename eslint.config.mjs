@@ -1,11 +1,28 @@
+import pluginQuery from "@tanstack/eslint-plugin-query";
+import vitest from "@vitest/eslint-plugin";
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 import prettier from "eslint-config-prettier/flat";
+import playwright from "eslint-plugin-playwright";
 
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  ...pluginQuery.configs["flat/recommended"],
+  {
+    files: ["src/**/*.test.{ts,tsx}", "test/**/*.test.{ts,tsx}"],
+    ...vitest.configs.recommended,
+    rules: {
+      ...vitest.configs.recommended.rules,
+      // Allowed for TypeScript discriminated union narrowing (e.g. ActionResult / Zod safeParse) after an explicit guard assertion.
+      "vitest/no-conditional-expect": "off",
+    },
+  },
+  {
+    ...playwright.configs["flat/recommended"],
+    files: ["e2e/**/*.{ts,tsx,js,jsx}"],
+  },
   {
     rules: {
       "@typescript-eslint/no-unused-vars": [
