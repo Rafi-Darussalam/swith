@@ -1,7 +1,7 @@
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { GET } from "./route";
 import { createListingPhotoStorage } from "@/app/api/v1/files/listing-photos/storage";
@@ -15,19 +15,13 @@ const getPhoto = (storageKey: string[]) =>
   });
 
 describe("local listing photo serving route", () => {
-  const previousNodeEnv = process.env.NODE_ENV;
-
   afterEach(async () => {
-    if (previousNodeEnv === undefined) {
-      delete process.env.NODE_ENV;
-    } else {
-      process.env.NODE_ENV = previousNodeEnv;
-    }
+    vi.unstubAllEnvs();
     await rm(path.join(STORAGE_ROOT, "listings", `${PHOTO_ID}.jpg`), { force: true });
   });
 
   it("serves a stored JPEG with safe image headers in development", async () => {
-    process.env.NODE_ENV = "development";
+    vi.stubEnv("NODE_ENV", "development");
     const key = `listings/${PHOTO_ID}.jpg`;
     const bytes = new Uint8Array([0xff, 0xd8, 0xff]);
 
@@ -44,7 +38,7 @@ describe("local listing photo serving route", () => {
   });
 
   it("returns 404 for missing files", async () => {
-    process.env.NODE_ENV = "development";
+    vi.stubEnv("NODE_ENV", "development");
 
     const response = await getPhoto(["listings", `${PHOTO_ID}.png`]);
 
@@ -52,7 +46,7 @@ describe("local listing photo serving route", () => {
   });
 
   it("rejects traversal and unsupported file types", async () => {
-    process.env.NODE_ENV = "development";
+    vi.stubEnv("NODE_ENV", "development");
 
     const traversal = await getPhoto(["listings", "..", "secret.jpg"]);
     const unsupported = await getPhoto(["listings", `${PHOTO_ID}.svg`]);
@@ -62,7 +56,7 @@ describe("local listing photo serving route", () => {
   });
 
   it("is disabled outside development", async () => {
-    process.env.NODE_ENV = "production";
+    vi.stubEnv("NODE_ENV", "production");
 
     const response = await getPhoto(["listings", `${PHOTO_ID}.jpg`]);
 
@@ -70,7 +64,7 @@ describe("local listing photo serving route", () => {
   });
 });
   it("serves the exact URL returned by a real local filesystem upload", async () => {
-    process.env.NODE_ENV = "development";
+    vi.stubEnv("NODE_ENV", "development");
     const save = createListingPhotoStorage({
       env: { NODE_ENV: "development" },
     });
