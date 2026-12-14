@@ -1,7 +1,8 @@
-# ADR-016: Linter & Formatter Menggunakan ESLint + Prettier
+# ADR-018: Linter & Formatter Menggunakan ESLint + Prettier
 
-- **ID:** `ADR-016`
+- **ID:** `ADR-018`
 - **Status:** `Accepted`
+- **Menggantikan:** [ADR-016: Linter & Formatter Menggunakan Ultracite + Oxlint](./ADR-016-linter-ultracite-oxlint.md)
 - **Konteks:** Proyek membutuhkan _linting_ dan _formatting_ kode JavaScript/TypeScript yang konsisten, matang, dan didukung penuh oleh ekosistem Next.js, React, TanStack Query, Vitest, serta Playwright—baik untuk pengembangan manual, integrasi IDE, maupun alur kerja berbantuan AI _coding agent_. Pengecekan tipe penuh (_typecheck_) di CI tetap dijalankan menggunakan `tsc --noEmit`, sementara ESLint + Prettier berfokus pada kualitas kode, pencegahan bug spesifik framework/library, dan konsistensi format.
 - **Pernyataan Masalah:** _Toolchain_ linter dan formatter apa yang digunakan untuk menjaga kualitas dan konsistensi kode secara otomatis dengan dukungan ekosistem plugin yang luas dan mudah dipelihara?
 - **Keputusan:**
@@ -30,3 +31,4 @@
   - [ADR-013: UI Components (shadcn/ui)](./ADR-013-ui-components-shadcn-ui.md)
   - [ADR-014: Unit & Integration Testing (Vitest)](./ADR-014-unit-testing-vitest.md)
   - [ADR-015: E2E Testing (Playwright)](./ADR-015-e2e-testing-playwright.md)
+  - [ADR-016: Linter & Formatter Menggunakan Ultracite + Oxlint (Superseded)](./ADR-016-linter-ultracite-oxlint.md)
