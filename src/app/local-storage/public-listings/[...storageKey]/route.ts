@@ -83,7 +83,12 @@ export const GET = async (_request: Request, context: RouteContext) => {
     }
 
     return NextResponse.json(
-      { error: { code: "STORAGE_UNAVAILABLE", message: "Foto tidak dapat dibaca." } },
+      {
+        error: {
+          code: "STORAGE_UNAVAILABLE",
+          message: "Foto tidak dapat dibaca.",
+        },
+      },
       { status: 500 },
     );
   }
