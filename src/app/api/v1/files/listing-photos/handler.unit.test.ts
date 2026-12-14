@@ -178,6 +178,7 @@ describe("createListingPhotoUploadHandler", () => {
     expect(response.status).toBe(429);
     expect(response.headers.get("Retry-After")).toBe("120");
   });
+
   it("returns 503 when storage fails and does not report a successful upload", async () => {
     const deps = createDeps({
       saveFile: async () => {
@@ -194,5 +195,4 @@ describe("createListingPhotoUploadHandler", () => {
       error: { code: "STORAGE_UNAVAILABLE" },
     });
   });
-
 });
