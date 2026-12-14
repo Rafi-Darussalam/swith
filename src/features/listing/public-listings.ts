@@ -7,6 +7,7 @@ import type {
   ListingType,
 } from "@/generated/prisma/enums";
 import { prisma } from "@/lib/prisma";
+import { buildListingPhotoUrl } from "@/lib/listings/listing-photo-url";
 
 const DEFAULT_PAGE = 1;
 const MAX_PAGE = 1000;
@@ -79,13 +80,7 @@ const buildThumbnailUrl = (storageKey: string | undefined) => {
     return null;
   }
 
-  const baseUrl = process.env.PUBLIC_STORAGE_BASE_URL ?? "";
-
-  if (baseUrl === "") {
-    return null;
-  }
-
-  return `${baseUrl.replace(/\/$/u, "")}/${storageKey.replace(/^\//u, "")}`;
+  return buildListingPhotoUrl(storageKey);
 };
 
 const toSafePriceNumber = (value: bigint | null) => {
