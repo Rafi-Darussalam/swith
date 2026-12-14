@@ -128,7 +128,6 @@ describe("createListingSchema", () => {
   });
 });
 
-
 describe("updateListingSchema", () => {
   const buildValidUpdateInput = () => ({
     ...buildValidPaidInput(),

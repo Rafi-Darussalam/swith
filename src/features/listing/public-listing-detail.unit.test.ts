@@ -19,7 +19,10 @@ describe("getPublicListingDetail", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.stubEnv("PUBLIC_STORAGE_BASE_URL", "https://cdn.example.test/public-listings");
+    vi.stubEnv(
+      "PUBLIC_STORAGE_BASE_URL",
+      "https://cdn.example.test/public-listings",
+    );
   });
 
   it("returns only the public detail projection for an active listing", async () => {
