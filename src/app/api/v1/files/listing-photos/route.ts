@@ -15,7 +15,7 @@ const PUBLIC_LISTINGS_BUCKET = "public-listings";
 const LOCAL_STORAGE_ROOT = path.join(
   process.cwd(),
   ".local-storage",
-  PUBLIC_LISTINGS_BUCKET
+  PUBLIC_LISTINGS_BUCKET,
 );
 
 const saveListingPhoto = async ({

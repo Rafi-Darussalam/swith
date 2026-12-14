@@ -216,8 +216,8 @@ describe("createListingService", () => {
     await expect(
       service.createListing(
         { userId: "requester-1", role: "peminta" },
-        VALID_INPUT
-      )
+        VALID_INPUT,
+      ),
     ).rejects.toThrow(DomainError);
 
     expect(state.insertCalls).toHaveLength(0);
@@ -237,14 +237,14 @@ describe("createListingService", () => {
       const service = createListingService(deps);
 
       await expect(
-        service.createListing(SUPPLIER_ACTOR, VALID_INPUT)
+        service.createListing(SUPPLIER_ACTOR, VALID_INPUT),
       ).rejects.toMatchObject({
         code: "SUPPLIER_UNVERIFIED",
         httpStatus: 403,
       });
 
       expect(state.insertCalls).toHaveLength(0);
-    }
+    },
   );
 
   it("rejects invalid regency/district combinations", async () => {
@@ -255,7 +255,7 @@ describe("createListingService", () => {
     const service = createListingService(deps);
 
     await expect(
-      service.createListing(SUPPLIER_ACTOR, VALID_INPUT)
+      service.createListing(SUPPLIER_ACTOR, VALID_INPUT),
     ).rejects.toMatchObject({
       code: "VALIDATION_ERROR",
       httpStatus: 400,
@@ -272,7 +272,7 @@ describe("createListingService", () => {
       service.createListing(SUPPLIER_ACTOR, {
         ...VALID_INPUT,
         photos: [VALID_INPUT.photos[0], VALID_INPUT.photos[0]],
-      })
+      }),
     ).rejects.toMatchObject({
       code: "VALIDATION_ERROR",
       httpStatus: 400,
@@ -297,7 +297,7 @@ describe("createListingService", () => {
     const service = createListingService(deps);
 
     await expect(
-      service.listSupplierListings({ userId: "requester-1", role: "peminta" })
+      service.listSupplierListings({ userId: "requester-1", role: "peminta" }),
     ).rejects.toMatchObject({
       code: "FORBIDDEN",
       httpStatus: 403,
@@ -318,7 +318,7 @@ describe("createListingService", () => {
     const service = createListingService(deps);
 
     await expect(
-      service.listSupplierListings(SUPPLIER_ACTOR)
+      service.listSupplierListings(SUPPLIER_ACTOR),
     ).rejects.toMatchObject({
       code: "SUPPLIER_UNVERIFIED",
       httpStatus: 403,
@@ -333,7 +333,7 @@ describe("createListingService", () => {
 
     const listing = await service.getSupplierListingById(
       SUPPLIER_ACTOR,
-      SAMPLE_LISTING_ID
+      SAMPLE_LISTING_ID,
     );
 
     expect(listing.id).toBe(SAMPLE_LISTING_ID);
@@ -352,7 +352,7 @@ describe("createListingService", () => {
     const service = createListingService(deps);
 
     await expect(
-      service.getSupplierListingById(SUPPLIER_ACTOR, SAMPLE_LISTING_ID)
+      service.getSupplierListingById(SUPPLIER_ACTOR, SAMPLE_LISTING_ID),
     ).rejects.toMatchObject({
       code: "FORBIDDEN",
       httpStatus: 403,
@@ -362,7 +362,7 @@ describe("createListingService", () => {
       expect.objectContaining({
         event: "listing.read_owned.forbidden_owner",
         outcome: "denied",
-      })
+      }),
     );
   });
 
@@ -374,14 +374,14 @@ describe("createListingService", () => {
     const service = createListingService(deps);
 
     await expect(
-      service.getSupplierListingById(SUPPLIER_ACTOR, "not-a-uuid")
+      service.getSupplierListingById(SUPPLIER_ACTOR, "not-a-uuid"),
     ).rejects.toMatchObject({
       code: "NOT_FOUND",
       httpStatus: 404,
     });
 
     await expect(
-      service.getSupplierListingById(SUPPLIER_ACTOR, SAMPLE_LISTING_ID)
+      service.getSupplierListingById(SUPPLIER_ACTOR, SAMPLE_LISTING_ID),
     ).rejects.toMatchObject({
       code: "NOT_FOUND",
       httpStatus: 404,
@@ -444,7 +444,7 @@ describe("createListingService", () => {
         ...VALID_INPUT,
         listingId: SAMPLE_LISTING_ID,
         expectedVersion: 1,
-      })
+      }),
     ).rejects.toMatchObject({
       code: "FORBIDDEN",
       httpStatus: 403,
@@ -470,7 +470,7 @@ describe("createListingService", () => {
         listingId: SAMPLE_LISTING_ID,
         expectedVersion: 1,
         unit: "pcs",
-      })
+      }),
     ).rejects.toMatchObject({
       code: "FIELD_LOCKED",
       httpStatus: 422,
@@ -505,7 +505,7 @@ describe("createListingService", () => {
         ...VALID_INPUT,
         listingId: SAMPLE_LISTING_ID,
         expectedVersion: 1,
-      })
+      }),
     ).rejects.toMatchObject({
       code: "STALE_VERSION",
       httpStatus: 409,
@@ -531,7 +531,7 @@ describe("createListingService", () => {
 
     const closed = await service.closeListing(
       SUPPLIER_ACTOR,
-      SAMPLE_LISTING_ID
+      SAMPLE_LISTING_ID,
     );
 
     expect(closed.status).toBe("closed");
@@ -548,8 +548,8 @@ describe("createListingService", () => {
     await expect(
       createListingService(nonOwnerDeps).closeListing(
         SUPPLIER_ACTOR,
-        SAMPLE_LISTING_ID
-      )
+        SAMPLE_LISTING_ID,
+      ),
     ).rejects.toMatchObject({
       code: "FORBIDDEN",
       httpStatus: 403,
@@ -566,8 +566,8 @@ describe("createListingService", () => {
     await expect(
       createListingService(alreadyClosedDeps).closeListing(
         SUPPLIER_ACTOR,
-        SAMPLE_LISTING_ID
-      )
+        SAMPLE_LISTING_ID,
+      ),
     ).rejects.toMatchObject({
       code: "INVALID_STATE_TRANSITION",
       httpStatus: 409,

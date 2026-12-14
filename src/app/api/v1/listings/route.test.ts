@@ -99,11 +99,11 @@ describe("GET /api/v1/listings", () => {
     ];
 
     const responses = await Promise.all(
-      invalidCases.map(async (query) => await GET(createRequest(query)))
+      invalidCases.map(async (query) => await GET(createRequest(query))),
     );
 
     const bodies = await Promise.all(
-      responses.map(async (res) => errorResponseSchema.parse(await res.json()))
+      responses.map(async (res) => errorResponseSchema.parse(await res.json())),
     );
 
     for (const [index, response] of responses.entries()) {

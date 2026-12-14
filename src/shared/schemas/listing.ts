@@ -75,10 +75,13 @@ export const createListingSchema = z
     description: z
       .string()
       .trim()
-      .min(LISTING_DESCRIPTION_MIN_LENGTH, "Deskripsi barang minimal 10 karakter")
+      .min(
+        LISTING_DESCRIPTION_MIN_LENGTH,
+        "Deskripsi barang minimal 10 karakter",
+      )
       .max(
         LISTING_DESCRIPTION_MAX_LENGTH,
-        "Deskripsi barang maksimal 2000 karakter"
+        "Deskripsi barang maksimal 2000 karakter",
       ),
     stockQuantity: z
       .number({ message: "Jumlah stok wajib berupa angka" })
@@ -138,10 +141,7 @@ export type CreateListingInput = z.infer<typeof createListingSchema>;
 
 export const updateListingSchema = z
   .strictObject({
-    listingId: z
-      .string()
-      .trim()
-      .regex(UUID_REGEX, "ID postingan tidak valid"),
+    listingId: z.string().trim().regex(UUID_REGEX, "ID postingan tidak valid"),
     expectedVersion: z
       .number({ message: "Versi postingan wajib berupa angka" })
       .int("Versi postingan tidak valid")
@@ -160,10 +160,13 @@ export const updateListingSchema = z
     description: z
       .string()
       .trim()
-      .min(LISTING_DESCRIPTION_MIN_LENGTH, "Deskripsi barang minimal 10 karakter")
+      .min(
+        LISTING_DESCRIPTION_MIN_LENGTH,
+        "Deskripsi barang minimal 10 karakter",
+      )
       .max(
         LISTING_DESCRIPTION_MAX_LENGTH,
-        "Deskripsi barang maksimal 2000 karakter"
+        "Deskripsi barang maksimal 2000 karakter",
       ),
     stockQuantity: z
       .number({ message: "Jumlah stok wajib berupa angka" })

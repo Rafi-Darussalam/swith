@@ -44,7 +44,13 @@ const NewListingContent = async () => {
 export default function NewSupplierListingPage() {
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pt-4 pb-28 md:px-6 md:pt-8 md:pb-12">
-      <Suspense fallback={<div className="text-muted-foreground text-sm">Memuat formulir...</div>}>
+      <Suspense
+        fallback={
+          <div className="text-muted-foreground text-sm">
+            Memuat formulir...
+          </div>
+        }
+      >
         <NewListingContent />
       </Suspense>
     </div>

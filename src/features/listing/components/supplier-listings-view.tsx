@@ -84,9 +84,7 @@ export const SupplierListingsView = ({
               aria-hidden="true"
             />
           </div>
-          <h2 className="text-base font-medium">
-            Belum ada postingan barang
-          </h2>
+          <h2 className="text-base font-medium">Belum ada postingan barang</h2>
           <p className="text-muted-foreground mt-1 max-w-sm text-sm">
             Mulai tawarkan bahan sisa produksi, barang berlebih, atau barang
             bekas layak pakai Anda.

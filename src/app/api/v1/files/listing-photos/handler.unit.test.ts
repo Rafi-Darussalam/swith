@@ -65,7 +65,7 @@ describe("detectListingImageMimeType", () => {
 
   it("returns null for non-image payloads even if pretending to be image", () => {
     const fakeSvg = new TextEncoder().encode(
-      "<svg><script>alert(1)</script></svg>"
+      "<svg><script>alert(1)</script></svg>",
     );
 
     expect(detectListingImageMimeType(fakeSvg)).toBeNull();

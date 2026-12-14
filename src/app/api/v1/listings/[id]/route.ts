@@ -8,7 +8,7 @@ import {
 
 export const GET = async (
   _request: NextRequest,
-  context: { params: Promise<{ id: string }> }
+  context: { params: Promise<{ id: string }> },
 ) => {
   const { id } = await context.params;
   const parsedId = listingIdSchema.safeParse(id);
@@ -21,7 +21,7 @@ export const GET = async (
           message: "Format ID barang tidak valid.",
         },
       },
-      { status: 400 }
+      { status: 400 },
     );
   }
 
@@ -36,7 +36,7 @@ export const GET = async (
             message: "Barang tidak ditemukan atau sudah tidak tersedia.",
           },
         },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
@@ -49,7 +49,7 @@ export const GET = async (
           message: "Terjadi kesalahan pada server.",
         },
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 };

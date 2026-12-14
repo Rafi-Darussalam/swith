@@ -102,7 +102,7 @@ const toSafePriceNumber = (value: bigint | null) => {
 
 const validateRegionFilters = async (
   regencyId: string | undefined,
-  districtId: string | undefined
+  districtId: string | undefined,
 ) => {
   if (regencyId !== undefined && regencyId !== "") {
     const regency = await prisma.regency.findFirst({
@@ -112,7 +112,7 @@ const validateRegionFilters = async (
 
     if (regency === null) {
       throw new PublicListingsValidationError(
-        "Kabupaten/kota tidak ditemukan atau tidak aktif."
+        "Kabupaten/kota tidak ditemukan atau tidak aktif.",
       );
     }
   }
@@ -134,7 +134,7 @@ const validateRegionFilters = async (
 
     if (district === null) {
       throw new PublicListingsValidationError(
-        "Kecamatan tidak ditemukan, tidak aktif, atau tidak sesuai dengan kabupaten/kota."
+        "Kecamatan tidak ditemukan, tidak aktif, atau tidak sesuai dengan kabupaten/kota.",
       );
     }
   }
