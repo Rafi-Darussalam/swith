@@ -63,16 +63,16 @@ describe("createVerificationUploadHandler", () => {
   ])(
     "uploads a valid %s and persists its detected metadata",
     async (_label, bytes, mimeType) => {
-    const deps = createDeps();
-    const { POST } = createVerificationUploadHandler(deps);
-    const response = await POST(createRequest(upload(bytes)));
-    const body = await response.json();
+      const deps = createDeps();
+      const { POST } = createVerificationUploadHandler(deps);
+      const response = await POST(createRequest(upload(bytes)));
+      const body = await response.json();
 
-    expect(response.status).toBe(201);
-    expect(body.data).toMatchObject({ mimeType, sizeBytes: bytes.byteLength });
-    expect(body.data.fileId).toMatch(/^[0-9a-f-]{36}$/u);
-    expect(response.headers.get("Cache-Control")).toBe("no-store, private");
-    expect(deps.uploadFile).toHaveBeenCalledOnce();
+      expect(response.status).toBe(201);
+      expect(body.data).toMatchObject({ mimeType, sizeBytes: bytes.byteLength });
+      expect(body.data.fileId).toMatch(/^[0-9a-f-]{36}$/u);
+      expect(response.headers.get("Cache-Control")).toBe("no-store, private");
+      expect(deps.uploadFile).toHaveBeenCalledOnce();
       expect(deps.createMetadata).toHaveBeenCalledWith(
         expect.objectContaining({
           ownerUserId: "supplier-1",
