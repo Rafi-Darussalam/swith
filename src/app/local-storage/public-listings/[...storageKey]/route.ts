@@ -3,8 +3,6 @@ import path from "node:path";
 
 import { NextResponse } from "next/server";
 
-export const runtime = "nodejs";
-
 const MIME_TYPES = {
   jpg: "image/jpeg",
   png: "image/png",
