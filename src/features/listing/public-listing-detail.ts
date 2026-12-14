@@ -5,8 +5,8 @@ import type {
   ListingCategory,
   ListingType,
 } from "@/generated/prisma/enums";
-import { prisma } from "@/lib/prisma";
 import { buildListingPhotoUrl } from "@/lib/listings/listing-photo-url";
+import { prisma } from "@/lib/prisma";
 
 const MAX_SAFE_PRICE = BigInt(Number.MAX_SAFE_INTEGER);
 
