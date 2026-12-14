@@ -106,7 +106,9 @@ export const getPublicListingDetail = async (id: string) => {
       regencyName: listing.regency.name,
       districtName: listing.district.name,
     },
-    photos: listing.photos.map((photo) => buildPhotoUrl(photo.storageKey)),
+    photos: listing.photos
+      .map((photo) => buildPhotoUrl(photo.storageKey))
+      .filter((url): url is string => url !== null),
     supplier: {
       businessName: activeSubmission?.businessName ?? "",
       businessType: activeSubmission?.businessType ?? "lainnya",
