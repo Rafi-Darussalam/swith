@@ -5,7 +5,7 @@ import type {
   ListingCategory,
   ListingType,
 } from "@/generated/prisma/enums";
-import { prisma } from "@/lib/prisma";
+import { findPublicListingDetailById } from "@/modules/listing/public-listing-queries";
 
 const MAX_SAFE_PRICE = BigInt(Number.MAX_SAFE_INTEGER);
 
@@ -57,53 +57,9 @@ const toSafePriceNumber = (value: bigint | null) => {
 };
 
 export const getPublicListingDetail = async (id: string) => {
-  const listing = await prisma.listing.findFirst({
-    where: {
-      id,
-      status: "active",
-    },
-    select: {
-      id: true,
-      title: true,
-      category: true,
-      listingType: true,
-      description: true,
-      stockQuantity: true,
-      unit: true,
-      pricePerUnit: true,
-      regency: {
-        select: { name: true },
-      },
-      district: {
-        select: { name: true },
-      },
-      photos: {
-        orderBy: { sortOrder: "asc" },
-        select: { storageKey: true },
-      },
-      supplier: {
-        select: {
-          supplierProfile: {
-            select: {
-              verificationStatus: true,
-              activeSubmission: {
-                select: {
-                  businessName: true,
-                  businessType: true,
-                  regency: {
-                    select: { name: true },
-                  },
-                  district: {
-                    select: { name: true },
-                  },
-                },
-              },
-            },
-          },
-        },
-      },
-    },
-  });
+  const listing = await findPublicListingDetailById(id);
+
+
 
   if (listing === null) {
     return null;
