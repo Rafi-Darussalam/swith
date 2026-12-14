@@ -18,6 +18,7 @@ const HTTP_FORBIDDEN = 403;
 const HTTP_TOO_MANY_REQUESTS = 429;
 const HTTP_SERVICE_UNAVAILABLE = 503;
 const HTTP_CREATED = 201;
+const HTTP_INTERNAL_SERVER_ERROR = 500;
 const UPLOAD_RATE_LIMIT = 10;
 const UPLOAD_RATE_WINDOW_SECONDS = 600;
 
@@ -285,11 +286,29 @@ export const createListingPhotoUploadHandler = (
     const extension = detectedMime === "image/jpeg" ? "jpg" : "png";
     const storageKey = `listings/${fileId}.${extension}`;
 
-    const publicUrl = await deps.saveFile({
-      storageKey,
-      bytes,
-      mimeType: detectedMime,
-    });
+    let publicUrl: string;
+
+    try {
+      publicUrl = await deps.saveFile({
+        storageKey,
+        bytes,
+        mimeType: detectedMime,
+      });
+    } catch {
+      deps.logSecurityEvent({
+        component: "listing-photo-upload",
+        actorId: userId,
+        event: "listing_photo.storage_failed",
+        outcome: "error",
+        requestId,
+      });
+
+      return jsonError(
+        HTTP_SERVICE_UNAVAILABLE,
+        "STORAGE_UNAVAILABLE",
+        "Penyimpanan foto sementara tidak tersedia.",
+      );
+    }
 
     deps.logSecurityEvent({
       component: "listing-photo-upload",
