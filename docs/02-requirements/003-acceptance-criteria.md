@@ -22,7 +22,7 @@ Setiap bagian di bawah berisi acceptance criteria untuk satu user story, diurutk
 - Kata sandi tidak dipotong atau diubah (misalnya huruf besar/kecil) saat registrasi maupun login. Kata sandi yang sama persis dengan yang didaftarkan selalu berhasil login, termasuk yang 64 sampai 128 karakter dengan unicode dan spasi (SR-011).
 - Kata sandi tidak pernah disimpan dalam bentuk aslinya, hanya sebagai hash (SR-012).
 - Kolom kata sandi menyembunyikan karakter, mengizinkan paste, dan kompatibel dengan pengelola kata sandi (SR-013).
-- Pendaftaran berulang dalam waktu singkat dari IP yang sama ditolak sementara. Angka batas ditentukan di ADR (SR-016).
+- Lebih dari 5 pendaftaran dalam 15 menit dari IP yang sama ditolak sementara (SR-016).
 - Tidak ada akun Admin dengan kredensial bawaan. Akun Admin pertama dibuat lewat proses terkontrol, bukan pendaftaran publik (SR-014).
 
 ### US-102: Login dan logout
@@ -64,7 +64,7 @@ Profil memiliki dua jalur menurut peran. Pemasok melalui verifikasi Admin. Pemin
 - Jenis usaha dipilih dari daftar, tidak diketik bebas: Pabrik, Toko, Bengkel, Lainnya.
 - Berkas pendukung berjumlah 1 sampai 3 per profil, berupa foto tempat usaha atau dokumen usaha (misalnya NIB). Jenis berkas yang diterima hanya JPG, PNG, atau PDF, dengan ukuran maksimal 4 MB per berkas. Formulir menjelaskan jenis berkas yang diterima dan bahwa KTP pribadi tidak diminta (SR-025).
 - Ekstensi berkas harus sesuai dengan isinya. Berkas yang tidak lolos ditolak dengan pesan yang jelas. Nama berkas di server dibuat oleh sistem, berkas tidak pernah dijalankan, dan berkas disajikan sebagai unduhan, bukan ditampilkan sebagai halaman (SR-025).
-- Lebih dari 10 unggahan dalam 10 menit dari IP yang sama ditolak sementara. Angka batas ditentukan di ADR (SR-031).
+- Lebih dari 10 unggahan dalam 10 menit dari IP yang sama ditolak sementara (SR-031).
 - Di halaman publik hanya nama usaha, jenis usaha, kota/kecamatan, dan lencana terverifikasi yang dapat tampil. WhatsApp dan berkas tidak pernah tampil di sana (SR-027).
 - Profil hanya dapat dikirim jika belum pernah dikirim atau setelah ditolak. Pemasok yang sudah terverifikasi mengubah profil lewat revisi (US-105) (SR-030).
 - Setelah dikirim, profil masuk ke antrean verifikasi Admin. Akun yang belum mengirim profil tidak muncul di antrean, dan halaman status verifikasinya menampilkan "lengkapi profil".
@@ -117,7 +117,7 @@ Profil memiliki dua jalur menurut peran. Pemasok melalui verifikasi Admin. Pemin
 - Hanya pemilik profil yang dapat mengubahnya. Identitas pemilik ditentukan dari sesi, bukan dari data yang dikirim klien. Pengguna lain, walaupun sudah login dan mengetahui alamat atau ID-nya, ditolak (SR-037).
 - Permintaan edit hanya menerima field profil yang diizinkan. Peran, status, ID pengguna, ID profil, ID revisi, dan tanggal yang dikirim klien ditolak atau diabaikan (SR-038).
 - Sebelum menyimpan perubahan pada profil yang sudah ada, pengguna memasukkan ulang kata sandinya. Kata sandi yang salah membuat perubahan ditolak. Pengisian profil pertama tidak memerlukan ini (SR-042).
-- Lebih dari 3 perubahan (revisi atau simpan profil) dalam 24 jam dari akun yang sama ditolak sementara dengan pesan yang jelas. Setelah jendela waktu berlalu, perubahan dapat dikirim lagi. Angka ditentukan di ADR (SR-041).
+- Lebih dari 3 perubahan (revisi atau simpan profil) dalam 24 jam dari akun yang sama ditolak sementara dengan pesan yang jelas. Setelah jendela waktu berlalu, perubahan dapat dikirim lagi (SR-041).
 - Permintaan yang mengubah data hanya diterima dari aplikasi ini sendiri, bukan dari situs lain (SR-035).
 
 ---
@@ -142,7 +142,7 @@ Profil memiliki dua jalur menurut peran. Pemasok melalui verifikasi Admin. Pemin
 
 - Pemasok dapat mengubah data barang pada postingannya sendiri. Pemeriksaan kepemilikan dilakukan di server; postingan milik Pemasok lain tidak dapat diubah (SR-060).
 - Pilihan jual atau gratis dan satuan tidak dapat diubah selama ada permintaan "Menunggu" atau "Disetujui" pada barang itu. Setelah semua permintaan berakhir, perubahan dapat dilakukan (SR-057).
-- Data barang yang diubah tetap melewati validasi server (SR-058). Unggahan foto baru atau penggantian foto mengikuti kontrol keamanan unggahan foto barang (SR-059). Setelah perubahan, jumlah foto tetap 1 sampai 5 per postingan.
+- Data barang yang diubah tetap melewati validasi server (SR-058). Unggahan foto baru atau penggantian foto mengikuti batas dan validasi di US-201 serta kontrol keamanan unggahan foto barang (SR-059). Setelah perubahan, jumlah foto tetap 1 sampai 5 per postingan.
 - Perubahan stok ditolak bila stok sudah berubah sejak formulir dimuat; formulir menampilkan stok terbaru (SR-047).
 - Perubahan barang tidak mengubah salinan barang pada permintaan yang sudah dibuat atau harga pesanan yang sudah berjalan (SR-045, SR-401-02).
 - Permintaan yang mengubah data hanya diterima dari aplikasi ini sendiri, bukan dari situs lain (SR-035).
@@ -193,7 +193,7 @@ Profil memiliki dua jalur menurut peran. Pemasok melalui verifikasi Admin. Pemin
 - Hanya pengguna dengan peran Peminta yang memiliki profil lengkap (US-103) yang dapat membuat pesanan. Peminta dengan profil belum lengkap diarahkan ke halaman "lengkapi profil". Kelengkapan profil dihitung di server dan perubahan profil berlaku pada permintaan berikutnya tanpa perlu login ulang. Pengguna belum login, Pemasok, dan Admin ditolak (SR-401-01, SR-034).
 - Pesanan hanya dapat dibuat untuk barang berbayar yang berstatus "aktif" (bukan barang gratis, "ditutup", atau "habis") (SR-401-01, SR-401-02).
 - Jumlah pesanan harus berupa bilangan bulat minimal 1 dan tidak melebihi stok tersisa. Permintaan dengan jumlah kurang dari 1, bukan bilangan bulat, atau melebihi stok tersisa ditolak dengan keterangan penyebabnya tanpa membuat pesanan (SR-401-02).
-- Satu Peminta hanya dapat memiliki maksimal 1 pesanan berstatus "Menunggu pembayaran" untuk barang yang sama, dan paling banyak `[3]` pesanan "Menunggu pembayaran" sekaligus; permintaan yang melebihi batas ditolak dengan keterangan batas pesanan terlampaui (SR-043).
+- Satu Peminta hanya dapat memiliki maksimal 1 pesanan berstatus "Menunggu pembayaran" untuk barang yang sama, dan paling banyak 3 pesanan "Menunggu pembayaran" sekaligus; permintaan yang melebihi batas ditolak dengan keterangan batas pesanan terlampaui (SR-043).
 - Total harga dihitung oleh sistem berdasarkan harga per satuan barang di server saat pesanan dibuat × jumlah pesanan; nilai harga atau total yang dikirim dari halaman pengguna tidak digunakan untuk menentukan total (SR-401-02).
 - Jika harga barang di server berubah saat Peminta masih berada di halaman pemesanan sebelum pesanan dibuat, permintaan pembuatan pesanan ditolak dengan pemberitahuan dan menampilkan harga terbaru agar Peminta mengonfirmasi ulang (SR-401-02).
 - Harga per satuan dan total harga disalin dan dikunci pada pesanan saat pesanan dibuat ("Menunggu pembayaran"), sehingga perubahan harga barang oleh Pemasok setelahnya (US-203) tidak mengubah harga pesanan yang sudah dibuat dan hanya berlaku untuk pesanan baru berikutnya (SR-401-02).
@@ -208,7 +208,7 @@ Profil memiliki dua jalur menurut peran. Pemasok melalui verifikasi Admin. Pemin
 - Saat memulai pembayaran, Peminta diarahkan ke halaman pembayaran penyedia pembayaran berlisensi (sandbox) dengan nominal sesuai total harga yang terkunci saat pesanan dibuat; perubahan harga barang setelah pesanan dibuat tidak mengubah nominal pembayaran tersebut (SR-401-02).
 - Status pesanan hanya berubah menjadi "Dibayar" (dengan dana tertahan) setelah konfirmasi keberhasilan diterima secara sah dari penyedia pembayaran, bukan dari perubahan alamat atau parameter di browser pengguna; bila verifikasi konfirmasi gagal atau error, status tidak berubah (SR-402-03, SR-402-05).
 - Peminta dapat membatalkan pesanan secara manual selama status masih "Menunggu pembayaran".
-- Pembatalan manual oleh Peminta, pembayaran gagal, atau pesanan "Menunggu pembayaran" yang tidak dibayar dalam `[60]` menit otomatis mengubah status pesanan menjadi "Dibatalkan", mengembalikan stok sejumlah pesanan dalam satu operasi utuh, dan mengembalikan status barang dari "habis" menjadi "aktif" kecuali barang tersebut sudah ditutup oleh Pemasok (SR-043, SR-402-02, SR-401-04).
+- Pembatalan manual oleh Peminta, pembayaran gagal, atau pesanan "Menunggu pembayaran" yang tidak dibayar dalam 60 menit otomatis mengubah status pesanan menjadi "Dibatalkan", mengembalikan stok sejumlah pesanan dalam satu operasi utuh, dan mengembalikan status barang dari "habis" menjadi "aktif" kecuali barang tersebut sudah ditutup oleh Pemasok (SR-043, SR-402-02, SR-401-04).
 - Pemberitahuan pembayaran atau pembatalan yang diterima lebih dari sekali untuk pesanan yang sama hanya diproses satu kali (tidak mengubah status ulang dan tidak mengembalikan stok lebih dari satu kali) (SR-402-04).
 - Jika konfirmasi pembayaran berhasil diterima setelah pesanan berstatus "Dibatalkan", status pesanan tetap "Dibatalkan" (tidak diaktifkan kembali), pembayaran tersebut dicatat sebagai pembayaran terlambat, dan proses pengembalian dana dibuat (SR-402-02, SR-402-03).
 - Proses pengembalian dana memiliki status pelacakan terpisah (Menunggu, Diproses, Gagal, Berhasil) sesuai kondisi aktual di penyedia pembayaran; status pengembalian dana hanya menjadi "Berhasil" setelah dikonfirmasi penyedia pembayaran, dan percobaan ulang saat gagal atau tertunda tidak menyebabkan pengembalian dana lebih dari satu kali (SR-402-03, SR-402-04, SR-402-05, SR-401-04).
@@ -232,7 +232,7 @@ Profil memiliki dua jalur menurut peran. Pemasok melalui verifikasi Admin. Pemin
 ### US-405: Laporkan masalah
 
 - Hanya Peminta pemilik pesanan yang dapat mengirim laporan, dan hanya pada pesanan berstatus "Dibayar" yang belum memulai proses pelepasan dana. Pengajuan dari pihak lain, pada status selain "Dibayar", saat pelepasan dana sudah dimulai (status pelepasan dana Menunggu, Diproses, Gagal, atau Berhasil), atau laporan ganda untuk pesanan yang sama ditolak (SR-402-01, SR-402-02, SR-401-04).
-- Alasan tertulis wajib diisi (tidak kosong atau hanya berisi spasi) dengan batas panjang sesuai ketentuan (`[N]`–`[M]` karakter), tanpa kewajiban melampirkan foto, dan ditampilkan sebagai teks bukan HTML atau skrip (SR-405-01, SR-029).
+- Alasan tertulis wajib diisi (tidak kosong atau hanya berisi spasi) dengan batas panjang 10 sampai 500 karakter, tanpa kewajiban melampirkan foto, dan ditampilkan sebagai teks bukan HTML atau skrip (SR-405-01, SR-029).
 - Setelah laporan dikirim, status pesanan menjadi "Dilaporkan", dana tetap tertahan, dan penghitungan konfirmasi otomatis berhenti (SR-402-02).
 - Hanya Admin yang dapat melihat daftar seluruh laporan dan menetapkan keputusan: melepas dana ke Pemasok atau mengembalikan dana ke Peminta, dengan catatan keputusan bersifat opsional (bila diisi ditampilkan sebagai teks, bukan HTML atau skrip). Permintaan daftar laporan maupun keputusan dari non-Admin ditolak (SR-405-01, SR-029).
 - Keputusan Admin bersifat satu kali dan final; pengajuan keputusan ulang pada laporan yang sudah diputus ditolak sehingga dana tidak dapat dilepas sekaligus dikembalikan atau diproses ganda (SR-402-02, SR-405-02, SR-401-04).
@@ -243,15 +243,15 @@ Profil memiliki dua jalur menurut peran. Pemasok melalui verifikasi Admin. Pemin
 
 ### US-406: Konfirmasi otomatis
 
-- Pesanan yang tetap berstatus "Dibayar" selama `[7]` hari sejak waktu pembayaran berhasil dikonfirmasi, tanpa konfirmasi penerimaan, laporan masalah, maupun proses pelepasan dana yang sudah berjalan, otomatis memproses pelepasan dana ke Pemasok dan mengubah status pesanan menjadi "Selesai" setelah pelepasan dana berhasil dikonfirmasi (SR-402-02, SR-402-03, SR-402-05).
+- Pesanan yang tetap berstatus "Dibayar" selama 7 hari sejak waktu pembayaran berhasil dikonfirmasi (`paid_at`), tanpa konfirmasi penerimaan, laporan masalah, maupun proses pelepasan dana yang sudah berjalan, otomatis memproses pelepasan dana ke Pemasok dan mengubah status pesanan menjadi "Selesai" setelah pelepasan dana berhasil dikonfirmasi (SR-402-02, SR-402-03, SR-402-05).
 - Konfirmasi otomatis tidak berjalan apabila pesanan sudah berstatus "Dilaporkan", "Selesai", atau "Dikembalikan", maupun apabila konfirmasi manual (termasuk saat pelepasan dana masih berstatus Menunggu, Diproses, atau Gagal) atau laporan masalah sudah masuk dan mengunci pesanan lebih dulu (SR-402-02, SR-401-04).
 - Begitu proses pelepasan dana dari konfirmasi otomatis dimulai (status pelepasan dana Menunggu, Diproses, atau Gagal), pengajuan laporan masalah maupun pemicu pelepasan dana baru ditolak meskipun status pesanan masih "Dibayar"; pelepasan dana yang tertunda atau gagal hanya diselesaikan melalui percobaan ulang idempoten dan tidak pernah melepas dana lebih dari satu kali (SR-401-04, SR-402-02, SR-402-04).
 
 ### US-407: Riwayat pesanan
 
 - Peminta hanya dapat melihat daftar dan detail riwayat pesanan miliknya sendiri; akses terhadap detail pesanan milik Peminta lain ditolak (SR-402-01).
-- Daftar riwayat pesanan diurutkan dari pesanan terbaru dan menampilkan maksimal `[30]` data per halaman; jika jumlah riwayat melebihi `[30]` data, sisa riwayat tersedia pada halaman berikutnya melalui navigasi halaman (_pagination_) (SR-407-01).
-- Batas maksimal `[30]` data per halaman dan parameter halaman divalidasi di server: permintaan ukuran halaman melebihi `[30]` atau nomor halaman kurang dari 1 (atau bukan bilangan bulat) ditolak atau dibatasi ke maksimal `[30]` di server, sedangkan permintaan halaman yang melebihi total halaman menampilkan daftar kosong atau halaman terakhir tanpa error (SR-407-01).
+- Daftar riwayat pesanan diurutkan dari pesanan terbaru dan menampilkan maksimal 30 data per halaman; jika jumlah riwayat melebihi 30 data, sisa riwayat tersedia pada halaman berikutnya melalui navigasi halaman (_pagination_) (SR-407-01).
+- Batas maksimal 30 data per halaman dan parameter halaman divalidasi di server: permintaan ukuran halaman melebihi 30 atau nomor halaman kurang dari 1 (atau bukan bilangan bulat) ditolak atau dibatasi ke maksimal 30 di server, sedangkan permintaan halaman yang melebihi total halaman menampilkan daftar kosong atau halaman terakhir tanpa error (SR-407-01).
 - Setiap entri menampilkan nama barang, jumlah, total harga, status pesanan, serta status pelepasan atau pengembalian dana jika ada, tanpa informasi sensitif pembayaran dan hanya menampilkan kontak Pemasok sesuai aturan status pada US-404 (SR-404-01, SR-404-02).
 - Jika Peminta belum memiliki pesanan, ditampilkan keterangan bahwa belum ada riwayat pesanan.
 
@@ -275,9 +275,9 @@ Profil memiliki dua jalur menurut peran. Pemasok melalui verifikasi Admin. Pemin
 - Catatan boleh dikosongkan. Bila diisi, panjangnya 2 sampai 300 karakter dan berupa teks biasa. Catatan tampil apa adanya sebagai teks, tanpa tautan aktif, dan tidak dijalankan (SR-029).
 - Permintaan dibuat dengan status "Menunggu" dan stok tidak berkurang. Total jumlah permintaan "Menunggu" pada satu barang boleh melebihi stok tersisa, karena stok dicek ulang saat persetujuan.
 - Hanya Peminta dengan profil lengkap (US-103) yang dapat meminta. Pemasok, Admin, dan pengunjung ditolak. Barang harus berjenis gratis, berstatus aktif, dan milik Pemasok terverifikasi. Semua pengecekan dilakukan di server (SR-049).
-- Pembatas: satu permintaan "Menunggu" per barang untuk satu Peminta, paling banyak [5] permintaan "Menunggu" sekaligus untuk satu Peminta, dan paling banyak [20] permintaan "Menunggu" pada satu barang dari semua Peminta. Pengajuan lebih dari [10] kali dalam [10] menit dari akun yang sama ditolak sementara. Melebihi batas ditolak dengan pesan yang jelas (SR-044).
-- Setelah Peminta membatalkan permintaan, pengajuan ulang pada barang yang sama ditolak sementara selama [10] menit (SR-044).
-- Permintaan "Menunggu" yang tidak diputuskan dalam [14] hari menjadi "Kedaluwarsa". Permintaan kedaluwarsa tidak dihitung pada pembatas dan tidak dapat disetujui. Pengecekan usia dilakukan server dan tidak bergantung pada tugas terjadwal (SR-053).
+- Pembatas: satu permintaan "Menunggu" per barang untuk satu Peminta, paling banyak 5 permintaan "Menunggu" sekaligus untuk satu Peminta, dan paling banyak 20 permintaan "Menunggu" pada satu barang dari semua Peminta. Pengajuan lebih dari 10 kali dalam 10 menit dari akun yang sama ditolak sementara. Melebihi batas ditolak dengan pesan yang jelas (SR-044).
+- Setelah Peminta membatalkan permintaan, pengajuan ulang pada barang yang sama ditolak sementara selama 10 menit (SR-044).
+- Permintaan "Menunggu" yang tidak diputuskan dalam 14 hari sejak dibuat (UTC) menjadi "Kedaluwarsa". Permintaan kedaluwarsa tidak dihitung pada pembatas dan tidak dapat disetujui. Pengecekan usia dilakukan server dan tidak bergantung pada tugas terjadwal (SR-053).
 - Setelah permintaan berstatus "Ditolak", "Kedaluwarsa", atau "Dibatalkan Pemasok", Peminta boleh mengajukan lagi pada barang yang sama tanpa jeda. Setelah "Disetujui", Peminta boleh mengajukan lagi selama tidak ada permintaan "Menunggu" lain pada barang itu.
 - Nama dan WhatsApp Peminta serta nama barang dan satuan disalin ke permintaan saat dibuat (SR-045).
 - Nilai dari klien selain barang, jumlah, dan catatan (misalnya status atau ID Peminta) ditolak atau diabaikan (SR-049).
