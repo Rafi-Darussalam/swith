@@ -34,4 +34,85 @@ export interface PublicListingDetail {
 }
 
 const buildPhotoUrl = (storageKey: string) =>
-  buildListingPhotoUrl(storageKey);
+  buildListingPhotoUrl(storageKey) ?? "";
+
+export const getPublicListingDetail = async (id: string) => {
+  const listing = await prisma.listing.findFirst({
+    where: {
+      id,
+      status: "active",
+    },
+    select: {
+      id: true,
+      title: true,
+      category: true,
+      listingType: true,
+      description: true,
+      stockQuantity: true,
+      unit: true,
+      pricePerUnit: true,
+      regency: {
+        select: { name: true },
+      },
+      district: {
+        select: { name: true },
+      },
+      photos: {
+        orderBy: { sortOrder: "asc" },
+        select: { storageKey: true },
+      },
+      supplier: {
+        select: {
+          supplierProfile: {
+            select: {
+              verificationStatus: true,
+              activeSubmission: {
+                select: {
+                  businessName: true,
+                  businessType: true,
+                  regency: {
+                    select: { name: true },
+                  },
+                  district: {
+                    select: { name: true },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+
+  if (listing === null) {
+    return null;
+  }
+
+  const profile = listing.supplier.supplierProfile;
+  const activeSubmission = profile?.activeSubmission;
+
+  return {
+    id: listing.id,
+    title: listing.title,
+    category: listing.category,
+    listingType: listing.listingType,
+    description: listing.description,
+    stockQuantity: listing.stockQuantity,
+    unit: listing.unit,
+    pricePerUnit:
+      listing.pricePerUnit === null ? null : Number(listing.pricePerUnit),
+    location: {
+      regencyName: listing.regency.name,
+      districtName: listing.district.name,
+    },
+    photos: listing.photos.map((photo) => buildPhotoUrl(photo.storageKey)),
+    supplier: {
+      businessName: activeSubmission?.businessName ?? "",
+      businessType: activeSubmission?.businessType ?? "lainnya",
+      regencyName: activeSubmission?.regency.name ?? "",
+      districtName: activeSubmission?.district.name ?? "",
+      isVerified: profile?.verificationStatus === "verified",
+    },
+  } satisfies PublicListingDetail;
+};
