@@ -4,6 +4,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { GET } from "./route";
+import { createListingPhotoStorage } from "@/app/api/v1/files/listing-photos/storage";
 
 const STORAGE_ROOT = path.join(process.cwd(), ".local-storage", "public-listings");
 const PHOTO_ID = "0193d910-1234-7000-8000-abcdef123456";
@@ -64,3 +65,24 @@ describe("local listing photo serving route", () => {
     expect(response.status).toBe(404);
   });
 });
+  it("serves the exact URL returned by a real local filesystem upload", async () => {
+    process.env.NODE_ENV = "development";
+    const save = createListingPhotoStorage({
+      env: { NODE_ENV: "development" },
+    });
+    const storageKey = `listings/${PHOTO_ID}.jpg`;
+    const bytes = new Uint8Array([0xff, 0xd8, 0xff, 0xe0]);
+
+    const publicUrl = await save({
+      storageKey,
+      bytes,
+      mimeType: "image/jpeg",
+    });
+    const url = new URL(publicUrl, "http://localhost:3000");
+    const segments = url.pathname.split("/").slice(3);
+    const response = await getPhoto(segments);
+
+    expect(response.status).toBe(200);
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(bytes);
+  });
+
