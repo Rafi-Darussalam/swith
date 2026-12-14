@@ -16,9 +16,6 @@ export const buildListingPhotoUrl = (
   }
 
   const publicBaseUrl = env.PUBLIC_STORAGE_BASE_URL?.trim().replace(/\/+$/u, "");
-    /\\/+$/u,
-    "",
-  );
   if (publicBaseUrl) {
     return `${publicBaseUrl}/${storageKey}`;
   }
