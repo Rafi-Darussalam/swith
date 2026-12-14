@@ -54,7 +54,7 @@ const EditListingContent = async ({ params }: EditListingContentProps) => {
 
   const listing = await loadOwnedListing(
     { userId: session.user.id, role: user.role },
-    id
+    id,
   );
 
   return <EditListingForm listing={listing} />;

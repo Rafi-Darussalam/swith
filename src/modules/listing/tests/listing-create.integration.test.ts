@@ -143,7 +143,7 @@ describe("Create Listing (integration)", () => {
             sizeBytes: 123_456,
           },
         ],
-      }
+      },
     );
 
     expect(created.status).toBe("active");
@@ -184,8 +184,8 @@ describe("Create Listing (integration)", () => {
               sizeBytes: 90_000,
             },
           ],
-        }
-      )
+        },
+      ),
     ).rejects.toThrow(DomainError);
   });
 });

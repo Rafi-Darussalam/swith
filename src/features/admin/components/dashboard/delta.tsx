@@ -29,7 +29,7 @@ const useDeltaValue = () => {
 
   if (!context) {
     throw new Error(
-      "DeltaIcon and DeltaValue must be used inside a `Delta` component."
+      "DeltaIcon and DeltaValue must be used inside a `Delta` component.",
     );
   }
 
@@ -56,7 +56,7 @@ const Delta = ({
             value > 0
               ? "bg-success/10 text-success"
               : "bg-destructive/10 text-destructive",
-            className
+            className,
           )}
           data-slot="delta"
           variant="secondary"
@@ -69,7 +69,7 @@ const Delta = ({
             "[&_svg]:size-3 [&_svg]:shrink-0",
             value > 0 ? "text-success" : "",
             value < 0 ? "text-destructive" : "",
-            className
+            className,
           )}
           data-slot="delta"
           {...props}
@@ -92,7 +92,7 @@ const FilledShell = ({
       "[&_svg]:text-background [&_svg]:size-2! [&_svg]:shrink-0 [&_svg]:stroke-3!",
       value > 0 && "bg-success",
       value < 0 && "bg-destructive",
-      (!value || value === 0) && "bg-muted-foreground"
+      (!value || value === 0) && "bg-muted-foreground",
     )}
     data-slot="delta-icon"
   >
@@ -120,7 +120,7 @@ const DeltaIcon = ({
 
   if (!resolvedValue || resolvedValue === 0) {
     return shell(
-      <MinusIcon {...slotProps} className={mergedClassName} {...props} />
+      <MinusIcon {...slotProps} className={mergedClassName} {...props} />,
     );
   }
 
@@ -139,42 +139,50 @@ const DeltaIcon = ({
         ) : (
           <path d="M5 0 10 8H0z" />
         )}
-      </svg>
+      </svg>,
     );
   }
 
   if (resolvedValue > 0) {
     if (variant === "trend") {
       return shell(
-        <TrendingUpIcon {...slotProps} className={mergedClassName} {...props} />
+        <TrendingUpIcon
+          {...slotProps}
+          className={mergedClassName}
+          {...props}
+        />,
       );
     }
 
     if (variant === "arrow") {
       return shell(
-        <ArrowUpIcon {...slotProps} className={mergedClassName} {...props} />
+        <ArrowUpIcon {...slotProps} className={mergedClassName} {...props} />,
       );
     }
 
     return shell(
-      <ChevronUpIcon {...slotProps} className={mergedClassName} {...props} />
+      <ChevronUpIcon {...slotProps} className={mergedClassName} {...props} />,
     );
   }
 
   if (variant === "trend") {
     return shell(
-      <TrendingDownIcon {...slotProps} className={mergedClassName} {...props} />
+      <TrendingDownIcon
+        {...slotProps}
+        className={mergedClassName}
+        {...props}
+      />,
     );
   }
 
   if (variant === "arrow") {
     return shell(
-      <ArrowDownIcon {...slotProps} className={mergedClassName} {...props} />
+      <ArrowDownIcon {...slotProps} className={mergedClassName} {...props} />,
     );
   }
 
   return shell(
-    <ChevronDownIcon {...slotProps} className={mergedClassName} {...props} />
+    <ChevronDownIcon {...slotProps} className={mergedClassName} {...props} />,
   );
 };
 

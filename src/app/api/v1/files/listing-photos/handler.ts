@@ -51,13 +51,15 @@ export interface ListingPhotoActorRecord {
 }
 
 export interface ListingPhotoUploadDependencies {
-  getSessionUserId: (headers: Headers) => Promise<string | null> | string | null;
+  getSessionUserId: (
+    headers: Headers,
+  ) => Promise<string | null> | string | null;
   findActor: (
-    userId: string
+    userId: string,
   ) => Promise<ListingPhotoActorRecord | null> | ListingPhotoActorRecord | null;
   getTrustedOrigins: () => string[];
   checkRateLimit: (
-    input: RateLimitCheckInput
+    input: RateLimitCheckInput,
   ) => Promise<RateLimitResult> | RateLimitResult;
   saveFile: (params: {
     storageKey: string;
@@ -107,7 +109,7 @@ const jsonError = (
   status: number,
   code: string,
   message: string,
-  extraHeaders?: Record<string, string>
+  extraHeaders?: Record<string, string>,
 ) =>
   NextResponse.json(
     { error: { code, message } },
@@ -117,11 +119,11 @@ const jsonError = (
         "Cache-Control": NO_STORE_CACHE_CONTROL,
         ...extraHeaders,
       },
-    }
+    },
   );
 
 export const createListingPhotoUploadHandler = (
-  deps: ListingPhotoUploadDependencies
+  deps: ListingPhotoUploadDependencies,
 ) => {
   const POST = async (request: Request) => {
     const requestId = randomUUID();
@@ -140,7 +142,7 @@ export const createListingPhotoUploadHandler = (
       return jsonError(
         HTTP_FORBIDDEN,
         "INVALID_ORIGIN",
-        "Permintaan tidak berasal dari sumber yang sah."
+        "Permintaan tidak berasal dari sumber yang sah.",
       );
     }
 
@@ -150,7 +152,7 @@ export const createListingPhotoUploadHandler = (
       return jsonError(
         HTTP_UNAUTHORIZED,
         "UNAUTHENTICATED",
-        "Silakan login terlebih dahulu."
+        "Silakan login terlebih dahulu.",
       );
     }
 
@@ -160,7 +162,7 @@ export const createListingPhotoUploadHandler = (
       return jsonError(
         HTTP_UNAUTHORIZED,
         "UNAUTHENTICATED",
-        "Sesi tidak valid. Silakan login kembali."
+        "Sesi tidak valid. Silakan login kembali.",
       );
     }
 
@@ -177,7 +179,7 @@ export const createListingPhotoUploadHandler = (
       return jsonError(
         HTTP_FORBIDDEN,
         "FORBIDDEN",
-        "Hanya akun Pemasok yang dapat mengunggah foto barang."
+        "Hanya akun Pemasok yang dapat mengunggah foto barang.",
       );
     }
 
@@ -196,7 +198,7 @@ export const createListingPhotoUploadHandler = (
       return jsonError(
         HTTP_FORBIDDEN,
         "SUPPLIER_UNVERIFIED",
-        "Hanya Pemasok terverifikasi yang dapat mengunggah foto barang."
+        "Hanya Pemasok terverifikasi yang dapat mengunggah foto barang.",
       );
     }
 
@@ -230,7 +232,7 @@ export const createListingPhotoUploadHandler = (
       return jsonError(
         HTTP_BAD_REQUEST,
         "VALIDATION_ERROR",
-        "Format permintaan unggah berkas tidak valid."
+        "Format permintaan unggah berkas tidak valid.",
       );
     }
 
@@ -240,7 +242,7 @@ export const createListingPhotoUploadHandler = (
       return jsonError(
         HTTP_BAD_REQUEST,
         "VALIDATION_ERROR",
-        "Berkas foto wajib dipilih."
+        "Berkas foto wajib dipilih.",
       );
     }
 
@@ -248,7 +250,7 @@ export const createListingPhotoUploadHandler = (
       return jsonError(
         HTTP_BAD_REQUEST,
         "VALIDATION_ERROR",
-        "Berkas foto tidak boleh kosong."
+        "Berkas foto tidak boleh kosong.",
       );
     }
 
@@ -256,7 +258,7 @@ export const createListingPhotoUploadHandler = (
       return jsonError(
         HTTP_BAD_REQUEST,
         "VALIDATION_ERROR",
-        "Ukuran setiap foto maksimal 4 MB."
+        "Ukuran setiap foto maksimal 4 MB.",
       );
     }
 
@@ -275,7 +277,7 @@ export const createListingPhotoUploadHandler = (
       return jsonError(
         HTTP_BAD_REQUEST,
         "VALIDATION_ERROR",
-        "Isi berkas foto harus berupa gambar JPG atau PNG yang valid."
+        "Isi berkas foto harus berupa gambar JPG atau PNG yang valid.",
       );
     }
 
@@ -313,7 +315,7 @@ export const createListingPhotoUploadHandler = (
         headers: {
           "Cache-Control": NO_STORE_CACHE_CONTROL,
         },
-      }
+      },
     );
   };
 

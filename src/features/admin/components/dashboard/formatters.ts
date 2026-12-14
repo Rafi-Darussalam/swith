@@ -94,7 +94,7 @@ export type ChartTooltipWeekdayStyle = "short" | "long";
 /** Tooltip label for a chart point (weekday + month + day). */
 export const formatChartTooltipDate = (
   isoDate: string,
-  weekdayStyle: ChartTooltipWeekdayStyle = "short"
+  weekdayStyle: ChartTooltipWeekdayStyle = "short",
 ) => {
   const date = parseIsoCalendarDate(isoDate);
 
@@ -111,7 +111,7 @@ export const formatCurrency = (value: number) =>
 
 export const formatCompactCurrency = (
   value: number,
-  options?: { maximumFractionDigits?: number }
+  options?: { maximumFractionDigits?: number },
 ) => {
   const { maximumFractionDigits = 0 } = options ?? {};
 

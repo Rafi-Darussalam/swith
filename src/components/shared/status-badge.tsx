@@ -1,10 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 
 export type VerificationStatus =
-  | "incomplete"
-  | "pending"
-  | "verified"
-  | "rejected";
+  "incomplete" | "pending" | "verified" | "rejected";
 
 const STATUS_LABELS: Record<VerificationStatus, string> = {
   incomplete: "Belum Lengkap",

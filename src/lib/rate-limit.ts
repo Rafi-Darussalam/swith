@@ -107,7 +107,7 @@ export const createRateLimiter = (deps: RateLimiterDependencies) => {
     const currentMs = now();
 
     const windowEndsAt = new Date(
-      currentMs + input.windowSeconds * MS_PER_SECOND
+      currentMs + input.windowSeconds * MS_PER_SECOND,
     );
 
     try {
@@ -125,7 +125,7 @@ export const createRateLimiter = (deps: RateLimiterDependencies) => {
 
         const retryAfterSeconds = Math.max(
           MIN_RETRY_AFTER_SECONDS,
-          Math.ceil(remainingMs / MS_PER_SECOND)
+          Math.ceil(remainingMs / MS_PER_SECOND),
         );
 
         return {

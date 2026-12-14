@@ -53,7 +53,7 @@ const formatFileSize = (bytes: number) => {
 
 const getErrorMessage = (
   payload: UploadErrorPayload | null,
-  fallback: string
+  fallback: string,
 ) => payload?.error.message ?? fallback;
 
 const readErrorPayload = async (response: Response) => {
@@ -75,9 +75,7 @@ const uploadVerificationFile = async (file: File) => {
   if (!response.ok) {
     const errorPayload = await readErrorPayload(response);
 
-    throw new Error(
-      getErrorMessage(errorPayload, "Berkas gagal diunggah.")
-    );
+    throw new Error(getErrorMessage(errorPayload, "Berkas gagal diunggah."));
   }
 
   const payload: unknown = await response.json();
@@ -115,7 +113,7 @@ export const FileUploadField = ({
       setLocalError(
         parsedError.success
           ? parsedError.data.message
-          : "Berkas gagal diunggah. Silakan coba lagi."
+          : "Berkas gagal diunggah. Silakan coba lagi.",
       );
     }
   };
@@ -159,15 +157,13 @@ export const FileUploadField = ({
     try {
       const response = await fetch(
         `/api/v1/files/verification/${encodeURIComponent(id)}`,
-        { method: "DELETE" }
+        { method: "DELETE" },
       );
 
       if (!response.ok) {
         const errorPayload = await readErrorPayload(response);
 
-        setLocalError(
-          getErrorMessage(errorPayload, "Berkas gagal dihapus.")
-        );
+        setLocalError(getErrorMessage(errorPayload, "Berkas gagal dihapus."));
 
         return;
       }
@@ -179,7 +175,7 @@ export const FileUploadField = ({
       setLocalError(
         parsedError.success
           ? parsedError.data.message
-          : "Berkas gagal dihapus. Silakan coba lagi."
+          : "Berkas gagal dihapus. Silakan coba lagi.",
       );
     }
   };
@@ -219,7 +215,7 @@ export const FileUploadField = ({
         className={cn(
           "border-border bg-muted/30 hover:bg-muted/50 flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border px-4 py-5 text-center transition-colors",
           (disabled || isUploading) && "pointer-events-none opacity-60",
-          hasError && "border-destructive ring-destructive/20 ring-3"
+          hasError && "border-destructive ring-destructive/20 ring-3",
         )}
       >
         <Upload className="text-muted-foreground size-5" aria-hidden="true" />

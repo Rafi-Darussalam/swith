@@ -6,7 +6,7 @@ const MODS = ["ctrl", "alt", "shift", "meta"] as const;
 const MOD_SET: ReadonlySet<string> = new Set(MODS);
 
 const MOD_ORDER: ReadonlyMap<string, number> = new Map(
-  MODS.map((mod, index) => [mod, index])
+  MODS.map((mod, index) => [mod, index]),
 );
 
 const IGNORE_FOCUS = new Set(["INPUT", "TEXTAREA", "SELECT"]);
@@ -95,7 +95,7 @@ export const useKeypress = ({
 
   const normalized = useMemo(
     () => (Array.isArray(combo) ? combo : [combo]).map(normalize),
-    [combo]
+    [combo],
   );
 
   const onKeyDown = useCallback(
@@ -124,7 +124,7 @@ export const useKeypress = ({
         break;
       }
     },
-    [enableOnInputs, normalized, preventDefault]
+    [enableOnInputs, normalized, preventDefault],
   );
 
   useEffect(() => {

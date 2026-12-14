@@ -20,7 +20,7 @@ export const AppSearch = () => {
     combo: ["meta+k", "ctrl+k"],
     callback: () => {
       const input = groupRef.current?.querySelector<HTMLInputElement>(
-        "[data-slot=input-group-control]"
+        "[data-slot=input-group-control]",
       );
 
       input?.focus({ preventScroll: true });

@@ -143,7 +143,7 @@ describe("Profile & Admin Verification (integration)", () => {
         regencyId: REGENCY_ID,
         districtId: "non-existent",
         whatsapp: "0812-3456-7890",
-      })
+      }),
     ).rejects.toMatchObject({ code: "VALIDATION_ERROR", httpStatus: 400 });
 
     const saved = await profileService.saveRequesterProfile(actor, {
@@ -178,7 +178,7 @@ describe("Profile & Admin Verification (integration)", () => {
     };
 
     await expect(profileService.getProfileForUser(admin)).rejects.toMatchObject(
-      { code: "FORBIDDEN", httpStatus: 403 }
+      { code: "FORBIDDEN", httpStatus: 403 },
     );
 
     await expect(
@@ -189,7 +189,7 @@ describe("Profile & Admin Verification (integration)", () => {
         districtId: DISTRICT_ID,
         whatsapp: "+62 812 3456 7890",
         verificationFileIds: [OTHER_FILE_ID],
-      })
+      }),
     ).rejects.toMatchObject({ code: "NOT_FOUND", httpStatus: 404 });
 
     const firstSub = await profileService.submitSupplierProfile(supplier, {
@@ -211,30 +211,30 @@ describe("Profile & Admin Verification (integration)", () => {
         districtId: DISTRICT_ID,
         whatsapp: "081234567890",
         verificationFileIds: [SUPPLIER_FILE_ID],
-      })
+      }),
     ).rejects.toMatchObject({
       code: "PENDING_SUBMISSION_EXISTS",
       httpStatus: 409,
     });
 
     await expect(
-      verificationService.listPendingSupplierVerifications(supplier)
+      verificationService.listPendingSupplierVerifications(supplier),
     ).rejects.toMatchObject({ code: "FORBIDDEN", httpStatus: 403 });
 
     const queue =
       await verificationService.listPendingSupplierVerifications(admin);
 
     expect(
-      queue.some((item) => item.submissionId === firstSub.submissionId)
+      queue.some((item) => item.submissionId === firstSub.submissionId),
     ).toBe(true);
 
     const detail = await verificationService.getSupplierVerificationDetail(
       admin,
-      firstSub.submissionId
+      firstSub.submissionId,
     );
 
     expect(detail.files.at(0)?.downloadPath).toBe(
-      `/api/v1/files/verification/${SUPPLIER_FILE_ID}`
+      `/api/v1/files/verification/${SUPPLIER_FILE_ID}`,
     );
 
     const rejectionReason =
@@ -246,7 +246,7 @@ describe("Profile & Admin Verification (integration)", () => {
         submissionId: firstSub.submissionId,
         decision: "reject",
         reason: rejectionReason,
-      }
+      },
     );
 
     expect(rejected.status).toBe("rejected");
@@ -256,7 +256,7 @@ describe("Profile & Admin Verification (integration)", () => {
     if (afterReject.role === "pemasok") {
       expect(afterReject.verificationStatus).toBe("rejected");
       expect(afterReject.latestSubmission?.rejectionReason).toBe(
-        rejectionReason
+        rejectionReason,
       );
     }
 
@@ -281,7 +281,7 @@ describe("Profile & Admin Verification (integration)", () => {
     ]);
 
     const fulfilledCount = settled.filter(
-      (item) => item.status === "fulfilled"
+      (item) => item.status === "fulfilled",
     ).length;
 
     const rejectedItems = settled.filter((item) => item.status === "rejected");
@@ -303,7 +303,7 @@ describe("Profile & Admin Verification (integration)", () => {
       expect(finalProfile.verificationStatus).toBe("verified");
       expect(finalProfile.activeProfile?.id).toBe(secondSub.submissionId);
       expect(finalProfile.activeProfile?.businessName).toBe(
-        "CV Konveksi Uji Revisi"
+        "CV Konveksi Uji Revisi",
       );
     }
   });

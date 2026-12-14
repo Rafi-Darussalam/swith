@@ -19,7 +19,7 @@ export const CustomTrigger = ({ place }: { place: Place }) => {
           place === "navbar" &&
           "fill-mode-forwards delay-100 duration-300",
         sidebarOpen && place === "navbar" && "pointer-events-none opacity-0",
-        !sidebarOpen && place === "sidebar" && "pointer-events-none opacity-0"
+        !sidebarOpen && place === "sidebar" && "pointer-events-none opacity-0",
       )}
     />
   );

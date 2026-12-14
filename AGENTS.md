@@ -16,17 +16,18 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 <!-- END:nextjs-agent-upgrade -->
 
-# Ultracite Code Standards
+# ESLint + Prettier Code Standards
 
-This project uses **Ultracite**, a zero-config preset that enforces strict code quality standards through automated formatting and linting.
+This project uses **ESLint** (flat config with `eslint-config-next`) and **Prettier** to enforce code quality and consistent formatting.
 
 ## Quick Reference
 
-- **Format code**: `pnpm exec ultracite fix`
-- **Check for issues**: `pnpm exec ultracite check`
-- **Diagnose setup**: `pnpm exec ultracite doctor`
+- **Format and fix code**: `pnpm fix`
+- **Check lint and formatting**: `pnpm check`
+- **Lint only**: `pnpm lint`
+- **Format check only**: `pnpm format:check`
 
-Oxlint + Oxfmt (the underlying engine) provides robust linting and formatting. Most issues are automatically fixable.
+ESLint + Prettier handles linting and formatting. Most issues are automatically fixable.
 
 ---
 
@@ -133,11 +134,11 @@ Write code that is **accessible, performant, type-safe, and maintainable**. Focu
 - Don't use `.only` or `.skip` in committed code
 - Keep test suites reasonably flat - avoid excessive `describe` nesting
 
-## When Oxlint + Oxfmt Can't Help
+## When ESLint + Prettier Can't Help
 
-Oxlint + Oxfmt will catch most mechanical issues automatically. Focus your attention on:
+ESLint + Prettier will catch most mechanical issues automatically. Focus your attention on:
 
-1. **Business logic correctness** - Oxlint + Oxfmt can't validate your algorithms
+1. **Business logic correctness** - ESLint + Prettier can't validate your algorithms
 2. **Meaningful naming** - Use descriptive names for functions, variables, and types
 3. **Architecture decisions** - Component structure, data flow, and API design
 4. **Edge cases** - Handle boundary conditions and error states
@@ -146,4 +147,4 @@ Oxlint + Oxfmt will catch most mechanical issues automatically. Focus your atten
 
 ---
 
-Most formatting and common issues are automatically fixed by Oxlint + Oxfmt. Run `pnpm exec ultracite fix` before committing to ensure compliance.
+Most formatting and common issues are automatically fixed by ESLint + Prettier. Run `pnpm fix` before committing to ensure compliance.

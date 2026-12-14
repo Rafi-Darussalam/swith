@@ -148,7 +148,7 @@ describe("Edit & Close Listing (integration)", () => {
             sizeBytes: 120_000,
           },
         ],
-      }
+      },
     );
 
     await expect(
@@ -173,8 +173,8 @@ describe("Edit & Close Listing (integration)", () => {
               sizeBytes: 120_000,
             },
           ],
-        }
-      )
+        },
+      ),
     ).rejects.toMatchObject({
       code: "FORBIDDEN",
       httpStatus: 403,
@@ -201,7 +201,7 @@ describe("Edit & Close Listing (integration)", () => {
             sizeBytes: 120_000,
           },
         ],
-      }
+      },
     );
 
     expect(updated.version).toBe(2);
@@ -229,8 +229,8 @@ describe("Edit & Close Listing (integration)", () => {
               sizeBytes: 120_000,
             },
           ],
-        }
-      )
+        },
+      ),
     ).rejects.toMatchObject({
       code: "STALE_VERSION",
       httpStatus: 409,
@@ -264,7 +264,7 @@ describe("Edit & Close Listing (integration)", () => {
             sizeBytes: 80_000,
           },
         ],
-      }
+      },
     );
 
     const expiresAt = new Date(Date.now() + 86_400_000);
@@ -307,7 +307,7 @@ describe("Edit & Close Listing (integration)", () => {
 
     const closed = await listingService.closeListing(
       { userId: OWNER_ID, role: "pemasok" },
-      created.id
+      created.id,
     );
 
     expect(closed.status).toBe("closed");
@@ -325,7 +325,7 @@ describe("Edit & Close Listing (integration)", () => {
             systemReason: "listing_closed",
           },
         }),
-      ]
+      ],
     );
 
     expect(reloadedPending.status).toBe("rejected");

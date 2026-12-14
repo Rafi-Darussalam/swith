@@ -85,7 +85,7 @@ export interface AppliedDecisionRecord {
 export interface VerificationServiceDependencies {
   listPendingSubmissions: () => Promise<PendingVerificationItem[]>;
   findSubmissionDetail: (
-    submissionId: string
+    submissionId: string,
   ) => Promise<SupplierVerificationDetail | null>;
   applyDecision: (params: {
     submissionId: string;
@@ -116,7 +116,7 @@ const COMPARABLE_FIELDS: (keyof ComparableProfileFields)[] = [
 
 export const buildRevisionDiff = (
   previous: ComparableProfileFields,
-  next: ComparableProfileFields
+  next: ComparableProfileFields,
 ) => {
   const diff: RevisionFieldComparison[] = [];
 
@@ -134,14 +134,14 @@ export const buildRevisionDiff = (
 };
 
 export const createVerificationService = (
-  deps: VerificationServiceDependencies
+  deps: VerificationServiceDependencies,
 ) => {
   const now = deps.now ?? (() => new Date());
 
   const assertAdmin = (
     actor: VerificationActor,
     event: string,
-    requestId: string
+    requestId: string,
   ) => {
     if (actor.role === "admin") {
       return;
@@ -165,7 +165,7 @@ export const createVerificationService = (
 
   const listPendingSupplierVerifications = async (
     actor: VerificationActor,
-    requestId: string = randomUUID()
+    requestId: string = randomUUID(),
   ) => {
     assertAdmin(actor, "verification.queue.forbidden", requestId);
 
@@ -175,7 +175,7 @@ export const createVerificationService = (
   const getSupplierVerificationDetail = async (
     actor: VerificationActor,
     submissionId: string,
-    requestId: string = randomUUID()
+    requestId: string = randomUUID(),
   ) => {
     assertAdmin(actor, "verification.detail.forbidden", requestId);
 
@@ -195,7 +195,7 @@ export const createVerificationService = (
   const decideSupplierVerification = async (
     actor: VerificationActor,
     input: DecideSupplierVerificationInput,
-    requestId: string = randomUUID()
+    requestId: string = randomUUID(),
   ) => {
     assertAdmin(actor, "verification.decide.forbidden", requestId);
 
@@ -357,7 +357,7 @@ export const verificationService = createVerificationService({
               regencyName: row.regency.name,
               districtName: row.district.name,
               whatsappNumber: row.whatsappNumber,
-            }
+            },
           )
         : [];
 

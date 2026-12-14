@@ -28,7 +28,7 @@ export const AppSidebar = ({ pathname }: { pathname?: string }) => (
   <Sidebar
     className={cn(
       "*:data-[slot=sidebar-inner]:bg-background",
-      "transition-all group-data-[collapsible=offcanvas]:top-[calc(var(--app-header-height)*0.5)]"
+      "transition-all group-data-[collapsible=offcanvas]:top-[calc(var(--app-header-height)*0.5)]",
     )}
     collapsible="offcanvas"
     variant="sidebar"

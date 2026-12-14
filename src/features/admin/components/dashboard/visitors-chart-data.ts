@@ -17,7 +17,7 @@ export const chartData = [
 
 export const totalVisitors = chartData.reduce(
   (sum, row) => sum + row.visitors,
-  0
+  0,
 );
 
 export const chartConfig = {

@@ -41,7 +41,7 @@ Setiap Pull Request **HARUS** memenuhi prinsip berikut:
 ## 5. Daftar Periksa Sebelum Mengajukan PR
 
 1. Seluruh perubahan sesuai cakupan yang disepakati.
-2. `pnpm check` (`ultracite check`) lolos tanpa error/warning.
+2. `pnpm check` (`eslint` + `prettier --check`) lolos tanpa error/warning.
 3. `pnpm typecheck` (`tsc --noEmit`) lolos tanpa error.
 4. Unit/integration test (`pnpm exec vitest run`) lolos.
 5. Jika menyentuh alur UI/end-to-end kritis, E2E test (`pnpm exec playwright test`) lolos.

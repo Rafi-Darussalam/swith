@@ -77,7 +77,7 @@ const toUploadedPhotos = (listing: SupplierListingDetail) =>
         mimeType: photo.mimeType,
         sizeBytes: photo.sizeBytes,
         name: `Foto ${index + 1}`,
-      }) satisfies UploadedListingPhoto
+      }) satisfies UploadedListingPhoto,
   );
 
 interface EditListingAlertsProps {
@@ -316,7 +316,7 @@ export const EditListingForm = ({ listing }: EditListingFormProps) => {
   const router = useRouter();
 
   const [photos, setPhotos] = useState<UploadedListingPhoto[]>(() =>
-    toUploadedPhotos(listing)
+    toUploadedPhotos(listing),
   );
 
   const [serverError, setServerError] = useState<string | null>(null);
@@ -363,7 +363,7 @@ export const EditListingForm = ({ listing }: EditListingFormProps) => {
         mimeType,
         sizeBytes,
       })),
-      { shouldValidate: true }
+      { shouldValidate: true },
     );
   };
 
@@ -388,7 +388,7 @@ export const EditListingForm = ({ listing }: EditListingFormProps) => {
     if (!result.ok) {
       if (result.error.code === "STALE_VERSION") {
         const parsedDetails = staleVersionDetailsSchema.safeParse(
-          result.error.details
+          result.error.details,
         );
 
         if (parsedDetails.success) {

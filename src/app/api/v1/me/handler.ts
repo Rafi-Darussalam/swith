@@ -33,15 +33,15 @@ export interface MeUserRecord {
 
 export interface MeRouteDependencies {
   getSession: (
-    headers: Headers
+    headers: Headers,
   ) => Promise<MeSessionIdentity | null> | MeSessionIdentity | null;
   findUserById: (
-    userId: string
+    userId: string,
   ) => Promise<MeUserRecord | null> | MeUserRecord | null;
 }
 
 const isRequesterProfileComplete = (
-  profile: MeUserRecord["requesterProfile"]
+  profile: MeUserRecord["requesterProfile"],
 ) => {
   if (profile === null) {
     return false;
@@ -68,7 +68,7 @@ const buildUnauthenticatedResponse = () =>
       headers: {
         "Cache-Control": NO_STORE_CACHE_CONTROL,
       },
-    }
+    },
   );
 
 export const createMeRouteHandler = (deps: MeRouteDependencies) => {
@@ -99,7 +99,7 @@ export const createMeRouteHandler = (deps: MeRouteDependencies) => {
 
     const defaultRedirectPath = getDefaultRedirectPath(
       user.role,
-      verificationStatus
+      verificationStatus,
     );
 
     const redirectPath = resolvePostLoginRedirect({
@@ -126,7 +126,7 @@ export const createMeRouteHandler = (deps: MeRouteDependencies) => {
         headers: {
           "Cache-Control": NO_STORE_CACHE_CONTROL,
         },
-      }
+      },
     );
   };
 

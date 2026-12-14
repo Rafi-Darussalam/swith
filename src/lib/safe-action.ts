@@ -20,10 +20,10 @@ export interface AuthenticatedActor {
 export interface SafeActionDependencies {
   getHeaders: () => Promise<Headers> | Headers;
   getSessionUserId: (
-    requestHeaders: Headers
+    requestHeaders: Headers,
   ) => Promise<string | null> | string | null;
   findUserRole: (
-    userId: string
+    userId: string,
   ) => Promise<AppUserRole | null> | AppUserRole | null;
   getTrustedOrigins: () => string[];
   logSecurityEvent: (entry: SecurityLogEntry) => void;
@@ -108,7 +108,7 @@ const extractRequestOrigin = (requestHeaders: Headers) => {
 };
 
 const normalizeFieldErrors = (
-  rawFieldErrors: Record<string, string[] | undefined>
+  rawFieldErrors: Record<string, string[] | undefined>,
 ) => {
   const fieldErrors: Record<string, string[]> = {};
 
@@ -123,7 +123,7 @@ const normalizeFieldErrors = (
 
 const getFirstValidationMessage = (
   fieldErrors: Record<string, string[]>,
-  formErrors: string[]
+  formErrors: string[],
 ) => {
   const firstFormError = formErrors.at(0);
 
@@ -145,7 +145,7 @@ const getFirstValidationMessage = (
 export const createSafeActionRunner = (deps: SafeActionDependencies) => {
   const executeSafeAction = async <TInput, TOutput>(
     config: SafeActionConfig<TInput, TOutput>,
-    rawInput: TInput
+    rawInput: TInput,
   ) => {
     const requestId = randomUUID();
     const requestHeaders = await deps.getHeaders();

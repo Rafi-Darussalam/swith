@@ -60,7 +60,7 @@ interface SupplierProfileFormProps {
 
 const getSupplierSubmission = (
   profile: SupplierProfileView,
-  status: VerificationStatus
+  status: VerificationStatus,
 ) =>
   status === "verified"
     ? (profile.activeProfile ?? profile.latestSubmission)
@@ -85,8 +85,8 @@ const SupplierProfileNotices = ({
         <Clock className="size-4" />
         <AlertTitle>Menunggu Verifikasi Admin</AlertTitle>
         <AlertDescription>
-          Profil sedang ditinjau dan tidak dapat diubah hingga Admin
-          memberikan keputusan.
+          Profil sedang ditinjau dan tidak dapat diubah hingga Admin memberikan
+          keputusan.
         </AlertDescription>
       </Alert>
     )}
@@ -107,8 +107,8 @@ const SupplierProfileNotices = ({
         <CheckCircle2 className="text-primary size-4" />
         <AlertTitle>Akun Terverifikasi</AlertTitle>
         <AlertDescription>
-          Profil usaha Anda telah disetujui dan siap digunakan untuk
-          memposting barang.
+          Profil usaha Anda telah disetujui dan siap digunakan untuk memposting
+          barang.
         </AlertDescription>
       </Alert>
     )}
@@ -142,13 +142,11 @@ export const SupplierProfileForm = ({
   const initialFiles: UploadedFileItem[] =
     status === "rejected"
       ? []
-      : (
-          submission?.files.map((file, index) => ({
-            id: file.fileId,
-            name: `Berkas pendukung ${index + 1}`,
-            size: file.sizeBytes,
-          })) ?? []
-        );
+      : (submission?.files.map((file, index) => ({
+          id: file.fileId,
+          name: `Berkas pendukung ${index + 1}`,
+          size: file.sizeBytes,
+        })) ?? []);
 
   const [files, setFiles] = useState<UploadedFileItem[]>(initialFiles);
   const [submitSuccess, setSubmitSuccess] = useState(false);
@@ -185,7 +183,7 @@ export const SupplierProfileForm = ({
     setValue(
       "verificationFileIds",
       nextFiles.map((file) => file.id),
-      { shouldValidate: true }
+      { shouldValidate: true },
     );
   };
 
@@ -198,12 +196,12 @@ export const SupplierProfileForm = ({
 
       if (!result.ok) {
         for (const [fieldName, messages] of Object.entries(
-          result.error.fieldErrors ?? {}
+          result.error.fieldErrors ?? {},
         )) {
           const [message] = messages;
 
           const field = SUPPLIER_SERVER_FIELDS.find(
-            (candidate) => candidate === fieldName
+            (candidate) => candidate === fieldName,
           );
 
           if (message !== undefined && field !== undefined) {
@@ -219,7 +217,9 @@ export const SupplierProfileForm = ({
       setSubmitSuccess(true);
       router.refresh();
     } catch {
-      setSubmitError("Tidak dapat menghubungi server. Periksa koneksi lalu coba lagi.");
+      setSubmitError(
+        "Tidak dapat menghubungi server. Periksa koneksi lalu coba lagi.",
+      );
     }
   };
 

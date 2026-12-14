@@ -80,7 +80,7 @@ export const SiteHeader = () => {
         aria-hidden
         className={cn(
           "pointer-events-none absolute inset-x-0 top-0 h-full transition-opacity duration-300",
-          isScrolled ? "opacity-100" : "opacity-0"
+          isScrolled ? "opacity-100" : "opacity-0",
         )}
       >
         <div className="from-background via-background/80 absolute inset-0 bg-linear-to-b to-transparent" />
@@ -119,7 +119,7 @@ export const SiteHeader = () => {
                   "hidden rounded-full px-4 py-2 text-sm font-medium transition-colors sm:inline-flex",
                   isActive
                     ? "bg-background/70 text-foreground"
-                    : "text-muted-foreground hover:text-foreground"
+                    : "text-muted-foreground hover:text-foreground",
                 )}
               >
                 {item.label}
@@ -142,7 +142,7 @@ export const SiteHeader = () => {
               "hidden size-9 items-center justify-center rounded-full border transition-colors sm:flex",
               isActivePath(pathname, "/profile")
                 ? "border-border bg-background/70 text-foreground"
-                : "text-muted-foreground hover:text-foreground border-transparent"
+                : "text-muted-foreground hover:text-foreground border-transparent",
             )}
           >
             <User className="size-4" aria-hidden />

@@ -32,7 +32,7 @@ const getFlagEmoji = (countryCode: string) =>
     ...countryCode
       .toUpperCase()
       .split("")
-      .map((character) => 127_397 + (character.codePointAt(0) ?? 0))
+      .map((character) => 127_397 + (character.codePointAt(0) ?? 0)),
   );
 
 export const TopCountries = () => (

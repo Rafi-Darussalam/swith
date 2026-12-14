@@ -47,7 +47,7 @@ export const OnlineNow = () => (
                 <Button
                   className={cn(
                     "text-muted-foreground cursor-help px-1 py-px font-normal",
-                    "hover:underline"
+                    "hover:underline",
                   )}
                   type="button"
                   variant="link"

@@ -8,7 +8,8 @@ const buildValidPaidInput = () => ({
   category: "bahan_sisa_produksi" as const,
   listingType: "paid" as const,
   title: "Kain Perca Katun Combed 30s",
-  description: "Sisa potongan kain katun bersih dan layak pakai untuk kerajinan.",
+  description:
+    "Sisa potongan kain katun bersih dan layak pakai untuk kerajinan.",
   stockQuantity: 25,
   unit: "kg",
   pricePerUnit: 15_000,

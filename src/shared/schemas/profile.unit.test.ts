@@ -51,7 +51,7 @@ describe("profile schemas (US-103, US-104)", () => {
         regencyId: "3273",
         districtId: "327301",
         whatsappNumber: "6281234567890",
-      })
+      }),
     ).toBe(false);
 
     expect(
@@ -61,7 +61,7 @@ describe("profile schemas (US-103, US-104)", () => {
         regencyId: "3273",
         districtId: "327301",
         whatsappNumber: "6281234567890",
-      })
+      }),
     ).toBe(true);
   });
 

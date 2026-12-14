@@ -162,26 +162,26 @@ describe("resolvePostLoginRedirect (US-102, SR-009)", () => {
       resolvePostLoginRedirect({
         role: "pemasok",
         supplierVerificationStatus: "verified",
-      })
+      }),
     ).toBe("/supplier/listings");
 
     expect(
       resolvePostLoginRedirect({
         role: "pemasok",
         supplierVerificationStatus: "pending",
-      })
+      }),
     ).toBe("/supplier/verification-status");
 
     expect(
       resolvePostLoginRedirect({
         role: "peminta",
-      })
+      }),
     ).toBe("/listings");
 
     expect(
       resolvePostLoginRedirect({
         role: "admin",
-      })
+      }),
     ).toBe("/admin");
   });
 
@@ -190,28 +190,28 @@ describe("resolvePostLoginRedirect (US-102, SR-009)", () => {
       resolvePostLoginRedirect({
         callbackUrl: "https://evil.example/phish",
         role: "peminta",
-      })
+      }),
     ).toBe("/listings");
 
     expect(
       resolvePostLoginRedirect({
         callbackUrl: "//evil.example/phish",
         role: "peminta",
-      })
+      }),
     ).toBe("/listings");
 
     expect(
       resolvePostLoginRedirect({
         callbackUrl: "/login",
         role: "peminta",
-      })
+      }),
     ).toBe("/listings");
 
     expect(
       resolvePostLoginRedirect({
         callbackUrl: "/api/auth/sign-out",
         role: "admin",
-      })
+      }),
     ).toBe("/admin");
   });
 
@@ -221,7 +221,7 @@ describe("resolvePostLoginRedirect (US-102, SR-009)", () => {
         callbackUrl: "/profile",
         role: "pemasok",
         supplierVerificationStatus: "rejected",
-      })
+      }),
     ).toBe("/profile");
 
     expect(
@@ -229,7 +229,7 @@ describe("resolvePostLoginRedirect (US-102, SR-009)", () => {
         callbackUrl: "/supplier/listings",
         role: "pemasok",
         supplierVerificationStatus: "pending",
-      })
+      }),
     ).toBe("/supplier/verification-status");
   });
 
@@ -238,21 +238,21 @@ describe("resolvePostLoginRedirect (US-102, SR-009)", () => {
       resolvePostLoginRedirect({
         callbackUrl: "/listings/item-123?tab=detail",
         role: "peminta",
-      })
+      }),
     ).toBe("/listings/item-123?tab=detail");
 
     expect(
       resolvePostLoginRedirect({
         callbackUrl: "/admin",
         role: "peminta",
-      })
+      }),
     ).toBe("/listings");
 
     expect(
       resolvePostLoginRedirect({
         callbackUrl: "/admin/verifications/sub-1",
         role: "admin",
-      })
+      }),
     ).toBe("/admin/verifications/sub-1");
   });
 });

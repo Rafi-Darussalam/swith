@@ -16,7 +16,7 @@ const useShareBarListItemContext = (component: string) => {
 
   if (!ctx) {
     throw new Error(
-      `\`${component}\` must be used within \`ShareBarListItem\`.`
+      `\`${component}\` must be used within \`ShareBarListItem\`.`,
     );
   }
 
@@ -27,7 +27,7 @@ const ShareBarList = ({ className, ...props }: React.ComponentProps<"ul">) => (
   <ul
     className={cn(
       "relative z-10 my-auto flex w-full flex-col gap-0.5",
-      className
+      className,
     )}
     data-slot="share-bar-list"
     {...props}
@@ -44,7 +44,7 @@ const ShareBarListItem = ({
 
   const ctx = React.useMemo(
     () => ({ value: clamped }) satisfies ShareBarListItemContextValue,
-    [clamped]
+    [clamped],
   );
 
   return (
@@ -52,7 +52,7 @@ const ShareBarListItem = ({
       <li
         className={cn(
           "group relative flex h-12 items-center gap-2 overflow-hidden px-3",
-          className
+          className,
         )}
         data-slot="share-bar-list-item"
         {...props}
@@ -70,7 +70,7 @@ const ShareBarListContent = ({
   <div
     className={cn(
       "z-10 flex w-full items-center justify-between gap-2 text-sm",
-      className
+      className,
     )}
     data-slot="share-bar-list-content"
     {...props}
@@ -118,7 +118,7 @@ const ShareBarListFill = ({
       aria-hidden
       className={cn(
         "share-bar-fill pointer-events-none absolute top-0 left-0 h-full border-r-2 border-solid",
-        className
+        className,
       )}
       data-slot="share-bar-list-fill"
       style={fillStyle}

@@ -40,7 +40,7 @@ describe("profileService (US-103)", () => {
     const service = createProfileService(createStubDeps());
 
     await expect(
-      service.getProfileForUser({ userId: "admin-1", role: "admin" })
+      service.getProfileForUser({ userId: "admin-1", role: "admin" }),
     ).rejects.toMatchObject({
       code: "FORBIDDEN",
       httpStatus: 403,
@@ -84,7 +84,7 @@ describe("profileService (US-103)", () => {
             updatedAt: "2026-12-13T04:00:00.000Z",
           });
         },
-      })
+      }),
     );
 
     const result = await service.saveRequesterProfile(
@@ -95,7 +95,7 @@ describe("profileService (US-103)", () => {
         regencyId: "3273",
         districtId: "327301",
         whatsapp: "0812-3456-7890",
-      }
+      },
     );
 
     expect(savedWhatsapp).toBe("6281234567890");
@@ -108,7 +108,7 @@ describe("profileService (US-103)", () => {
     const service = createProfileService(
       createStubDeps({
         isValidRegion: async () => await Promise.resolve(false),
-      })
+      }),
     );
 
     await expect(
@@ -120,8 +120,8 @@ describe("profileService (US-103)", () => {
           regencyId: "3273",
           districtId: "999999",
           whatsapp: "081234567890",
-        }
-      )
+        },
+      ),
     ).rejects.toMatchObject({
       code: "VALIDATION_ERROR",
       httpStatus: 400,
@@ -132,7 +132,7 @@ describe("profileService (US-103)", () => {
     const service = createProfileService(
       createStubDeps({
         countOwnedFiles: async () => await Promise.resolve(0),
-      })
+      }),
     );
 
     await expect(
@@ -145,8 +145,8 @@ describe("profileService (US-103)", () => {
           districtId: "327301",
           whatsapp: "+62 812 3456 7890",
           verificationFileIds: ["other-users-file"],
-        }
-      )
+        },
+      ),
     ).rejects.toMatchObject({
       code: "NOT_FOUND",
       httpStatus: 404,
@@ -170,7 +170,7 @@ describe("profileService (US-103)", () => {
             submittedAt: "2026-12-13T04:10:00.000Z",
           });
         },
-      })
+      }),
     );
 
     const result = await service.submitSupplierProfile(
@@ -182,7 +182,7 @@ describe("profileService (US-103)", () => {
         districtId: "327301",
         whatsapp: "+62 812-3456-7890",
         verificationFileIds: ["file-1", "file-1", "file-2"],
-      }
+      },
     );
 
     expect(submittedFiles).toEqual(["file-1", "file-2"]);
@@ -205,9 +205,9 @@ describe("profileService (US-103)", () => {
               httpStatus: 409,
               safeMessage:
                 "Pengajuan profil sedang menunggu verifikasi dan tidak dapat diubah.",
-            })
+            }),
           ),
-      })
+      }),
     );
 
     await expect(
@@ -220,8 +220,8 @@ describe("profileService (US-103)", () => {
           districtId: "327301",
           whatsapp: "081234567890",
           verificationFileIds: ["file-1"],
-        }
-      )
+        },
+      ),
     ).rejects.toMatchObject({
       code: "PENDING_SUBMISSION_EXISTS",
       httpStatus: 409,

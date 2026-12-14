@@ -16,10 +16,7 @@ const SUPPLIER_B_ID = `int-supb-${RUN_TAG}`;
 const UNVERIFIED_SUPPLIER_ID = `int-usup-${RUN_TAG}`;
 const REQUESTER_ID = `int-llreq-${RUN_TAG}`;
 
-const createVerifiedSupplier = async (
-  userId: string,
-  businessName: string
-) => {
+const createVerifiedSupplier = async (userId: string, businessName: string) => {
   const prisma = getTestPrisma();
 
   const profile = await prisma.supplierProfile.create({
@@ -245,7 +242,7 @@ describe("Supplier My Listings & Ownership (integration)", () => {
   it("allows owner to read own listing detail and blocks other supplier (SR-060)", async () => {
     const ownDetail = await listingService.getSupplierListingById(
       { userId: SUPPLIER_A_ID, role: "pemasok" },
-      supplierAActiveId
+      supplierAActiveId,
     );
 
     expect(ownDetail.id).toBe(supplierAActiveId);
@@ -254,8 +251,8 @@ describe("Supplier My Listings & Ownership (integration)", () => {
     await expect(
       listingService.getSupplierListingById(
         { userId: SUPPLIER_B_ID, role: "pemasok" },
-        supplierAActiveId
-      )
+        supplierAActiveId,
+      ),
     ).rejects.toMatchObject({
       code: "FORBIDDEN",
       httpStatus: 403,
@@ -267,7 +264,7 @@ describe("Supplier My Listings & Ownership (integration)", () => {
       listingService.listSupplierListings({
         userId: UNVERIFIED_SUPPLIER_ID,
         role: "pemasok",
-      })
+      }),
     ).rejects.toMatchObject({
       code: "SUPPLIER_UNVERIFIED",
       httpStatus: 403,
@@ -277,7 +274,7 @@ describe("Supplier My Listings & Ownership (integration)", () => {
       listingService.listSupplierListings({
         userId: REQUESTER_ID,
         role: "peminta",
-      })
+      }),
     ).rejects.toMatchObject({
       code: "FORBIDDEN",
       httpStatus: 403,

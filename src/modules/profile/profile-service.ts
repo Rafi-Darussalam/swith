@@ -103,7 +103,7 @@ export interface ProfileServiceDependencies {
   countOwnedFiles: (ownerUserId: string, fileIds: string[]) => Promise<number>;
   findSupplierProfile: (userId: string) => Promise<SupplierProfileView | null>;
   findRequesterProfile: (
-    userId: string
+    userId: string,
   ) => Promise<RequesterProfileRecordView | null>;
   createInitialSupplierSubmission: (params: {
     userId: string;
@@ -196,7 +196,7 @@ export const createProfileService = (deps: ProfileServiceDependencies) => {
   const submitSupplierProfile = async (
     actor: ProfileActor,
     input: SupplierProfileInput,
-    requestId: string = randomUUID()
+    requestId: string = randomUUID(),
   ) => {
     if (actor.role !== "pemasok") {
       deps.logSecurityEvent({
@@ -279,7 +279,7 @@ export const createProfileService = (deps: ProfileServiceDependencies) => {
   const saveRequesterProfile = async (
     actor: ProfileActor,
     input: RequesterProfileInput,
-    requestId: string = randomUUID()
+    requestId: string = randomUUID(),
   ) => {
     if (actor.role !== "peminta") {
       deps.logSecurityEvent({

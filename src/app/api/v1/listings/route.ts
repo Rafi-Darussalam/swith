@@ -38,7 +38,7 @@ export const GET = async (request: NextRequest) => {
           message: "Parameter pencarian atau paginasi tidak valid.",
         },
       },
-      { status: 400 }
+      { status: 400 },
     );
   }
 
@@ -55,7 +55,7 @@ export const GET = async (request: NextRequest) => {
             message: error.message,
           },
         },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -66,7 +66,7 @@ export const GET = async (request: NextRequest) => {
           message: "Terjadi kesalahan pada server.",
         },
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 };

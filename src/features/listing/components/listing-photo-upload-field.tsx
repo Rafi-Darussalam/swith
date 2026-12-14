@@ -63,7 +63,7 @@ const uploadSinglePhoto = async (file: File) => {
     throw new Error(
       parsedError.success
         ? parsedError.data.error.message
-        : "Gagal mengunggah foto barang."
+        : "Gagal mengunggah foto barang.",
     );
   }
 
@@ -91,7 +91,7 @@ export const ListingPhotoUploadField = ({
   const [isUploading, setIsUploading] = useState(false);
 
   const handleFileSelect = async (
-    event: React.ChangeEvent<HTMLInputElement>
+    event: React.ChangeEvent<HTMLInputElement>,
   ) => {
     const selected = [...(event.target.files ?? [])];
     event.target.value = "";
@@ -125,7 +125,7 @@ export const ListingPhotoUploadField = ({
 
     try {
       const uploadedPhotos = await Promise.all(
-        selected.map(async (file) => await uploadSinglePhoto(file))
+        selected.map(async (file) => await uploadSinglePhoto(file)),
       );
 
       onChange([...value, ...uploadedPhotos]);
@@ -135,7 +135,7 @@ export const ListingPhotoUploadField = ({
       setLocalError(
         uploadError instanceof Error
           ? uploadError.message
-          : "Gagal mengunggah foto barang."
+          : "Gagal mengunggah foto barang.",
       );
     }
   };
@@ -171,7 +171,7 @@ export const ListingPhotoUploadField = ({
         className={cn(
           "border-border bg-muted/30 hover:bg-muted/50 flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border px-4 py-5 text-center transition-colors",
           isInputDisabled && "pointer-events-none opacity-60",
-          hasError && "border-destructive ring-destructive/20 ring-3"
+          hasError && "border-destructive ring-destructive/20 ring-3",
         )}
       >
         {isUploading ? (
@@ -180,10 +180,7 @@ export const ListingPhotoUploadField = ({
             aria-hidden="true"
           />
         ) : (
-          <Upload
-            className="text-muted-foreground size-5"
-            aria-hidden="true"
-          />
+          <Upload className="text-muted-foreground size-5" aria-hidden="true" />
         )}
         <span className="text-sm font-medium">
           {isUploading ? "Mengunggah foto..." : "Pilih foto barang"}

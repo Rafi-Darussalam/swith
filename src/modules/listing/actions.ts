@@ -25,7 +25,7 @@ export const createListingAction = async (input: CreateListingInput) => {
       handler: async ({ actor, input: validInput, requestId }) =>
         await listingService.createListing(actor, validInput, requestId),
     },
-    input
+    input,
   );
 
   if (result.ok) {
@@ -45,7 +45,7 @@ export const updateListingAction = async (input: UpdateListingInput) => {
       handler: async ({ actor, input: validInput, requestId }) =>
         await listingService.updateListing(actor, validInput, requestId),
     },
-    input
+    input,
   );
 
   if (result.ok) {
@@ -68,10 +68,10 @@ export const closeListingAction = async (input: CloseListingInput) => {
         await listingService.closeListing(
           actor,
           validInput.listingId,
-          requestId
+          requestId,
         ),
     },
-    input
+    input,
   );
 
   if (result.ok) {

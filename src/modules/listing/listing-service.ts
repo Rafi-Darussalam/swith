@@ -117,7 +117,7 @@ export interface CloseListingOutput {
 
 export interface ListingServiceDependencies {
   findSupplierVerification: (
-    userId: string
+    userId: string,
   ) => Promise<SupplierVerificationRecord | null>;
   isValidRegion: (regencyId: string, districtId: string) => Promise<boolean>;
   insertListing: (params: {
@@ -134,10 +134,10 @@ export interface ListingServiceDependencies {
     photos: ListingPhotoInput[];
   }) => Promise<CreateListingOutput>;
   findListingsBySupplier: (
-    supplierUserId: string
+    supplierUserId: string,
   ) => Promise<SupplierListingItem[]>;
   findListingByIdForOwnership: (
-    listingId: string
+    listingId: string,
   ) => Promise<OwnedListingLookupRecord | null>;
   updateListingWithOptimisticLock: (params: {
     listingId: string;
@@ -215,7 +215,7 @@ export const createListingService = (deps: ListingServiceDependencies) => {
   const assertVerifiedSupplier = async (
     actor: ListingActor,
     eventPrefix: string,
-    requestId: string
+    requestId: string,
   ) => {
     if (actor.role !== "pemasok") {
       deps.logSecurityEvent({
@@ -310,7 +310,7 @@ export const createListingService = (deps: ListingServiceDependencies) => {
 
     const isRegionValid = await deps.isValidRegion(
       input.regencyId,
-      input.districtId
+      input.districtId,
     );
 
     if (!isRegionValid) {
@@ -332,7 +332,7 @@ export const createListingService = (deps: ListingServiceDependencies) => {
     actor: ListingActor,
     listingId: string,
     eventPrefix: string,
-    requestId: string
+    requestId: string,
   ) => {
     if (!UUID_REGEX.test(listingId)) {
       throw new DomainError({
@@ -375,7 +375,7 @@ export const createListingService = (deps: ListingServiceDependencies) => {
   const createListing = async (
     actor: ListingActor,
     input: CreateListingInput,
-    requestId: string = randomUUID()
+    requestId: string = randomUUID(),
   ) => {
     await assertVerifiedSupplier(actor, "listing.create", requestId);
 
@@ -412,7 +412,7 @@ export const createListingService = (deps: ListingServiceDependencies) => {
 
   const listSupplierListings = async (
     actor: ListingActor,
-    requestId: string = randomUUID()
+    requestId: string = randomUUID(),
   ) => {
     await assertVerifiedSupplier(actor, "listing.list_mine", requestId);
 
@@ -422,7 +422,7 @@ export const createListingService = (deps: ListingServiceDependencies) => {
   const getSupplierListingById = async (
     actor: ListingActor,
     listingId: string,
-    requestId: string = randomUUID()
+    requestId: string = randomUUID(),
   ) => {
     await assertVerifiedSupplier(actor, "listing.read_owned", requestId);
 
@@ -430,14 +430,14 @@ export const createListingService = (deps: ListingServiceDependencies) => {
       actor,
       listingId,
       "listing.read_owned",
-      requestId
+      requestId,
     );
   };
 
   const updateListing = async (
     actor: ListingActor,
     input: UpdateListingInput,
-    requestId: string = randomUUID()
+    requestId: string = randomUUID(),
   ) => {
     await assertVerifiedSupplier(actor, "listing.update", requestId);
 
@@ -445,11 +445,12 @@ export const createListingService = (deps: ListingServiceDependencies) => {
       actor,
       input.listingId,
       "listing.update",
-      requestId
+      requestId,
     );
 
     const isLockedFieldChanged =
-      input.listingType !== existing.listingType || input.unit !== existing.unit;
+      input.listingType !== existing.listingType ||
+      input.unit !== existing.unit;
 
     if (isLockedFieldChanged && existing.hasActiveTransactions) {
       deps.logSecurityEvent({
@@ -528,7 +529,7 @@ export const createListingService = (deps: ListingServiceDependencies) => {
   const closeListing = async (
     actor: ListingActor,
     listingId: string,
-    requestId: string = randomUUID()
+    requestId: string = randomUUID(),
   ) => {
     await assertVerifiedSupplier(actor, "listing.close", requestId);
 
@@ -536,7 +537,7 @@ export const createListingService = (deps: ListingServiceDependencies) => {
       actor,
       listingId,
       "listing.close",
-      requestId
+      requestId,
     );
 
     if (existing.status === "closed") {

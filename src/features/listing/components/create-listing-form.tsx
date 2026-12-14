@@ -343,7 +343,7 @@ export const CreateListingForm = ({
         mimeType,
         sizeBytes,
       })),
-      { shouldValidate: true }
+      { shouldValidate: true },
     );
   };
 
