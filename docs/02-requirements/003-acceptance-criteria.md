@@ -64,7 +64,7 @@ Profil memiliki dua jalur menurut peran. Pemasok melalui verifikasi Admin. Pemin
 - Jenis usaha dipilih dari daftar, tidak diketik bebas: Pabrik, Toko, Bengkel, Lainnya.
 - Berkas pendukung berjumlah 1 sampai 3 per profil, berupa foto tempat usaha atau dokumen usaha (misalnya NIB). Jenis berkas yang diterima hanya JPG, PNG, atau PDF, dengan ukuran maksimal 4 MB per berkas. Formulir menjelaskan jenis berkas yang diterima dan bahwa KTP pribadi tidak diminta (SR-025).
 - Ekstensi berkas harus sesuai dengan isinya. Berkas yang tidak lolos ditolak dengan pesan yang jelas. Nama berkas di server dibuat oleh sistem, berkas tidak pernah dijalankan, dan berkas disajikan sebagai unduhan, bukan ditampilkan sebagai halaman (SR-025).
-- Lebih dari 10 unggahan dalam 10 menit dari IP yang sama ditolak sementara (SR-031).
+- Maksimal 10 unggahan dalam 10 menit per IP; unggahan berikutnya ditolak sementara (SR-031).
 - Di halaman publik hanya nama usaha, jenis usaha, kota/kecamatan, dan lencana terverifikasi yang dapat tampil. WhatsApp dan berkas tidak pernah tampil di sana (SR-027).
 - Profil hanya dapat dikirim jika belum pernah dikirim atau setelah ditolak. Pemasok yang sudah terverifikasi mengubah profil lewat revisi (US-105) (SR-030).
 - Setelah dikirim, profil masuk ke antrean verifikasi Admin. Akun yang belum mengirim profil tidak muncul di antrean, dan halaman status verifikasinya menampilkan "lengkapi profil".
@@ -117,7 +117,7 @@ Profil memiliki dua jalur menurut peran. Pemasok melalui verifikasi Admin. Pemin
 - Hanya pemilik profil yang dapat mengubahnya. Identitas pemilik ditentukan dari sesi, bukan dari data yang dikirim klien. Pengguna lain, walaupun sudah login dan mengetahui alamat atau ID-nya, ditolak (SR-037).
 - Permintaan edit hanya menerima field profil yang diizinkan. Peran, status, ID pengguna, ID profil, ID revisi, dan tanggal yang dikirim klien ditolak atau diabaikan (SR-038).
 - Sebelum menyimpan perubahan pada profil yang sudah ada, pengguna memasukkan ulang kata sandinya. Kata sandi yang salah membuat perubahan ditolak. Pengisian profil pertama tidak memerlukan ini (SR-042).
-- Lebih dari 3 perubahan (revisi atau simpan profil) dalam 24 jam dari akun yang sama ditolak sementara dengan pesan yang jelas. Setelah jendela waktu berlalu, perubahan dapat dikirim lagi (SR-041).
+- Maksimal 3 perubahan (revisi atau simpan profil) dalam 24 jam per akun; perubahan berikutnya ditolak sementara dengan pesan yang jelas. Setelah jendela waktu berlalu, perubahan dapat dikirim lagi (SR-041).
 - Permintaan yang mengubah data hanya diterima dari aplikasi ini sendiri, bukan dari situs lain (SR-035).
 
 ---
@@ -275,7 +275,7 @@ Profil memiliki dua jalur menurut peran. Pemasok melalui verifikasi Admin. Pemin
 - Catatan boleh dikosongkan. Bila diisi, panjangnya 2 sampai 300 karakter dan berupa teks biasa. Catatan tampil apa adanya sebagai teks, tanpa tautan aktif, dan tidak dijalankan (SR-029).
 - Permintaan dibuat dengan status "Menunggu" dan stok tidak berkurang. Total jumlah permintaan "Menunggu" pada satu barang boleh melebihi stok tersisa, karena stok dicek ulang saat persetujuan.
 - Hanya Peminta dengan profil lengkap (US-103) yang dapat meminta. Pemasok, Admin, dan pengunjung ditolak. Barang harus berjenis gratis, berstatus aktif, dan milik Pemasok terverifikasi. Semua pengecekan dilakukan di server (SR-049).
-- Pembatas: satu permintaan "Menunggu" per barang untuk satu Peminta, paling banyak 5 permintaan "Menunggu" sekaligus untuk satu Peminta, dan paling banyak 20 permintaan "Menunggu" pada satu barang dari semua Peminta. Pengajuan lebih dari 10 kali dalam 10 menit dari akun yang sama ditolak sementara. Melebihi batas ditolak dengan pesan yang jelas (SR-044).
+- Pembatas: satu permintaan "Menunggu" per barang untuk satu Peminta, paling banyak 5 permintaan "Menunggu" sekaligus untuk satu Peminta, dan paling banyak 20 permintaan "Menunggu" pada satu barang dari semua Peminta. Maksimal 10 pengajuan dalam 10 menit per akun; pengajuan berikutnya ditolak sementara. Melebihi batas ditolak dengan pesan yang jelas (SR-044).
 - Setelah Peminta membatalkan permintaan, pengajuan ulang pada barang yang sama ditolak sementara selama 10 menit (SR-044).
 - Permintaan "Menunggu" yang tidak diputuskan dalam 14 hari sejak dibuat (UTC) menjadi "Kedaluwarsa". Permintaan kedaluwarsa tidak dihitung pada pembatas dan tidak dapat disetujui. Pengecekan usia dilakukan server dan tidak bergantung pada tugas terjadwal (SR-053).
 - Setelah permintaan berstatus "Ditolak", "Kedaluwarsa", atau "Dibatalkan Pemasok", Peminta boleh mengajukan lagi pada barang yang sama tanpa jeda. Setelah "Disetujui", Peminta boleh mengajukan lagi selama tidak ada permintaan "Menunggu" lain pada barang itu.
