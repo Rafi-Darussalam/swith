@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const prismaMocks = vi.hoisted(() => ({
   listingFindFirst: vi.fn(),
@@ -13,6 +13,10 @@ vi.mock("@/lib/prisma", () => ({
 import { getPublicListingDetail } from "./public-listing-detail";
 
 describe("getPublicListingDetail", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     vi.stubEnv("PUBLIC_STORAGE_BASE_URL", "https://cdn.example.test/public-listings");
