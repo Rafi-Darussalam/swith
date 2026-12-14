@@ -37,6 +37,8 @@ describe("buildListingPhotoUrl", () => {
   });
 
   it("rejects invalid storage keys", () => {
-    expect(buildListingPhotoUrl("../private/file.jpg", { NODE_ENV: "development" })).toBeNull();
+    expect(
+      buildListingPhotoUrl("../private/file.jpg", { NODE_ENV: "development" }),
+    ).toBeNull();
   });
 });
