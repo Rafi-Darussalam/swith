@@ -35,8 +35,7 @@ export interface PublicListingDetail {
   };
 }
 
-const buildPhotoUrl = (storageKey: string) =>
-  buildListingPhotoUrl(storageKey);
+const buildPhotoUrl = (storageKey: string) => buildListingPhotoUrl(storageKey);
 
 const toSafePriceNumber = (value: bigint | null) => {
   if (value === null) {

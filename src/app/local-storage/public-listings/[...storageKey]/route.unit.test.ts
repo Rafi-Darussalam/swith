@@ -7,7 +7,11 @@ import { createListingPhotoStorage } from "@/app/api/v1/files/listing-photos/sto
 
 import { GET } from "./route";
 
-const STORAGE_ROOT = path.join(process.cwd(), ".local-storage", "public-listings");
+const STORAGE_ROOT = path.join(
+  process.cwd(),
+  ".local-storage",
+  "public-listings",
+);
 const PHOTO_ID = "0193d910-1234-7000-8000-abcdef123456";
 
 const getPhoto = (storageKey: string[]) =>

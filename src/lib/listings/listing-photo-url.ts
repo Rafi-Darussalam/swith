@@ -15,7 +15,10 @@ export const buildListingPhotoUrl = (
     return `${supabaseUrl}/storage/v1/object/public/${BUCKET}/${storageKey}`;
   }
 
-  const publicBaseUrl = env.PUBLIC_STORAGE_BASE_URL?.trim().replace(/\/+$/u, "");
+  const publicBaseUrl = env.PUBLIC_STORAGE_BASE_URL?.trim().replace(
+    /\/+$/u,
+    "",
+  );
   if (publicBaseUrl) {
     return `${publicBaseUrl}/${storageKey}`;
   }

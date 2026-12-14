@@ -186,7 +186,9 @@ describe("createListingPhotoUploadHandler", () => {
       },
     });
     const { POST } = createListingPhotoUploadHandler(deps);
-    const file = new File([VALID_JPEG_BYTES], "item.jpg", { type: "image/jpeg" });
+    const file = new File([VALID_JPEG_BYTES], "item.jpg", {
+      type: "image/jpeg",
+    });
 
     const response = await POST(createUploadRequest(file));
 

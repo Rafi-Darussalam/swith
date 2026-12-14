@@ -25,12 +25,12 @@ describe("createListingPhotoStorage", () => {
   ])(
     "rejects missing durable storage configuration in %s",
     async (_name, env) => {
-    const writeLocalFile = vi.fn(async () => {});
-    const save = createListingPhotoStorage({ env, writeLocalFile });
+      const writeLocalFile = vi.fn(async () => {});
+      const save = createListingPhotoStorage({ env, writeLocalFile });
 
-    await expect(
-      save({ storageKey: STORAGE_KEY, bytes: BYTES, mimeType: "image/jpeg" }),
-    ).rejects.toThrow("Supabase Storage configuration is required");
+      await expect(
+        save({ storageKey: STORAGE_KEY, bytes: BYTES, mimeType: "image/jpeg" }),
+      ).rejects.toThrow("Supabase Storage configuration is required");
       expect(writeLocalFile).not.toHaveBeenCalled();
     },
   );

@@ -58,8 +58,10 @@ export const GET = async (_request: Request, context: RouteContext) => {
     }
 
     const bytes = await readFile(realTarget);
-    const extension = path.extname(target).slice(1).toLowerCase() as
-      keyof typeof MIME_TYPES;
+    const extension = path
+      .extname(target)
+      .slice(1)
+      .toLowerCase() as keyof typeof MIME_TYPES;
 
     return new Response(new Uint8Array(bytes), {
       headers: {
