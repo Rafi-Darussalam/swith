@@ -3,8 +3,9 @@ import path from "node:path";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { GET } from "./route";
 import { createListingPhotoStorage } from "@/app/api/v1/files/listing-photos/storage";
+
+import { GET } from "./route";
 
 const STORAGE_ROOT = path.join(process.cwd(), ".local-storage", "public-listings");
 const PHOTO_ID = "0193d910-1234-7000-8000-abcdef123456";
@@ -17,7 +18,9 @@ const getPhoto = (storageKey: string[]) =>
 describe("local listing photo serving route", () => {
   afterEach(async () => {
     vi.unstubAllEnvs();
-    await rm(path.join(STORAGE_ROOT, "listings", `${PHOTO_ID}.jpg`), { force: true });
+    await rm(path.join(STORAGE_ROOT, "listings", `${PHOTO_ID}.jpg`), {
+      force: true,
+    });
   });
 
   it("serves a stored JPEG with safe image headers in development", async () => {
@@ -62,7 +65,7 @@ describe("local listing photo serving route", () => {
 
     expect(response.status).toBe(404);
   });
-});
+
   it("serves the exact URL returned by a real local filesystem upload", async () => {
     vi.stubEnv("NODE_ENV", "development");
     const save = createListingPhotoStorage({
@@ -83,4 +86,4 @@ describe("local listing photo serving route", () => {
     expect(response.status).toBe(200);
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(bytes);
   });
-
+});
