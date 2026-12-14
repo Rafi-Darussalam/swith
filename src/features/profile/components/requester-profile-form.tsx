@@ -81,12 +81,12 @@ export const RequesterProfileForm = ({
 
       if (!result.ok) {
         for (const [fieldName, messages] of Object.entries(
-          result.error.fieldErrors ?? {}
+          result.error.fieldErrors ?? {},
         )) {
           const [message] = messages;
 
           const field = REQUESTER_SERVER_FIELDS.find(
-            (candidate) => candidate === fieldName
+            (candidate) => candidate === fieldName,
           );
 
           if (message !== undefined && field !== undefined) {
@@ -102,7 +102,9 @@ export const RequesterProfileForm = ({
       setSubmitSuccess(true);
       router.refresh();
     } catch {
-      setSubmitError("Tidak dapat menghubungi server. Periksa koneksi lalu coba lagi.");
+      setSubmitError(
+        "Tidak dapat menghubungi server. Periksa koneksi lalu coba lagi.",
+      );
     }
   };
 

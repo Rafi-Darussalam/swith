@@ -8,7 +8,7 @@ on:
 
 jobs:
   lint:
-    name: Ultracite
+    name: ESLint & Prettier
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -21,7 +21,7 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Generate Prisma Client
         run: pnpm db:generate
-      - name: Run Ultracite check
+      - name: Run lint and format check
         run: pnpm check
 
   typecheck:

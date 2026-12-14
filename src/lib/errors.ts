@@ -32,8 +32,7 @@ export interface ActionErrorPayload {
 }
 
 export type ActionResult<T> =
-  | { ok: true; data: T }
-  | { ok: false; error: ActionErrorPayload };
+  { ok: true; data: T } | { ok: false; error: ActionErrorPayload };
 
 export interface DomainErrorOptions {
   code: DomainErrorCode;

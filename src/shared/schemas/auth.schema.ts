@@ -46,7 +46,7 @@ export const registerSchema = z.strictObject({
     .pipe(
       z
         .email({ error: "Format email tidak valid." })
-        .max(EMAIL_MAX_LENGTH, { error: "Email terlalu panjang." })
+        .max(EMAIL_MAX_LENGTH, { error: "Email terlalu panjang." }),
     ),
   password: z
     .string({ error: "Kata sandi wajib diisi." })
@@ -89,7 +89,7 @@ export const loginSchema = z.strictObject({
     .pipe(
       z
         .email({ error: "Format email tidak valid." })
-        .max(EMAIL_MAX_LENGTH, { error: "Email terlalu panjang." })
+        .max(EMAIL_MAX_LENGTH, { error: "Email terlalu panjang." }),
     ),
   password: z
     .string({ error: "Kata sandi wajib diisi." })
@@ -150,12 +150,12 @@ const ADMIN_ALLOWED_PREFIXES = ["/admin", "/listings", "/notifications"];
 
 const matchesPathPrefix = (pathname: string, prefixes: readonly string[]) =>
   prefixes.some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );
 
 export const getDefaultRedirectPath = (
   role: AppUserRole,
-  supplierVerificationStatus?: SupplierVerificationStatus | null
+  supplierVerificationStatus?: SupplierVerificationStatus | null,
 ) => {
   if (role === "admin") {
     return "/admin";
@@ -173,7 +173,7 @@ export const getDefaultRedirectPath = (
 export const resolvePostLoginRedirect = (input: PostLoginRedirectInput) => {
   const defaultPath = getDefaultRedirectPath(
     input.role,
-    input.supplierVerificationStatus
+    input.supplierVerificationStatus,
   );
 
   const rawCallback = input.callbackUrl?.trim();

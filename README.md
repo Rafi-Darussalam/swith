@@ -36,7 +36,7 @@ Hal-hal berikut bukan bagian dari cakupan Swith saat ini:
 - **Client data:** TanStack Query
 - **Authentication:** Better Auth
 - **Testing:** Vitest untuk unit/integration test dan Playwright untuk E2E test
-- **Code quality:** Ultracite (Oxlint dan Oxfmt) serta Lefthook
+- **Code quality:** ESLint, Prettier, serta Lefthook
 - **Package manager:** pnpm
 
 ## Memulai
@@ -85,8 +85,10 @@ Hal-hal berikut bukan bagian dari cakupan Swith saat ini:
 | `pnpm dev` | Menjalankan development server Next.js |
 | `pnpm build` | Membuat production build |
 | `pnpm start` | Menjalankan production build |
-| `pnpm check` | Memeriksa lint dan format dengan Ultracite |
+| `pnpm check` | Memeriksa lint dan format dengan ESLint dan Prettier |
 | `pnpm fix` | Memperbaiki lint dan format secara otomatis |
+| `pnpm lint` | Menjalankan ESLint |
+| `pnpm format` | Memformat kode dengan Prettier |
 | `pnpm typecheck` | Memeriksa tipe TypeScript |
 | `pnpm test` | Menjalankan Vitest dalam mode watch |
 | `pnpm exec vitest run` | Menjalankan Vitest sekali tanpa watch |

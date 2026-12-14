@@ -38,7 +38,7 @@
 
 ## 6. Verifikasi & Pengujian
 
-- [ ] `pnpm check` (`ultracite check`) lolos
+- [ ] `pnpm check` (`eslint` + `prettier --check`) lolos
 - [ ] `pnpm typecheck` (`tsc --noEmit`) lolos
 - [ ] `pnpm exec vitest run` lolos (jika relevan)
 - [ ] `pnpm exec playwright test` lolos (jika relevan)

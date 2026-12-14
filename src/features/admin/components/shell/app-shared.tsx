@@ -102,5 +102,5 @@ export const navLinks: SidebarNavItem[] = navGroups.flatMap((group) =>
     const subItems = item.subItems ?? [];
 
     return subItems.length > 0 ? [item, ...subItems] : [item];
-  })
+  }),
 );

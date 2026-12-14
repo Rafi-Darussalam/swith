@@ -91,7 +91,7 @@ export const LoginForm = () => {
       const meUrl = new URL("/api/v1/me", window.location.origin);
 
       const callbackUrl = new URLSearchParams(window.location.search).get(
-        "callbackUrl"
+        "callbackUrl",
       );
 
       if (callbackUrl !== null) {

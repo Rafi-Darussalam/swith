@@ -65,7 +65,7 @@ const whatsappSchema = z
     },
     {
       message: "Nomor WhatsApp harus terdiri dari 10 sampai 14 digit",
-    }
+    },
   );
 
 const baseProfileFields = {
@@ -98,7 +98,7 @@ export const supplierProfileSchema = z.strictObject({
     .trim()
     .max(
       PAYOUT_ACCOUNT_NUMBER_MAX_LENGTH,
-      "Nomor rekening maksimal 50 karakter"
+      "Nomor rekening maksimal 50 karakter",
     )
     .optional(),
   payoutAccountHolder: z
@@ -106,7 +106,7 @@ export const supplierProfileSchema = z.strictObject({
     .trim()
     .max(
       PAYOUT_ACCOUNT_HOLDER_MAX_LENGTH,
-      "Nama pemilik rekening maksimal 100 karakter"
+      "Nama pemilik rekening maksimal 100 karakter",
     )
     .optional(),
 });
@@ -131,7 +131,7 @@ export interface RequesterCompletenessCandidate {
 }
 
 export const isRequesterProfileComplete = (
-  profile: RequesterCompletenessCandidate | null
+  profile: RequesterCompletenessCandidate | null,
 ) => {
   if (profile === null) {
     return false;

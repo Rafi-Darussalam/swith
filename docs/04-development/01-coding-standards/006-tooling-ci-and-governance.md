@@ -2,9 +2,9 @@
 
 ## 15. Linting dan Formatting
 
-- Proyek menggunakan **Ultracite** (`oxlint` + `oxfmt`) dengan konfigurasi di `oxlint.config.mts` dan `oxfmt.config.mts`.
-- Jalankan `pnpm check` untuk memeriksa format & lint, dan `pnpm fix` untuk perbaikan otomatis.
-- Git hook `pre-commit` melalui **Lefthook** (`lefthook.yml`) otomatis menjalankan `ultracite check` dan `tsc --noEmit` sebelum commit.
+- Proyek menggunakan **ESLint** (`eslint.config.mjs`) dan **Prettier** (`.prettierrc`, `.prettierignore`).
+- Jalankan `pnpm check` untuk memeriksa lint & format (`pnpm lint && pnpm format:check`), dan `pnpm fix` untuk perbaikan otomatis.
+- Git hook `pre-commit` melalui **Lefthook** (`lefthook.yml`) otomatis menjalankan `eslint --fix` dan `prettier --write` pada staged files sebelum commit, serta `tsc --noEmit` pada `pre-push`.
 
 ### 15.1 Pemeriksaan Tipe (*Type Checking*)
 
@@ -12,7 +12,7 @@
 
 ### 15.2 Pengecualian Linter
 
-- `src/components/ui/**` dikecualikan dari `oxlint` karena berisi kode *copy-and-own* dari `shadcn/ui`.
+- `src/components/ui/**` dikecualikan dari `eslint` karena berisi kode *copy-and-own* dari `shadcn/ui`.
 - `docs/**`, `.github/**`, dan `*.config.*` dikecualikan agar tidak mengganggu penulisan dokumentasi dan konfigurasi.
 
 ## 16. Continuous Integration (CI)

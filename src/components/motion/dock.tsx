@@ -29,7 +29,7 @@ export function Dock({ children, size = 44, className }: DockProps) {
   const pillLayoutId = useId();
   const ctx = useMemo<DockContextValue>(
     () => ({ size, pillLayoutId }),
-    [size, pillLayoutId]
+    [size, pillLayoutId],
   );
 
   return (
@@ -37,7 +37,7 @@ export function Dock({ children, size = 44, className }: DockProps) {
       <div
         className={cn(
           "border-border bg-card/80 inline-flex h-auto items-end gap-1.5 rounded-full border px-2 py-1 shadow-2xl backdrop-blur-xl",
-          className
+          className,
         )}
       >
         {children}
@@ -76,7 +76,7 @@ export function DockItem({
   const sharedStyle = { width: size, height: size };
   const sharedClass = cn(
     "text-foreground relative flex shrink-0 items-center justify-center rounded-full",
-    className
+    className,
   );
 
   if (onClick) {
@@ -90,7 +90,7 @@ export function DockItem({
         className={cn(
           sharedClass,
           "cursor-pointer border-0 bg-transparent p-0 outline-none",
-          "focus-visible:ring-ring focus-visible:ring-offset-background focus-visible:ring-2 focus-visible:ring-offset-2"
+          "focus-visible:ring-ring focus-visible:ring-offset-background focus-visible:ring-2 focus-visible:ring-offset-2",
         )}
       >
         {pill}

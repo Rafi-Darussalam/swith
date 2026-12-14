@@ -25,7 +25,7 @@ describe("createSafeActionRunner (ADR-011, SR-032, SR-035)", () => {
         schema: sampleSchema,
         handler: async ({ input }) => await Promise.resolve(input),
       },
-      { name: "Valid" }
+      { name: "Valid" },
     );
 
     expect(result.ok).toBe(false);
@@ -51,7 +51,7 @@ describe("createSafeActionRunner (ADR-011, SR-032, SR-035)", () => {
         schema: sampleSchema,
         handler: async ({ input }) => await Promise.resolve(input),
       },
-      { name: "Valid" }
+      { name: "Valid" },
     );
 
     expect(result.ok).toBe(false);
@@ -77,7 +77,7 @@ describe("createSafeActionRunner (ADR-011, SR-032, SR-035)", () => {
         schema: sampleSchema,
         handler: async ({ input }) => await Promise.resolve(input),
       },
-      { name: "Valid" }
+      { name: "Valid" },
     );
 
     expect(result.ok).toBe(false);
@@ -107,10 +107,10 @@ describe("createSafeActionRunner (ADR-011, SR-032, SR-035)", () => {
               code: "ALREADY_DECIDED",
               httpStatus: 409,
               safeMessage: "Pengajuan verifikasi ini sudah diputuskan.",
-            })
+            }),
           ),
       },
-      { name: "Valid" }
+      { name: "Valid" },
     );
 
     const internalResult = await runner.executeSafeAction(
@@ -121,7 +121,7 @@ describe("createSafeActionRunner (ADR-011, SR-032, SR-035)", () => {
         handler: async () =>
           await Promise.reject(new Error("SELECT * FROM secret_table failed")),
       },
-      { name: "Valid" }
+      { name: "Valid" },
     );
 
     expect(domainResult.ok).toBe(false);
@@ -129,7 +129,7 @@ describe("createSafeActionRunner (ADR-011, SR-032, SR-035)", () => {
     if (!domainResult.ok) {
       expect(domainResult.error.code).toBe("ALREADY_DECIDED");
       expect(domainResult.error.message).toBe(
-        "Pengajuan verifikasi ini sudah diputuskan."
+        "Pengajuan verifikasi ini sudah diputuskan.",
       );
     }
 

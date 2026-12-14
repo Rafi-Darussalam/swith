@@ -60,8 +60,8 @@ describe("GET /api/v1/me (US-102, SR-034, SR-054)", () => {
 
     const response = await GET(
       new Request(
-        "http://localhost:3000/api/v1/me?callbackUrl=/supplier/listings"
-      )
+        "http://localhost:3000/api/v1/me?callbackUrl=/supplier/listings",
+      ),
     );
 
     const json = meResponseSchema.parse(await response.json());
@@ -101,7 +101,7 @@ describe("GET /api/v1/me (US-102, SR-034, SR-054)", () => {
     });
 
     const response = await GET(
-      new Request("http://localhost:3000/api/v1/me?callbackUrl=/listings/abc")
+      new Request("http://localhost:3000/api/v1/me?callbackUrl=/listings/abc"),
     );
 
     const json = meResponseSchema.parse(await response.json());
@@ -130,8 +130,8 @@ describe("GET /api/v1/me (US-102, SR-034, SR-054)", () => {
 
     const response = await GET(
       new Request(
-        "http://localhost:3000/api/v1/me?callbackUrl=https://evil.example"
-      )
+        "http://localhost:3000/api/v1/me?callbackUrl=https://evil.example",
+      ),
     );
 
     const json = meResponseSchema.parse(await response.json());

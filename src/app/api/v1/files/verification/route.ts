@@ -69,9 +69,9 @@ const detectFileType = (bytes: Buffer) => {
 
   if (
     bytes.length >= 8 &&
-    bytes.subarray(0, 8).equals(
-      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
-    )
+    bytes
+      .subarray(0, 8)
+      .equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
   ) {
     return { mimeType: "image/png", extension: "png" } satisfies AcceptedFile;
   }
@@ -92,7 +92,7 @@ const authorizeSupplier = async (request: Request) => {
       response: errorResponse(
         403,
         "INVALID_ORIGIN",
-        "Sumber permintaan tidak sah."
+        "Sumber permintaan tidak sah.",
       ),
     };
   }
@@ -106,7 +106,7 @@ const authorizeSupplier = async (request: Request) => {
       response: errorResponse(
         401,
         "UNAUTHENTICATED",
-        "Silakan login terlebih dahulu."
+        "Silakan login terlebih dahulu.",
       ),
     };
   }
@@ -121,7 +121,7 @@ const authorizeSupplier = async (request: Request) => {
       response: errorResponse(
         403,
         "FORBIDDEN",
-        "Hanya Pemasok yang dapat mengunggah berkas."
+        "Hanya Pemasok yang dapat mengunggah berkas.",
       ),
     };
   }
@@ -171,7 +171,7 @@ const getRateLimitResponse = async (request: Request, userId: string) => {
   ];
 
   const results = await Promise.all(
-    rateLimitInputs.map(async (input) => await checkRateLimit(input))
+    rateLimitInputs.map(async (input) => await checkRateLimit(input)),
   );
 
   const rateLimit = results.find((result) => !result.allowed);
@@ -192,7 +192,7 @@ const getRateLimitResponse = async (request: Request, userId: string) => {
     {
       status: rateLimit.unavailable ? 503 : 429,
       headers: { "Retry-After": String(rateLimit.retryAfterSeconds) },
-    }
+    },
   );
 };
 
@@ -206,7 +206,7 @@ const parseUpload = async (request: Request) => {
       response: errorResponse(
         400,
         "VALIDATION_ERROR",
-        "Form unggahan tidak valid."
+        "Form unggahan tidak valid.",
       ),
     };
   }
@@ -218,7 +218,7 @@ const parseUpload = async (request: Request) => {
       response: errorResponse(
         400,
         "VALIDATION_ERROR",
-        "Berkas wajib disertakan."
+        "Berkas wajib disertakan.",
       ),
     };
   }
@@ -228,7 +228,7 @@ const parseUpload = async (request: Request) => {
       response: errorResponse(
         400,
         "VALIDATION_ERROR",
-        "Ukuran berkas harus 1 byte sampai 4 MB."
+        "Ukuran berkas harus 1 byte sampai 4 MB.",
       ),
     };
   }
@@ -241,7 +241,7 @@ const parseUpload = async (request: Request) => {
       response: errorResponse(
         400,
         "VALIDATION_ERROR",
-        "Isi berkas harus berupa JPG, PNG, atau PDF yang valid."
+        "Isi berkas harus berupa JPG, PNG, atau PDF yang valid.",
       ),
     };
   }
@@ -254,7 +254,7 @@ const uploadToStorage = async (
   serviceKey: string,
   storageKey: string,
   bytes: Buffer,
-  mimeType: string
+  mimeType: string,
 ) =>
   await fetch(
     `${storageUrl.replace(/\/+$/u, "")}/storage/v1/object/private-verification/${storageKey}`,
@@ -268,13 +268,13 @@ const uploadToStorage = async (
       },
       body: new Uint8Array(bytes),
       cache: "no-store",
-    }
+    },
   );
 
 const removeFromStorage = async (
   storageUrl: string,
   serviceKey: string,
-  storageKey: string
+  storageKey: string,
 ) => {
   const response = await fetch(
     `${storageUrl.replace(/\/+$/u, "")}/storage/v1/object/private-verification`,
@@ -287,7 +287,7 @@ const removeFromStorage = async (
       },
       body: JSON.stringify({ prefixes: [storageKey] }),
       cache: "no-store",
-    }
+    },
   );
 
   if (!response.ok) {
@@ -320,13 +320,13 @@ const persistVerificationFile = async ({
       serviceKey,
       storageKey,
       bytes,
-      detectedType.mimeType
+      detectedType.mimeType,
     );
   } catch {
     return errorResponse(
       503,
       "STORAGE_UNAVAILABLE",
-      "Gagal menghubungi penyimpanan berkas."
+      "Gagal menghubungi penyimpanan berkas.",
     );
   }
 
@@ -337,14 +337,10 @@ const persistVerificationFile = async ({
         actorId: userId,
         storageStatus: storageResponse.status,
       },
-      "Verification file storage upload failed"
+      "Verification file storage upload failed",
     );
 
-    return errorResponse(
-      503,
-      "STORAGE_UNAVAILABLE",
-      "Berkas gagal disimpan."
-    );
+    return errorResponse(503, "STORAGE_UNAVAILABLE", "Berkas gagal disimpan.");
   }
 
   try {
@@ -364,7 +360,7 @@ const persistVerificationFile = async ({
     } catch {
       logger.error(
         { component: "verification-upload", actorId: userId, fileId },
-        "Orphaned verification object cleanup failed"
+        "Orphaned verification object cleanup failed",
       );
     }
 
@@ -374,7 +370,7 @@ const persistVerificationFile = async ({
         actorId: userId,
         errorName: error instanceof Error ? error.name : "UnknownError",
       },
-      "Verification file metadata insert failed"
+      "Verification file metadata insert failed",
     );
 
     return errorResponse(500, "INTERNAL_ERROR", "Berkas gagal disimpan.");
@@ -388,7 +384,7 @@ const persistVerificationFile = async ({
         sizeBytes: bytes.byteLength,
       },
     },
-    { status: 201, headers: { "Cache-Control": "no-store, private" } }
+    { status: 201, headers: { "Cache-Control": "no-store, private" } },
   );
 };
 
@@ -406,7 +402,7 @@ export const POST = async (request: Request) => {
     return errorResponse(
       409,
       "INVALID_STATE_TRANSITION",
-      "Berkas tidak dapat diunggah pada status profil saat ini."
+      "Berkas tidak dapat diunggah pada status profil saat ini.",
     );
   }
 
@@ -421,13 +417,13 @@ export const POST = async (request: Request) => {
   ) {
     logger.error(
       { component: "verification-upload", actorId: userId },
-      "Storage configuration is missing"
+      "Storage configuration is missing",
     );
 
     return errorResponse(
       503,
       "STORAGE_UNAVAILABLE",
-      "Layanan unggah berkas belum dikonfigurasi."
+      "Layanan unggah berkas belum dikonfigurasi.",
     );
   }
 

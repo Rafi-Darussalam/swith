@@ -11,7 +11,7 @@ import type { VerificationServiceDependencies } from "./verification-service";
 const SUBMISSION_ID = "0193d801-1122-7a00-8899-aabbccddeeff";
 
 const createStubDeps = (
-  overrides: Partial<VerificationServiceDependencies> = {}
+  overrides: Partial<VerificationServiceDependencies> = {},
 ) =>
   ({
     listPendingSubmissions: async () =>
@@ -84,7 +84,7 @@ const createStubDeps = (
             regencyName: "Kota Bandung",
             districtName: "Coblong",
             whatsappNumber: "6281234567899",
-          }
+          },
         ),
       }),
     applyDecision: async ({ submissionId, decision, reviewedAt }) =>
@@ -109,21 +109,21 @@ describe("verificationService (US-104)", () => {
       service.listPendingSupplierVerifications({
         userId: "sup-1",
         role: "pemasok",
-      })
+      }),
     ).rejects.toMatchObject({ code: "FORBIDDEN", httpStatus: 403 });
 
     await expect(
       service.getSupplierVerificationDetail(
         { userId: "req-1", role: "peminta" },
-        SUBMISSION_ID
-      )
+        SUBMISSION_ID,
+      ),
     ).rejects.toMatchObject({ code: "FORBIDDEN", httpStatus: 403 });
 
     await expect(
       service.decideSupplierVerification(
         { userId: "sup-1", role: "pemasok" },
-        { submissionId: SUBMISSION_ID, decision: "approve" }
-      )
+        { submissionId: SUBMISSION_ID, decision: "approve" },
+      ),
     ).rejects.toMatchObject({ code: "FORBIDDEN", httpStatus: 403 });
   });
 
@@ -147,11 +147,11 @@ describe("verificationService (US-104)", () => {
 
     const detail = await service.getSupplierVerificationDetail(
       { userId: "admin-1", role: "admin" },
-      SUBMISSION_ID
+      SUBMISSION_ID,
     );
 
     expect(detail.files.at(0)?.downloadPath).toBe(
-      "/api/v1/files/verification/file-1"
+      "/api/v1/files/verification/file-1",
     );
     expect(detail.history).toHaveLength(1);
     expect(detail.revisionDiff).toEqual([
@@ -177,12 +177,12 @@ describe("verificationService (US-104)", () => {
     const fixedDate = new Date("2026-12-13T04:20:00.000Z");
 
     const service = createVerificationService(
-      createStubDeps({ now: () => fixedDate })
+      createStubDeps({ now: () => fixedDate }),
     );
 
     const approved = await service.decideSupplierVerification(
       { userId: "admin-1", role: "admin" },
-      { submissionId: SUBMISSION_ID, decision: "approve" }
+      { submissionId: SUBMISSION_ID, decision: "approve" },
     );
 
     const rejected = await service.decideSupplierVerification(
@@ -191,7 +191,7 @@ describe("verificationService (US-104)", () => {
         submissionId: SUBMISSION_ID,
         decision: "reject",
         reason: "Foto tempat usaha buram dan papan nama tidak terlihat.",
-      }
+      },
     );
 
     expect(approved).toEqual({
@@ -215,16 +215,16 @@ describe("verificationService (US-104)", () => {
               code: "ALREADY_DECIDED",
               httpStatus: 409,
               safeMessage: "Pengajuan verifikasi ini sudah diputuskan.",
-            })
+            }),
           ),
-      })
+      }),
     );
 
     await expect(
       service.decideSupplierVerification(
         { userId: "admin-2", role: "admin" },
-        { submissionId: SUBMISSION_ID, decision: "approve" }
-      )
+        { submissionId: SUBMISSION_ID, decision: "approve" },
+      ),
     ).rejects.toMatchObject({
       code: "ALREADY_DECIDED",
       httpStatus: 409,

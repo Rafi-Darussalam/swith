@@ -1,0 +1,16 @@
+node_modules/
+.next/
+out/
+build/
+coverage/
+pnpm-lock.yaml
+next-env.d.ts
+src/generated/
+docs/
+.github/
+prisma/
+*.config.*
+*.md
+# Keep formatting exclusions limited to the unfinished visitor chart files.
+src/features/admin/components/dashboard/visitors-chart.tsx
+src/features/admin/components/dashboard/visitors-chart-area.tsx

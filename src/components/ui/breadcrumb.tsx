@@ -21,7 +21,7 @@ function BreadcrumbList({ className, ...props }: React.ComponentProps<"ol">) {
       data-slot="breadcrumb-list"
       className={cn(
         "text-muted-foreground flex flex-wrap items-center gap-1.5 text-sm wrap-break-word sm:gap-2.5",
-        className
+        className,
       )}
       {...props}
     />
@@ -49,7 +49,7 @@ function BreadcrumbLink({
       {
         className: cn("hover:text-foreground transition-colors", className),
       },
-      props
+      props,
     ),
     render,
     state: {
@@ -100,7 +100,7 @@ function BreadcrumbEllipsis({
       aria-hidden="true"
       className={cn(
         "flex size-5 items-center justify-center [&>svg]:size-4",
-        className
+        className,
       )}
       {...props}
     >

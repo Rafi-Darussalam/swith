@@ -16,7 +16,11 @@ export const GET = async (request: Request, context: RouteContext) => {
   const session = await auth.api.getSession({ headers: request.headers });
 
   if (session === null) {
-    return errorResponse(401, "UNAUTHENTICATED", "Silakan login terlebih dahulu.");
+    return errorResponse(
+      401,
+      "UNAUTHENTICATED",
+      "Silakan login terlebih dahulu.",
+    );
   }
 
   const { fileId } = await context.params;
@@ -53,16 +57,21 @@ export const GET = async (request: Request, context: RouteContext) => {
   const storageUrl = process.env.STORAGE_URL;
   const serviceKey = process.env.STORAGE_SERVICE_KEY;
 
-  if (storageUrl === undefined || storageUrl.length === 0 || serviceKey === undefined || serviceKey.length === 0) {
+  if (
+    storageUrl === undefined ||
+    storageUrl.length === 0 ||
+    serviceKey === undefined ||
+    serviceKey.length === 0
+  ) {
     logger.error(
       { component: "verification-download", actorId: user.id },
-      "Storage configuration is missing"
+      "Storage configuration is missing",
     );
 
     return errorResponse(
       503,
       "STORAGE_UNAVAILABLE",
-      "Penyimpanan berkas sementara tidak tersedia."
+      "Penyimpanan berkas sementara tidak tersedia.",
     );
   }
 
@@ -82,7 +91,7 @@ export const GET = async (request: Request, context: RouteContext) => {
           apikey: serviceKey,
         },
         cache: "no-store",
-      }
+      },
     );
   } catch (error) {
     logger.error(
@@ -91,7 +100,7 @@ export const GET = async (request: Request, context: RouteContext) => {
         actorId: user.id,
         errorName: error instanceof Error ? error.name : "UnknownError",
       },
-      "Verification file download failed"
+      "Verification file download failed",
     );
 
     return errorResponse(503, "STORAGE_UNAVAILABLE", "Berkas gagal diambil.");
@@ -104,7 +113,7 @@ export const GET = async (request: Request, context: RouteContext) => {
         actorId: user.id,
         storageStatus: storageResponse.status,
       },
-      "Verification file object was unavailable"
+      "Verification file object was unavailable",
     );
 
     return errorResponse(404, "NOT_FOUND", "Berkas tidak ditemukan.");
@@ -172,11 +181,13 @@ const deleteOwnedUnattachedFile = async ({
   serviceKey: string;
 }) =>
   await prisma.$transaction(async (tx) => {
-    const rows = await tx.$queryRaw<{
-      id: string;
-      owner_user_id: string;
-      storage_key: string;
-    }[]>`
+    const rows = await tx.$queryRaw<
+      {
+        id: string;
+        owner_user_id: string;
+        storage_key: string;
+      }[]
+    >`
       SELECT "id", "owner_user_id", "storage_key"
       FROM "verification_files"
       WHERE "id" = ${fileId}::uuid
@@ -200,22 +211,19 @@ const deleteOwnedUnattachedFile = async ({
 
     const storageObjectUrl = new URL(
       "/storage/v1/object/private-verification",
-      storageUrl
+      storageUrl,
     );
 
-    const storageResponse = await fetch(
-      storageObjectUrl,
-      {
-        method: "DELETE",
-        headers: {
-          Authorization: `Bearer ${serviceKey}`,
-          apikey: serviceKey,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ prefixes: [file.storage_key] }),
-        cache: "no-store",
-      }
-    );
+    const storageResponse = await fetch(storageObjectUrl, {
+      method: "DELETE",
+      headers: {
+        Authorization: `Bearer ${serviceKey}`,
+        apikey: serviceKey,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ prefixes: [file.storage_key] }),
+      cache: "no-store",
+    });
 
     if (!storageResponse.ok) {
       throw new Error("Storage object deletion failed");
@@ -230,7 +238,11 @@ export const DELETE = async (request: Request, context: RouteContext) => {
   const session = await auth.api.getSession({ headers: request.headers });
 
   if (session === null) {
-    return errorResponse(401, "UNAUTHENTICATED", "Silakan login terlebih dahulu.");
+    return errorResponse(
+      401,
+      "UNAUTHENTICATED",
+      "Silakan login terlebih dahulu.",
+    );
   }
 
   const { fileId } = await context.params;
@@ -264,7 +276,7 @@ export const DELETE = async (request: Request, context: RouteContext) => {
     return errorResponse(
       503,
       "STORAGE_UNAVAILABLE",
-      "Penyimpanan berkas sementara tidak tersedia."
+      "Penyimpanan berkas sementara tidak tersedia.",
     );
   }
 
@@ -285,13 +297,13 @@ export const DELETE = async (request: Request, context: RouteContext) => {
         fileId,
         errorName: error instanceof Error ? error.name : "UnknownError",
       },
-      "Unattached verification file removal failed"
+      "Unattached verification file removal failed",
     );
 
     return errorResponse(
       503,
       "STORAGE_UNAVAILABLE",
-      "Berkas gagal dihapus dari penyimpanan."
+      "Berkas gagal dihapus dari penyimpanan.",
     );
   }
 
@@ -303,12 +315,12 @@ export const DELETE = async (request: Request, context: RouteContext) => {
     return errorResponse(
       409,
       "FILE_ALREADY_ATTACHED",
-      "Berkas yang sudah menjadi bagian pengajuan tidak dapat dihapus."
+      "Berkas yang sudah menjadi bagian pengajuan tidak dapat dihapus.",
     );
   }
 
   return NextResponse.json(
     { data: { fileId, deleted: true } },
-    { headers: { "Cache-Control": "no-store, private" } }
+    { headers: { "Cache-Control": "no-store, private" } },
   );
 };

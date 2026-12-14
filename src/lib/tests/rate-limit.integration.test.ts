@@ -143,14 +143,14 @@ describe("PostgreSQL rate limiter (integration)", () => {
             windowSeconds: 60,
             requestId: `int-conc-${index}`,
             actorId: "ip:conc",
-          })
-      )
+          }),
+      ),
     );
 
     const allowedCount = results.filter((result) => result.allowed).length;
 
     const deniedCount = results.filter(
-      (result) => !result.allowed && !result.unavailable
+      (result) => !result.allowed && !result.unavailable,
     ).length;
 
     expect(allowedCount).toBe(limit);

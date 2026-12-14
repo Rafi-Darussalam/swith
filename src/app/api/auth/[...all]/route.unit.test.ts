@@ -85,7 +85,7 @@ const createTestHarness = (options: HarnessOptions) => {
           postStatus >= 400
             ? { message: "Invalid email or password" }
             : { user: { id: "u1" } },
-          { status: postStatus }
+          { status: postStatus },
         );
       },
     },
@@ -120,7 +120,7 @@ describe("POST /api/auth/sign-up/email (US-101)", () => {
         email: "user@example.com",
         password: "password123",
         role: "peminta",
-      })
+      }),
     );
 
     const json = errorResponseSchema.parse(await response.json());
@@ -145,7 +145,7 @@ describe("POST /api/auth/sign-up/email (US-101)", () => {
         email: "user@example.com",
         password: "password123",
         role: "peminta",
-      })
+      }),
     );
 
     expect(response.status).toBe(503);
@@ -166,7 +166,7 @@ describe("POST /api/auth/sign-up/email (US-101)", () => {
         email: "admin@example.com",
         password: "password123",
         role: "admin",
-      })
+      }),
     );
 
     const json = errorResponseSchema.parse(await response.json());
@@ -192,7 +192,7 @@ describe("POST /api/auth/sign-up/email (US-101)", () => {
         email: "  Budi@Example.COM ",
         password: rawPassword,
         role: "pemasok",
-      })
+      }),
     );
 
     expect(response.status).toBe(200);
@@ -207,7 +207,7 @@ describe("POST /api/auth/sign-up/email (US-101)", () => {
     }
 
     const forwardedBody = forwardedSignUpBodySchema.parse(
-      await forwardedRequest.json()
+      await forwardedRequest.json(),
     );
 
     expect(forwardedBody).toEqual({
@@ -233,7 +233,7 @@ describe("POST /api/auth/sign-in/email (US-102)", () => {
       buildSignInRequest({
         email: "user@example.com",
         password: "wrong-password",
-      })
+      }),
     );
 
     const json = errorResponseSchema.parse(await response.json());
@@ -259,7 +259,7 @@ describe("POST /api/auth/sign-in/email (US-102)", () => {
       buildSignInRequest({
         email: "user@example.com",
         password: "password123",
-      })
+      }),
     );
 
     expect(response.status).toBe(503);
@@ -279,11 +279,11 @@ describe("POST /api/auth/sign-in/email (US-102)", () => {
       buildSignInRequest({
         email: "not-an-email",
         password: "password123",
-      })
+      }),
     );
 
     const invalidInputJson = errorResponseSchema.parse(
-      await invalidInputResponse.json()
+      await invalidInputResponse.json(),
     );
 
     const wrongCredsHarness = createTestHarness({
@@ -299,11 +299,11 @@ describe("POST /api/auth/sign-in/email (US-102)", () => {
       buildSignInRequest({
         email: "ghost@example.com",
         password: "wrong-password",
-      })
+      }),
     );
 
     const wrongCredsJson = errorResponseSchema.parse(
-      await wrongCredsResponse.json()
+      await wrongCredsResponse.json(),
     );
 
     expect(invalidInputResponse.status).toBe(401);
@@ -311,7 +311,7 @@ describe("POST /api/auth/sign-in/email (US-102)", () => {
     expect(invalidInputJson).toEqual(wrongCredsJson);
     expect(wrongCredsJson.error.code).toBe("INVALID_CREDENTIALS");
     expect(wrongCredsResponse.headers.get("Cache-Control")).toBe(
-      "no-store, private"
+      "no-store, private",
     );
   });
 
@@ -330,7 +330,7 @@ describe("POST /api/auth/sign-in/email (US-102)", () => {
       buildSignInRequest({
         email: "  Siti@Example.COM ",
         password: rawPassword,
-      })
+      }),
     );
 
     expect(response.status).toBe(200);
@@ -346,7 +346,7 @@ describe("POST /api/auth/sign-in/email (US-102)", () => {
     }
 
     const forwardedBody = forwardedSignInBodySchema.parse(
-      await forwardedRequest.json()
+      await forwardedRequest.json(),
     );
 
     expect(forwardedBody).toEqual({

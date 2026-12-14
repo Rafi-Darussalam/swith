@@ -23,7 +23,7 @@ export const LatestChange = () => {
   return (
     <div
       className={cn(
-        "group/latest-change bg-background z-20 size-full justify-center rounded-lg border"
+        "group/latest-change bg-background z-20 size-full justify-center rounded-lg border",
       )}
     >
       <div className="relative flex size-full flex-col gap-1.5 overflow-hidden px-3 pt-4 pb-1">

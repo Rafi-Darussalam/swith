@@ -190,7 +190,7 @@ describe("createRateLimiter (unit)", () => {
 
     const { limiter, loggedEvents } = createUnitHarness(
       failingStore,
-      () => BASE_TIMESTAMP_MS
+      () => BASE_TIMESTAMP_MS,
     );
 
     const result = await limiter.checkRateLimit({
@@ -247,7 +247,7 @@ describe("createRateLimiter (unit)", () => {
 
     const { limiter: nearExpiryLimiter } = createUnitHarness(
       nearExpiryStore,
-      () => currentMs
+      () => currentMs,
     );
 
     const minimumClamped = await nearExpiryLimiter.checkRateLimit({

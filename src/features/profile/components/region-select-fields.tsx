@@ -21,9 +21,9 @@ const regionResponseSchema = z.object({
         z.object({
           id: z.string(),
           name: z.string(),
-        })
+        }),
       ),
-    })
+    }),
   ),
 });
 
@@ -95,7 +95,7 @@ export const RegionSelectFields = ({
         setLoadError(
           parsedError.success
             ? parsedError.data.message
-            : "Daftar wilayah gagal dimuat."
+            : "Daftar wilayah gagal dimuat.",
         );
         setIsLoading(false);
       }
@@ -156,9 +156,7 @@ export const RegionSelectFields = ({
                 onDistrictChange(value);
               }
             }}
-            disabled={
-              disabled || isLoading || loadError !== null || !regencyId
-            }
+            disabled={disabled || isLoading || loadError !== null || !regencyId}
           >
             <SelectTrigger
               id={districtSelectId}

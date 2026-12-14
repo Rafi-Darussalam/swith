@@ -33,7 +33,7 @@ export interface AuthRouteDependencies {
   };
   buildIpRateLimitKey: (action: string, headers: Headers) => string;
   checkRateLimit: (
-    input: RateLimitCheckInput
+    input: RateLimitCheckInput,
   ) => Promise<RateLimitResult> | RateLimitResult;
   getClientIp: (headers: Headers) => string;
   hashIdentifier: (value: string) => string;
@@ -65,12 +65,12 @@ const buildInvalidCredentialsResponse = () =>
       headers: {
         "Cache-Control": NO_STORE_CACHE_CONTROL,
       },
-    }
+    },
   );
 
 const getFirstValidationMessage = (
   fieldErrors: Record<string, string[] | undefined>,
-  formErrors: string[]
+  formErrors: string[],
 ) => {
   const firstFormError = formErrors.at(0);
 
@@ -116,7 +116,7 @@ export const createAuthRouteHandlers = (deps: AuthRouteDependencies) => {
           headers: {
             "Cache-Control": NO_STORE_CACHE_CONTROL,
           },
-        }
+        },
       );
     }
 
@@ -144,7 +144,7 @@ export const createAuthRouteHandlers = (deps: AuthRouteDependencies) => {
             "Cache-Control": NO_STORE_CACHE_CONTROL,
             "Retry-After": String(rateLimit.retryAfterSeconds),
           },
-        }
+        },
       );
     }
 
@@ -165,7 +165,7 @@ export const createAuthRouteHandlers = (deps: AuthRouteDependencies) => {
           headers: {
             "Cache-Control": NO_STORE_CACHE_CONTROL,
           },
-        }
+        },
       );
     }
 
@@ -203,7 +203,7 @@ export const createAuthRouteHandlers = (deps: AuthRouteDependencies) => {
             code: "VALIDATION_ERROR",
             message: getFirstValidationMessage(
               flattened.fieldErrors,
-              flattened.formErrors
+              flattened.formErrors,
             ),
             details: {
               fieldErrors: flattened.fieldErrors,
@@ -215,7 +215,7 @@ export const createAuthRouteHandlers = (deps: AuthRouteDependencies) => {
           headers: {
             "Cache-Control": NO_STORE_CACHE_CONTROL,
           },
-        }
+        },
       );
     }
 
@@ -281,7 +281,7 @@ export const createAuthRouteHandlers = (deps: AuthRouteDependencies) => {
           headers: {
             "Cache-Control": NO_STORE_CACHE_CONTROL,
           },
-        }
+        },
       );
     }
 
@@ -309,7 +309,7 @@ export const createAuthRouteHandlers = (deps: AuthRouteDependencies) => {
             "Cache-Control": NO_STORE_CACHE_CONTROL,
             "Retry-After": String(rateLimit.retryAfterSeconds),
           },
-        }
+        },
       );
     }
 

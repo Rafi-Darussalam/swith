@@ -19,7 +19,7 @@ export const MobileDock = () => {
   const pathname = usePathname();
 
   const isHidden = HIDDEN_PREFIXES.some((prefix) =>
-    pathname.startsWith(prefix)
+    pathname.startsWith(prefix),
   );
 
   if (isHidden) {

@@ -18,7 +18,7 @@ import { profileService } from "./profile-service";
 import { verificationService } from "./verification-service";
 
 export const submitSupplierProfileAction = async (
-  input: SupplierProfileInput
+  input: SupplierProfileInput,
 ) => {
   const result = await executeSafeAction(
     {
@@ -29,10 +29,10 @@ export const submitSupplierProfileAction = async (
         await profileService.submitSupplierProfile(
           actor,
           validInput,
-          requestId
+          requestId,
         ),
     },
-    input
+    input,
   );
 
   if (result.ok) {
@@ -44,7 +44,7 @@ export const submitSupplierProfileAction = async (
 };
 
 export const updateRequesterProfileAction = async (
-  input: RequesterProfileInput
+  input: RequesterProfileInput,
 ) => {
   const result = await executeSafeAction(
     {
@@ -54,7 +54,7 @@ export const updateRequesterProfileAction = async (
       handler: async ({ actor, input: validInput, requestId }) =>
         await profileService.saveRequesterProfile(actor, validInput, requestId),
     },
-    input
+    input,
   );
 
   if (result.ok) {
@@ -65,7 +65,7 @@ export const updateRequesterProfileAction = async (
 };
 
 export const decideSupplierVerificationAction = async (
-  input: DecideSupplierVerificationInput
+  input: DecideSupplierVerificationInput,
 ) => {
   const result = await executeSafeAction(
     {
@@ -76,10 +76,10 @@ export const decideSupplierVerificationAction = async (
         await verificationService.decideSupplierVerification(
           actor,
           validInput,
-          requestId
+          requestId,
         ),
     },
-    input
+    input,
   );
 
   if (result.ok) {
