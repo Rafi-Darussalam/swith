@@ -51,7 +51,7 @@ export const createVerificationStorageAdapter = ({
           "Content-Type": mimeType,
           "x-upsert": "false",
         },
-        body: bytes,
+        body: Uint8Array.from(bytes).buffer,
         cache: "no-store",
       },
     );

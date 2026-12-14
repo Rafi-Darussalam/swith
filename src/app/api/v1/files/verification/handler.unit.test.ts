@@ -49,15 +49,20 @@ const createDeps = (
   return deps;
 };
 
-const upload = (bytes: Uint8Array, name = "untrusted.bin", type = "text/plain") =>
-  new File([bytes], name, { type });
+const upload = (
+  bytes: Uint8Array,
+  name = "untrusted.bin",
+  type = "text/plain",
+) => new File([Uint8Array.from(bytes).buffer], name, { type });
 
 describe("createVerificationUploadHandler", () => {
   it.each([
     ["JPEG", JPEG, "image/jpeg"],
     ["PNG", PNG, "image/png"],
     ["PDF", PDF, "application/pdf"],
-  ])("uploads a valid %s and persists its detected metadata", async (_label, bytes, mimeType) => {
+  ])(
+    "uploads a valid %s and persists its detected metadata",
+    async (_label, bytes, mimeType) => {
     const deps = createDeps();
     const { POST } = createVerificationUploadHandler(deps);
     const response = await POST(createRequest(upload(bytes)));
@@ -68,15 +73,16 @@ describe("createVerificationUploadHandler", () => {
     expect(body.data.fileId).toMatch(/^[0-9a-f-]{36}$/u);
     expect(response.headers.get("Cache-Control")).toBe("no-store, private");
     expect(deps.uploadFile).toHaveBeenCalledOnce();
-    expect(deps.createMetadata).toHaveBeenCalledWith(
-      expect.objectContaining({
-        ownerUserId: "supplier-1",
-        mimeType,
-        sizeBytes: bytes.byteLength,
-        sha256Hash: expect.stringMatching(/^[a-f0-9]{64}$/u),
-      }),
-    );
-  });
+      expect(deps.createMetadata).toHaveBeenCalledWith(
+        expect.objectContaining({
+          ownerUserId: "supplier-1",
+          mimeType,
+          sizeBytes: bytes.byteLength,
+          sha256Hash: expect.stringMatching(/^[a-f0-9]{64}$/u),
+        }),
+      );
+    },
+  );
 
   it("rejects a missing file", async () => {
     const deps = createDeps();
@@ -89,7 +95,10 @@ describe("createVerificationUploadHandler", () => {
     const deps = createDeps();
     const request = new Request(`${ORIGIN}/upload`, {
       method: "POST",
-      headers: { origin: ORIGIN, "content-type": "multipart/form-data; boundary=broken" },
+      headers: {
+        origin: ORIGIN,
+        "content-type": "multipart/form-data; boundary=broken",
+      },
       body: "not a multipart body",
     });
     const response = await createVerificationUploadHandler(deps).POST(request);
@@ -120,7 +129,13 @@ describe("createVerificationUploadHandler", () => {
   it("rejects invalid magic bytes regardless of client MIME type", async () => {
     const deps = createDeps();
     const response = await createVerificationUploadHandler(deps).POST(
-      createRequest(upload(new TextEncoder().encode("<html>bad</html>"), "fake.jpg", "image/jpeg")),
+      createRequest(
+        upload(
+          new TextEncoder().encode("<html>bad</html>"),
+          "fake.jpg",
+          "image/jpeg",
+        ),
+      ),
     );
     expect(response.status).toBe(400);
     expect(deps.uploadFile).not.toHaveBeenCalled();
@@ -254,12 +269,16 @@ describe("createVerificationUploadHandler", () => {
     expect(response.status).toBe(500);
     expect(deps.removeFile).toHaveBeenCalledOnce();
     expect(deps.logError).toHaveBeenCalledWith(
-      expect.objectContaining({ component: "verification-upload", errorName: "Error" }),
+      expect.objectContaining({
+        component: "verification-upload",
+        errorName: "Error",
+      }),
       "Verification file metadata insert failed",
     );
   });
 
   it("logs cleanup failure without exposing sensitive details", async () => {
+    const logError = vi.fn<VerificationUploadDependencies["logError"]>();
     const deps = createDeps({
       createMetadata: vi.fn(async () => {
         throw new Error("database secret");
@@ -267,16 +286,20 @@ describe("createVerificationUploadHandler", () => {
       removeFile: vi.fn(async () => {
         throw new Error("storage credential secret");
       }),
+      logError,
     });
     const response = await createVerificationUploadHandler(deps).POST(
       createRequest(upload(JPEG)),
     );
     const responseText = await response.text();
-    const logged = JSON.stringify(deps.logError.mock.calls);
+    const logged = JSON.stringify(logError.mock.calls);
 
     expect(response.status).toBe(500);
     expect(deps.logError).toHaveBeenCalledWith(
-      expect.objectContaining({ component: "verification-upload", fileId: expect.any(String) }),
+      expect.objectContaining({
+        component: "verification-upload",
+        fileId: expect.any(String),
+      }),
       "Orphaned verification object cleanup failed",
     );
     expect(responseText).not.toContain("secret");
@@ -286,7 +309,9 @@ describe("createVerificationUploadHandler", () => {
   it("uses UUID storage names and does not trust the supplied filename", async () => {
     const deps = createDeps();
     await createVerificationUploadHandler(deps).POST(
-      createRequest(upload(JPEG, "../../credential-leak.jpg", "application/pdf")),
+      createRequest(
+        upload(JPEG, "../../credential-leak.jpg", "application/pdf"),
+      ),
     );
     const call = vi.mocked(deps.uploadFile).mock.calls[0]?.[0];
     expect(call?.storageKey).toMatch(/^[0-9a-f-]{36}\.jpg$/u);

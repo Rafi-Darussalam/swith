@@ -53,16 +53,28 @@ export interface VerificationUploadDependencies {
   ) => void;
 }
 
-const errorResponse = (status: number, code: string, message: string, headers?: HeadersInit) =>
-  NextResponse.json({ error: { code, message } }, { status, headers });
+const errorResponse = (
+  status: number,
+  code: string,
+  message: string,
+  headers?: HeadersInit,
+) => NextResponse.json({ error: { code, message } }, { status, headers });
 
 const detectFileType = (bytes: Uint8Array): AcceptedFile | null => {
-  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+  if (
+    bytes.length >= 3 &&
+    bytes[0] === 0xff &&
+    bytes[1] === 0xd8 &&
+    bytes[2] === 0xff
+  ) {
     return { mimeType: "image/jpeg", extension: "jpg" };
   }
 
   const pngMagic = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
-  if (bytes.length >= pngMagic.length && pngMagic.every((byte, index) => bytes[index] === byte)) {
+  if (
+    bytes.length >= pngMagic.length &&
+    pngMagic.every((byte, index) => bytes[index] === byte)
+  ) {
     return { mimeType: "image/png", extension: "png" };
   }
 
@@ -90,18 +102,32 @@ export const createVerificationUploadHandler = (
   const POST = async (request: Request) => {
     const requestId = randomUUID();
 
-    if (!isAllowedOrigin(request, deps.getAllowedOrigins(), deps.isProduction)) {
-      return errorResponse(403, "INVALID_ORIGIN", "Sumber permintaan tidak sah.");
+    if (
+      !isAllowedOrigin(request, deps.getAllowedOrigins(), deps.isProduction)
+    ) {
+      return errorResponse(
+        403,
+        "INVALID_ORIGIN",
+        "Sumber permintaan tidak sah.",
+      );
     }
 
     const userId = await deps.getSessionUserId(request.headers);
     if (userId === null) {
-      return errorResponse(401, "UNAUTHENTICATED", "Silakan login terlebih dahulu.");
+      return errorResponse(
+        401,
+        "UNAUTHENTICATED",
+        "Silakan login terlebih dahulu.",
+      );
     }
 
     const actor = await deps.findActor(userId);
     if (actor === null || actor.role !== "pemasok") {
-      return errorResponse(403, "FORBIDDEN", "Hanya Pemasok yang dapat mengunggah berkas.");
+      return errorResponse(
+        403,
+        "FORBIDDEN",
+        "Hanya Pemasok yang dapat mengunggah berkas.",
+      );
     }
 
     const supplierProfile = await deps.findSupplierProfile(actor.id);
@@ -153,7 +179,9 @@ export const createVerificationUploadHandler = (
       return NextResponse.json(
         {
           error: {
-            code: deniedRateLimit.unavailable ? "RATE_LIMIT_UNAVAILABLE" : "RATE_LIMITED",
+            code: deniedRateLimit.unavailable
+              ? "RATE_LIMIT_UNAVAILABLE"
+              : "RATE_LIMITED",
             message: deniedRateLimit.unavailable
               ? "Layanan unggah sementara tidak tersedia."
               : "Batas unggah tercapai. Coba lagi dalam beberapa menit.",
@@ -170,12 +198,20 @@ export const createVerificationUploadHandler = (
     try {
       formData = await request.formData();
     } catch {
-      return errorResponse(400, "VALIDATION_ERROR", "Form unggahan tidak valid.");
+      return errorResponse(
+        400,
+        "VALIDATION_ERROR",
+        "Form unggahan tidak valid.",
+      );
     }
 
     const file = formData.get("file");
     if (!(file instanceof File)) {
-      return errorResponse(400, "VALIDATION_ERROR", "Berkas wajib disertakan.");
+      return errorResponse(
+        400,
+        "VALIDATION_ERROR",
+        "Berkas wajib disertakan.",
+      );
     }
 
     if (file.size === 0 || file.size > MAX_FILE_SIZE_BYTES) {
@@ -218,7 +254,11 @@ export const createVerificationUploadHandler = (
           { component: COMPONENT, actorId: actor.id, storageStatus },
           "Verification file storage upload failed",
         );
-        return errorResponse(503, "STORAGE_UNAVAILABLE", "Berkas gagal disimpan.");
+        return errorResponse(
+          503,
+          "STORAGE_UNAVAILABLE",
+          "Berkas gagal disimpan.",
+        );
       }
 
       return errorResponse(
@@ -256,7 +296,11 @@ export const createVerificationUploadHandler = (
         "Verification file metadata insert failed",
       );
 
-      return errorResponse(500, "INTERNAL_ERROR", "Berkas gagal disimpan.");
+      return errorResponse(
+        500,
+        "INTERNAL_ERROR",
+        "Berkas gagal disimpan.",
+      );
     }
 
     return NextResponse.json(
