@@ -37,9 +37,9 @@ Setiap bagian di bawah berisi acceptance criteria untuk satu user story, diurutk
 - Akun Peminta dapat login dan menjelajah daftar barang. Bila profil belum lengkap, aksi memesan dan meminta barang diarahkan ke halaman "lengkapi profil" (US-103).
 - Login yang gagal menampilkan pesan yang sama, apa pun penyebabnya (email tidak terdaftar atau kata sandi salah). Pesan tidak menyebut mana yang salah (SR-005).
 - Kata sandi yang sama persis dengan yang didaftarkan selalu berhasil login, tanpa pemotongan atau perubahan huruf (SR-011).
-- Lebih dari [5] login gagal dalam [15] menit dari klien yang sama ditolak sementara. Pesan penolakan tidak bergantung pada apakah email terdaftar. Login valid bisa dilakukan lagi setelah jendela waktu berlalu, dan akun tidak terkunci permanen (SR-001).
+- Lebih dari 5 login gagal dalam 15 menit dari klien yang sama ditolak sementara. Pesan penolakan tidak bergantung pada apakah email terdaftar. Login valid bisa dilakukan lagi setelah jendela waktu berlalu, dan akun tidak terkunci permanen (SR-001).
 - Setelah logout, sesi lama tidak bisa dipakai lagi, dan tombol back tidak memungkinkan aksi terautentikasi (SR-002).
-- Sesi berakhir setelah [7] hari tanpa aktivitas, lalu pengguna diarahkan ke login (SR-006).
+- Sesi berakhir setelah 7 hari tanpa aktivitas, lalu pengguna diarahkan ke login (SR-006).
 - Aplikasi hanya dapat diakses lewat HTTPS (SR-010).
 - Sesi pengguna tidak dapat dibaca oleh skrip di halaman (SR-007).
 
@@ -62,9 +62,9 @@ Profil memiliki dua jalur menurut peran. Pemasok melalui verifikasi Admin. Pemin
 
 - Semua field wajib: nama usaha, jenis usaha, kota/kabupaten dan kecamatan, kontak (WhatsApp), dan berkas pendukung identitas usaha.
 - Jenis usaha dipilih dari daftar, tidak diketik bebas: Pabrik, Toko, Bengkel, Lainnya.
-- Berkas pendukung berjumlah 1 sampai 3 per profil, berupa foto tempat usaha atau dokumen usaha (misalnya NIB). Jenis berkas yang diterima hanya JPG, PNG, atau PDF, dengan ukuran maksimal [4 MB] per berkas. Formulir menjelaskan jenis berkas yang diterima dan bahwa KTP pribadi tidak diminta (SR-025).
+- Berkas pendukung berjumlah 1 sampai 3 per profil, berupa foto tempat usaha atau dokumen usaha (misalnya NIB). Jenis berkas yang diterima hanya JPG, PNG, atau PDF, dengan ukuran maksimal 4 MB per berkas. Formulir menjelaskan jenis berkas yang diterima dan bahwa KTP pribadi tidak diminta (SR-025).
 - Ekstensi berkas harus sesuai dengan isinya. Berkas yang tidak lolos ditolak dengan pesan yang jelas. Nama berkas di server dibuat oleh sistem, berkas tidak pernah dijalankan, dan berkas disajikan sebagai unduhan, bukan ditampilkan sebagai halaman (SR-025).
-- Unggahan berulang dari klien yang sama dalam waktu singkat ditolak sementara. Angka batas [10] unggahan dalam [10] menit ditentukan di ADR (SR-031).
+- Unggahan berulang dari klien yang sama dalam waktu singkat ditolak sementara. Angka batas 10 unggahan dalam 10 menit ditentukan di ADR (SR-031).
 - Di halaman publik hanya nama usaha, jenis usaha, kota/kecamatan, dan lencana terverifikasi yang dapat tampil. WhatsApp dan berkas tidak pernah tampil di sana (SR-027).
 - Profil hanya dapat dikirim jika belum pernah dikirim atau setelah ditolak. Pemasok yang sudah terverifikasi mengubah profil lewat revisi (US-105) (SR-030).
 - Setelah dikirim, profil masuk ke antrean verifikasi Admin. Akun yang belum mengirim profil tidak muncul di antrean, dan halaman status verifikasinya menampilkan "lengkapi profil".
@@ -117,7 +117,7 @@ Profil memiliki dua jalur menurut peran. Pemasok melalui verifikasi Admin. Pemin
 - Hanya pemilik profil yang dapat mengubahnya. Identitas pemilik ditentukan dari sesi, bukan dari data yang dikirim klien. Pengguna lain, walaupun sudah login dan mengetahui alamat atau ID-nya, ditolak (SR-037).
 - Permintaan edit hanya menerima field profil yang diizinkan. Peran, status, ID pengguna, ID profil, ID revisi, dan tanggal yang dikirim klien ditolak atau diabaikan (SR-038).
 - Sebelum menyimpan perubahan pada profil yang sudah ada, pengguna memasukkan ulang kata sandinya. Kata sandi yang salah membuat perubahan ditolak. Pengisian profil pertama tidak memerlukan ini (SR-042).
-- Lebih dari [3] perubahan (revisi atau simpan profil) dalam [24] jam dari akun yang sama ditolak sementara dengan pesan yang jelas. Setelah jendela waktu berlalu, perubahan dapat dikirim lagi. Angka ditentukan di ADR (SR-041).
+- Lebih dari 3 perubahan (revisi atau simpan profil) dalam 24 jam dari akun yang sama ditolak sementara dengan pesan yang jelas. Setelah jendela waktu berlalu, perubahan dapat dikirim lagi. Angka ditentukan di ADR (SR-041).
 - Permintaan yang mengubah data hanya diterima dari aplikasi ini sendiri, bukan dari situs lain (SR-035).
 
 ---
@@ -126,9 +126,9 @@ Profil memiliki dua jalur menurut peran. Pemasok melalui verifikasi Admin. Pemin
 
 ### US-201: Posting barang
 
-- Data barang: jenis (bahan sisa produksi, barang berlebih, atau barang bekas layak pakai), pilihan jual atau gratis, nama, deskripsi, foto (minimal satu), jumlah dan satuan, harga per satuan (jika dijual), dan lokasi (kota/kecamatan).
+- Data barang: jenis (bahan sisa produksi, barang berlebih, atau barang bekas layak pakai), pilihan jual atau gratis, nama, deskripsi, foto (minimal satu, maksimal 5), jumlah dan satuan, harga per satuan (jika dijual), dan lokasi (kota/kecamatan).
 - Validasi seluruh data barang dilakukan di server, termasuk nilai pilihan, format, dan kolom wajib (SR-058).
-- Foto barang hanya berupa JPG atau PNG, maksimal [5 MB] per foto. Jenis dan isi berkas serta ukuran divalidasi; nama dan lokasi penyimpanan dibuat oleh sistem (SR-059).
+- Foto barang hanya berupa JPG atau PNG, maksimal 4 MB per foto. Jenis dan isi berkas serta ukuran divalidasi; nama dan lokasi penyimpanan dibuat oleh sistem (SR-059).
 - Hanya Pemasok terverifikasi yang dapat memposting. Pemeriksaan status verifikasi dilakukan di server, bukan hanya dengan menyembunyikan tombol posting (SR-060).
 - Permintaan yang mengubah data hanya diterima dari aplikasi ini sendiri, bukan dari situs lain (SR-035).
 - Barang yang diposting muncul di daftar barang publik.
@@ -142,7 +142,7 @@ Profil memiliki dua jalur menurut peran. Pemasok melalui verifikasi Admin. Pemin
 
 - Pemasok dapat mengubah data barang pada postingannya sendiri. Pemeriksaan kepemilikan dilakukan di server; postingan milik Pemasok lain tidak dapat diubah (SR-060).
 - Pilihan jual atau gratis dan satuan tidak dapat diubah selama ada permintaan "Menunggu" atau "Disetujui" pada barang itu. Setelah semua permintaan berakhir, perubahan dapat dilakukan (SR-057).
-- Data barang yang diubah tetap melewati validasi server (SR-058). Unggahan foto baru atau penggantian foto mengikuti kontrol keamanan unggahan foto barang (SR-059).
+- Data barang yang diubah tetap melewati validasi server (SR-058). Unggahan foto baru atau penggantian foto mengikuti kontrol keamanan unggahan foto barang (SR-059). Setelah perubahan, jumlah foto tetap 1 sampai 5 per postingan.
 - Perubahan stok ditolak bila stok sudah berubah sejak formulir dimuat; formulir menampilkan stok terbaru (SR-047).
 - Perubahan barang tidak mengubah salinan barang pada permintaan yang sudah dibuat atau harga pesanan yang sudah berjalan (SR-045, SR-401-02).
 - Permintaan yang mengubah data hanya diterima dari aplikasi ini sendiri, bukan dari situs lain (SR-035).
