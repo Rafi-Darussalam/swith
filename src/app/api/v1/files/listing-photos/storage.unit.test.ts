@@ -22,20 +22,26 @@ describe("createListingPhotoStorage", () => {
   it.each([
     ["production", { NODE_ENV: "production" }],
     ["test", { NODE_ENV: "test" }],
-  ])("rejects missing durable storage configuration in %s", async (_name, env) => {
+  ])(
+    "rejects missing durable storage configuration in %s",
+    async (_name, env) => {
     const writeLocalFile = vi.fn(async () => {});
     const save = createListingPhotoStorage({ env, writeLocalFile });
 
     await expect(
       save({ storageKey: STORAGE_KEY, bytes: BYTES, mimeType: "image/jpeg" }),
     ).rejects.toThrow("Supabase Storage configuration is required");
-    expect(writeLocalFile).not.toHaveBeenCalled();
-  });
+      expect(writeLocalFile).not.toHaveBeenCalled();
+    },
+  );
 
   it("rejects partial Supabase configuration without local fallback", async () => {
     const writeLocalFile = vi.fn(async () => {});
     const save = createListingPhotoStorage({
-      env: { NODE_ENV: "development", SUPABASE_URL: "https://project.supabase.co" },
+      env: {
+        NODE_ENV: "development",
+        SUPABASE_URL: "https://project.supabase.co",
+      },
       writeLocalFile,
     });
 
@@ -94,7 +100,11 @@ describe("createListingPhotoStorage", () => {
     });
 
     await expect(
-      save({ storageKey: "../secret.jpg", bytes: BYTES, mimeType: "image/jpeg" }),
+      save({
+        storageKey: "../secret.jpg",
+        bytes: BYTES,
+        mimeType: "image/jpeg",
+      }),
     ).rejects.toThrow("Invalid listing photo storage key");
     expect(writeLocalFile).not.toHaveBeenCalled();
   });
