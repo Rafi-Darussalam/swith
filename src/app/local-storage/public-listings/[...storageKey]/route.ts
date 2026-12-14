@@ -1,7 +1,9 @@
-import { readFile } from "node:fs/promises";
+import { readFile, realpath } from "node:fs/promises";
 import path from "node:path";
 
 import { NextResponse } from "next/server";
+
+export const runtime = "nodejs";
 
 const MIME_TYPES = {
   jpg: "image/jpeg",
@@ -47,7 +49,17 @@ export const GET = async (_request: Request, context: RouteContext) => {
   }
 
   try {
-    const bytes = await readFile(target);
+    const realRoot = await realpath(root);
+    const realTarget = await realpath(target);
+
+    if (!realTarget.startsWith(`${realRoot}${path.sep}`)) {
+      return NextResponse.json(
+        { error: { code: "NOT_FOUND", message: "Foto tidak ditemukan." } },
+        { status: 404 },
+      );
+    }
+
+    const bytes = await readFile(realTarget);
     const extension = path.extname(target).slice(1).toLowerCase() as
       keyof typeof MIME_TYPES;
 
