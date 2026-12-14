@@ -18,7 +18,11 @@ describe("local listing photo serving route", () => {
   const previousNodeEnv = process.env.NODE_ENV;
 
   afterEach(async () => {
-    process.env.NODE_ENV = previousNodeEnv;
+    if (previousNodeEnv === undefined) {
+      delete process.env.NODE_ENV;
+    } else {
+      process.env.NODE_ENV = previousNodeEnv;
+    }
     await rm(path.join(STORAGE_ROOT, "listings", `${PHOTO_ID}.jpg`), { force: true });
   });
 
