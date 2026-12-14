@@ -8,11 +8,11 @@ import { prisma } from "@/lib/prisma";
 export interface PublicListingsQueryParams {
   page: number;
   limit: number;
-  type?: ListingType;
-  category?: ListingCategory;
-  regencyId?: string;
-  districtId?: string;
-  q?: string;
+  type: ListingType | undefined;
+  category: ListingCategory | undefined;
+  regencyId: string | undefined;
+  districtId: string | undefined;
+  q: string | undefined;
 }
 
 export const findActiveRegencyById = async (id: string) =>
