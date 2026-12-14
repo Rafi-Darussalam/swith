@@ -178,4 +178,21 @@ describe("createListingPhotoUploadHandler", () => {
     expect(response.status).toBe(429);
     expect(response.headers.get("Retry-After")).toBe("120");
   });
+  it("returns 503 when storage fails and does not report a successful upload", async () => {
+    const deps = createDeps({
+      saveFile: async () => {
+        throw new Error("storage unavailable");
+      },
+    });
+    const { POST } = createListingPhotoUploadHandler(deps);
+    const file = new File([VALID_JPEG_BYTES], "item.jpg", { type: "image/jpeg" });
+
+    const response = await POST(createUploadRequest(file));
+
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toMatchObject({
+      error: { code: "STORAGE_UNAVAILABLE" },
+    });
+  });
+
 });
