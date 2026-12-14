@@ -59,8 +59,6 @@ const toSafePriceNumber = (value: bigint | null) => {
 export const getPublicListingDetail = async (id: string) => {
   const listing = await findPublicListingDetailById(id);
 
-
-
   if (listing === null) {
     return null;
   }
