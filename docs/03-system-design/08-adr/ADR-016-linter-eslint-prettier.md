@@ -1,0 +1,32 @@
+# ADR-016: Linter & Formatter Menggunakan ESLint + Prettier
+
+- **ID:** `ADR-016`
+- **Status:** `Accepted`
+- **Konteks:** Proyek membutuhkan _linting_ dan _formatting_ kode JavaScript/TypeScript yang konsisten, matang, dan didukung penuh oleh ekosistem Next.js, React, TanStack Query, Vitest, serta Playwright—baik untuk pengembangan manual, integrasi IDE, maupun alur kerja berbantuan AI _coding agent_. Pengecekan tipe penuh (_typecheck_) di CI tetap dijalankan menggunakan `tsc --noEmit`, sementara ESLint + Prettier berfokus pada kualitas kode, pencegahan bug spesifik framework/library, dan konsistensi format.
+- **Pernyataan Masalah:** _Toolchain_ linter dan formatter apa yang digunakan untuk menjaga kualitas dan konsistensi kode secara otomatis dengan dukungan ekosistem plugin yang luas dan mudah dipelihara?
+- **Keputusan:**
+  - Menggunakan **ESLint** (flat config di `eslint.config.mjs`) dan **Prettier** (`.prettierrc`, `.prettierignore`) yang diselaraskan melalui `eslint-config-prettier/flat` agar aturan _formatting_ dan _linting_ tidak saling bertabrakan.
+  - Mengaktifkan preset dan plugin resmi yang sesuai dengan _tech stack_ Swith:
+    - `eslint-config-next/core-web-vitals` dan `eslint-config-next/typescript` untuk aturan Next.js, React 19, React Hooks, aksesibilitas (`jsx-a11y`), import, dan TypeScript.
+    - `@tanstack/eslint-plugin-query` (`flat/recommended`) untuk mencegah kesalahan penggunaan TanStack Query v5 ([ADR-012](./ADR-012-data-fetching-tanstack-query.md)).
+    - `@vitest/eslint-plugin` (`recommended`) khusus untuk file unit & integration test (`src/**/*.test.{ts,tsx}`, `test/**/*.test.{ts,tsx}`, [ADR-014](./ADR-014-unit-testing-vitest.md)), dengan pengecualian `vitest/no-conditional-expect: "off"` untuk mendukung pola _type narrowing_ pada _discriminated union_ (`ActionResult` / Zod `safeParse`) setelah guard assertion eksplisit.
+    - `eslint-plugin-playwright` (`flat/recommended`) khusus untuk pengujian E2E di `e2e/**/*.{ts,tsx,js,jsx}` ([ADR-015](./ADR-015-e2e-testing-playwright.md)).
+    - Penyesuaian `@typescript-eslint/no-unused-vars` untuk mengabaikan variabel, argumen, atau properti hasil destructuring yang diawali `_`.
+  - Menambahkan aturan _ignore_ / pengecualian pada `eslint.config.mjs` dan `.prettierignore` untuk menghindari error pada kode bawaan library atau hasil _generate_:
+    - `src/components/ui/**` (komponen _copy-and-own_ dari `shadcn/ui`, [ADR-013](./ADR-013-ui-components-shadcn-ui.md)) dan `src/components/motion/**`.
+    - Hasil _generate_ Prisma 7 (`src/generated/**`) serta folder _build_ (`.next/**`, `out/**`, `build/**`, `coverage/`).
+    - Berkas dokumentasi dan konfigurasi (`docs/**`, `.github/**`, `prisma/**`, `*.config.*`).
+  - Menggunakan `pnpm check` (`pnpm lint && pnpm format:check`) pada _pipeline_ CI/CD untuk validasi tanpa modifikasi berkas (bersamaan dengan `pnpm typecheck` / `tsc --noEmit`), `pnpm fix` (`pnpm lint:fix && pnpm format`) pada lingkungan lokal, serta Git hook `pre-commit` melalui **Lefthook** (`lefthook.yml`) untuk menjalankan `eslint --fix` dan `prettier --write` pada _staged files_.
+- **Alternatif yang Dipertimbangkan:**
+  - _Ultracite + Oxlint / Oxfmt_: Sangat cepat karena berbasis Rust dan _zero-config_, sempat digunakan di awal proyek. Namun, ekosistem plugin pihak ketiga (termasuk integrasi IDE/editor dan format konsisten lintas tool) masih berkembang dan terlalu bergantung pada preset eksternal, sehingga proyek beralih ke ESLint + Prettier agar lebih standar dan fleksibel.
+  - _Biome_: Cepat dan terintegrasi dalam satu biner, namun belum memiliki dukungan plugin resmi selengkap ESLint untuk ekosistem spesifik proyek (Next.js, TanStack Query, Vitest, dan Playwright).
+- **Konsekuensi:**
+  - **Positif:** Ekosistem sangat matang dengan dukungan plugin resmi untuk seluruh stack proyek, integrasi VS Code (`esbenp.prettier-vscode` & ESLint) stabil, aturan mudah dikustomisasi secara eksplisit melalui ESLint flat config, dan familier bagi mayoritas kontributor.
+  - **Negatif & Mitigasi:** Kecepatan eksekusi ESLint + Prettier lebih lambat dibanding linter berbasis Rust pada basis kode besar. Mitigasi dilakukan dengan membatasi _pre-commit hook_ Lefthook hanya pada `{staged_files}` serta mengecualikan folder hasil _generate_ dan _build_.
+- **Dokumen Terkait:**
+  - [07-infrastructure/001-technology-stack.md](../07-infrastructure/001-technology-stack.md)
+  - [07-infrastructure/003-deployment-and-ci-cd.md](../07-infrastructure/003-deployment-and-ci-cd.md)
+  - [ADR-012: Data Fetching (TanStack Query)](./ADR-012-data-fetching-tanstack-query.md)
+  - [ADR-013: UI Components (shadcn/ui)](./ADR-013-ui-components-shadcn-ui.md)
+  - [ADR-014: Unit & Integration Testing (Vitest)](./ADR-014-unit-testing-vitest.md)
+  - [ADR-015: E2E Testing (Playwright)](./ADR-015-e2e-testing-playwright.md)

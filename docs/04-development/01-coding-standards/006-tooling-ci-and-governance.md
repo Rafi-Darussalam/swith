@@ -34,4 +34,4 @@
 
 - `docs/03-system-design/08-adr/ADR-014-unit-testing-vitest.md`
 - `docs/03-system-design/08-adr/ADR-015-e2e-testing-playwright.md`
-- `docs/03-system-design/08-adr/ADR-016-linter-ultracite-oxlint.md`
+- `docs/03-system-design/08-adr/ADR-016-linter-eslint-prettier.md`
