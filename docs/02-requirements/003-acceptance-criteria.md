@@ -22,7 +22,7 @@ Setiap bagian di bawah berisi acceptance criteria untuk satu user story, diurutk
 - Kata sandi tidak dipotong atau diubah (misalnya huruf besar/kecil) saat registrasi maupun login. Kata sandi yang sama persis dengan yang didaftarkan selalu berhasil login, termasuk yang 64 sampai 128 karakter dengan unicode dan spasi (SR-011).
 - Kata sandi tidak pernah disimpan dalam bentuk aslinya, hanya sebagai hash (SR-012).
 - Kolom kata sandi menyembunyikan karakter, mengizinkan paste, dan kompatibel dengan pengelola kata sandi (SR-013).
-- Pendaftaran berulang dalam waktu singkat dari klien yang sama ditolak sementara. Angka batas ditentukan di ADR (SR-016).
+- Pendaftaran berulang dalam waktu singkat dari IP yang sama ditolak sementara. Angka batas ditentukan di ADR (SR-016).
 - Tidak ada akun Admin dengan kredensial bawaan. Akun Admin pertama dibuat lewat proses terkontrol, bukan pendaftaran publik (SR-014).
 
 ### US-102: Login dan logout
@@ -37,7 +37,7 @@ Setiap bagian di bawah berisi acceptance criteria untuk satu user story, diurutk
 - Akun Peminta dapat login dan menjelajah daftar barang. Bila profil belum lengkap, aksi memesan dan meminta barang diarahkan ke halaman "lengkapi profil" (US-103).
 - Login yang gagal menampilkan pesan yang sama, apa pun penyebabnya (email tidak terdaftar atau kata sandi salah). Pesan tidak menyebut mana yang salah (SR-005).
 - Kata sandi yang sama persis dengan yang didaftarkan selalu berhasil login, tanpa pemotongan atau perubahan huruf (SR-011).
-- Lebih dari 5 login gagal dalam 15 menit dari klien yang sama ditolak sementara. Pesan penolakan tidak bergantung pada apakah email terdaftar. Login valid bisa dilakukan lagi setelah jendela waktu berlalu, dan akun tidak terkunci permanen (SR-001).
+- Lebih dari 5 percobaan login gagal dalam 15 menit dari IP yang sama ditolak sementara. Pesan penolakan tidak bergantung pada apakah email terdaftar. Login valid bisa dilakukan lagi setelah jendela waktu berlalu, dan akun tidak terkunci permanen (SR-001).
 - Setelah logout, sesi lama tidak bisa dipakai lagi, dan tombol back tidak memungkinkan aksi terautentikasi (SR-002).
 - Sesi berakhir setelah 7 hari tanpa aktivitas, lalu pengguna diarahkan ke login (SR-006).
 - Aplikasi hanya dapat diakses lewat HTTPS (SR-010).
@@ -64,7 +64,7 @@ Profil memiliki dua jalur menurut peran. Pemasok melalui verifikasi Admin. Pemin
 - Jenis usaha dipilih dari daftar, tidak diketik bebas: Pabrik, Toko, Bengkel, Lainnya.
 - Berkas pendukung berjumlah 1 sampai 3 per profil, berupa foto tempat usaha atau dokumen usaha (misalnya NIB). Jenis berkas yang diterima hanya JPG, PNG, atau PDF, dengan ukuran maksimal 4 MB per berkas. Formulir menjelaskan jenis berkas yang diterima dan bahwa KTP pribadi tidak diminta (SR-025).
 - Ekstensi berkas harus sesuai dengan isinya. Berkas yang tidak lolos ditolak dengan pesan yang jelas. Nama berkas di server dibuat oleh sistem, berkas tidak pernah dijalankan, dan berkas disajikan sebagai unduhan, bukan ditampilkan sebagai halaman (SR-025).
-- Unggahan berulang dari klien yang sama dalam waktu singkat ditolak sementara. Angka batas 10 unggahan dalam 10 menit ditentukan di ADR (SR-031).
+- Lebih dari 10 unggahan dalam 10 menit dari IP yang sama ditolak sementara. Angka batas ditentukan di ADR (SR-031).
 - Di halaman publik hanya nama usaha, jenis usaha, kota/kecamatan, dan lencana terverifikasi yang dapat tampil. WhatsApp dan berkas tidak pernah tampil di sana (SR-027).
 - Profil hanya dapat dikirim jika belum pernah dikirim atau setelah ditolak. Pemasok yang sudah terverifikasi mengubah profil lewat revisi (US-105) (SR-030).
 - Setelah dikirim, profil masuk ke antrean verifikasi Admin. Akun yang belum mengirim profil tidak muncul di antrean, dan halaman status verifikasinya menampilkan "lengkapi profil".
