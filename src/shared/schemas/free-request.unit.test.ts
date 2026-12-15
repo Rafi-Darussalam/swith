@@ -280,8 +280,7 @@ describe("US502 action input schemas", () => {
   it("normalizes an empty or whitespace-only rejection reason to null", async () => {
     const { rejectFreeRequestSchema } = await import("./free-request");
 
-    for (const rejectionReason of ["", "  
-	  ", null]) {
+    for (const rejectionReason of ["", "    ", null]) {
       const result = rejectFreeRequestSchema.safeParse({
         freeRequestId: VALID_FREE_REQUEST_ID,
         rejectionReason,

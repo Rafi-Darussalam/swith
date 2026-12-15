@@ -77,11 +77,11 @@ const CANCELLED_OUTPUT = {
 const expectFreeRequestPathsRevalidated = () => {
   expect(actionMocks.revalidatePath).toHaveBeenNthCalledWith(
     1,
-    \`/supplier/listings/\${LISTING_ID}/requests\`,
+    `/supplier/listings/${LISTING_ID}/requests`,
   );
   expect(actionMocks.revalidatePath).toHaveBeenNthCalledWith(
     2,
-    \`/listings/\${LISTING_ID}\`,
+    `/listings/${LISTING_ID}`,
   );
   expect(actionMocks.revalidatePath).toHaveBeenNthCalledWith(
     3,
@@ -89,7 +89,7 @@ const expectFreeRequestPathsRevalidated = () => {
   );
   expect(actionMocks.revalidatePath).toHaveBeenNthCalledWith(
     4,
-    \`/supplier/listings/\${LISTING_ID}/edit\`,
+    `/supplier/listings/${LISTING_ID}/edit`,
   );
 };
 

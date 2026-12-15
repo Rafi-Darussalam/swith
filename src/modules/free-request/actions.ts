@@ -28,13 +28,13 @@ type CancelFreeRequestApprovalActionInput = z.input<
 >;
 
 const revalidateFreeRequestViews = (listingId: string) => {
-  revalidatePath(\`/supplier/listings/\${listingId}/requests\`);
-  revalidatePath(\`/listings/\${listingId}\`);
+  revalidatePath(`/supplier/listings/${listingId}/requests`);
+  revalidatePath(`/listings/${listingId}`);
 
   // These supplier pages currently exist in the App Router and display
   // listing data that changes as a result of approval decisions.
   revalidatePath("/supplier/listings");
-  revalidatePath(\`/supplier/listings/\${listingId}/edit\`);
+  revalidatePath(`/supplier/listings/${listingId}/edit`);
 };
 
 export const createFreeRequestAction = async (
@@ -57,7 +57,7 @@ export const createFreeRequestAction = async (
 
   if (result.ok) {
     revalidatePath("/free-requests");
-    revalidatePath(\`/listings/\${result.data.listingId}\`);
+    revalidatePath(`/listings/${result.data.listingId}`);
   }
 
   // TanStack Query is browser-owned: the calling mutation's onSuccess must
