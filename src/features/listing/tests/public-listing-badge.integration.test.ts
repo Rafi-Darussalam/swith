@@ -33,6 +33,19 @@ let privateVerificationFileId: string | null = null;
 const PENDING_REVISION_BUSINESS_NAME = "CV Pending Revision " + RUN_TAG;
 const ACTIVE_REVISION_BUSINESS_NAME = "CV Active Profile " + RUN_TAG;
 
+const VERIFICATION_STATUS_BY_SUBMISSION_STATUS = {
+  pending: "pending",
+  approved: "verified",
+  rejected: "rejected",
+} as const;
+
+const EXPECTED_BUSINESS_NAMES: Record<SupplierCase, string> = {
+  verified: "CV Verified " + RUN_TAG,
+  pending: "",
+  rejected: "",
+  revised: ACTIVE_REVISION_BUSINESS_NAME,
+};
+
 const publicSupplierSchema = z.strictObject({
   businessName: z.string(),
   businessType: z.enum(["pabrik", "toko", "bengkel", "lainnya"]),
@@ -171,12 +184,7 @@ describe("Public supplier verification badge (US303 integration)", () => {
       const profile = await prisma.supplierProfile.create({
         data: {
           userId,
-          verificationStatus:
-            status === "approved"
-              ? "verified"
-              : status === "pending"
-                ? "pending"
-                : "rejected",
+          verificationStatus: VERIFICATION_STATUS_BY_SUBMISSION_STATUS[status],
         },
       });
 
@@ -414,11 +422,7 @@ describe("Public supplier verification badge (US303 integration)", () => {
         matchingListing?.supplier.isVerified,
       );
       expect(body.data.supplier.businessName).toBe(
-        key === "revised"
-          ? ACTIVE_REVISION_BUSINESS_NAME
-          : key === "verified"
-            ? "CV Verified " + RUN_TAG
-            : "",
+        EXPECTED_BUSINESS_NAMES[key],
       );
 
       if (key === "revised") {
