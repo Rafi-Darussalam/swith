@@ -16,6 +16,7 @@ export const CATEGORY_LABELS: Record<ListingCategory, string> = {
   bahan_sisa_produksi: "Bahan Sisa Produksi",
   barang_berlebih: "Barang Berlebih",
   barang_bekas_layak_pakai: "Barang Bekas Layak Pakai",
+  bahan_sisa_makanan: "Bahan Sisa Makanan",
 };
 
 export const CATEGORY_OPTIONS: { value: ListingCategory; label: string }[] = [
@@ -117,6 +118,104 @@ export const DUMMY_EXPLORE_LISTINGS: PublicListingItem[] = [
     supplier: {
       businessName: "Bengkel Kulit Cibaduyut",
       businessType: "bengkel",
+      isVerified: true,
+    },
+  },
+];
+
+export const DUMMY_FOOD_EXPLORE_LISTINGS: PublicListingItem[] = [
+  {
+    id: "dummy-food-01",
+    title: "Roti Tawar & Croissant Surplus Bakery Hari Ini",
+    category: "bahan_sisa_makanan",
+    listingType: "paid",
+    stockQuantity: 25,
+    unit: "box",
+    pricePerUnit: 15_000,
+    location: {
+      regencyName: "Kota Bandung",
+      districtName: "Cicendo",
+    },
+    thumbnailUrl: "/images/explore/surplus-bakery.jpg",
+    supplier: {
+      businessName: "Artisan Bakery Braga",
+      businessType: "toko",
+      isVerified: true,
+    },
+  },
+  {
+    id: "dummy-food-02",
+    title: "Sayur Segar Sortiran Restoran (Wortel, Brokoli, Sawi)",
+    category: "bahan_sisa_makanan",
+    listingType: "paid",
+    stockQuantity: 40,
+    unit: "kg",
+    pricePerUnit: 8000,
+    location: {
+      regencyName: "Kota Bandung",
+      districtName: "Coblong",
+    },
+    thumbnailUrl: "/images/explore/surplus-vegetables.jpg",
+    supplier: {
+      businessName: "Dapur Hijau Lembang",
+      businessType: "toko",
+      isVerified: true,
+    },
+  },
+  {
+    id: "dummy-food-03",
+    title: "Ampas Tahu Segar Bahan Olahan & Pakan Ternak",
+    category: "bahan_sisa_makanan",
+    listingType: "free",
+    stockQuantity: 60,
+    unit: "kg",
+    pricePerUnit: null,
+    location: {
+      regencyName: "Kota Bandung",
+      districtName: "Bojongloa Kaler",
+    },
+    thumbnailUrl: "/images/explore/surplus-okara.jpg",
+    supplier: {
+      businessName: "Pabrik Tahu Cibuntu Jaya",
+      businessType: "pabrik",
+      isVerified: true,
+    },
+  },
+  {
+    id: "dummy-food-04",
+    title: "Tepung Terigu Protein Sedang Kemasan Sak Berlebih",
+    category: "bahan_sisa_makanan",
+    listingType: "paid",
+    stockQuantity: 100,
+    unit: "kg",
+    pricePerUnit: 11_500,
+    location: {
+      regencyName: "Kota Bandung",
+      districtName: "Andir",
+    },
+    thumbnailUrl: "/images/explore/surplus-flour.jpg",
+    supplier: {
+      businessName: "CV Boga Priangan",
+      businessType: "pabrik",
+      isVerified: true,
+    },
+  },
+  {
+    id: "dummy-food-05",
+    title: "Buah Sortiran Pasar Layak Olah (Mangga, Pisang, Pepaya)",
+    category: "bahan_sisa_makanan",
+    listingType: "free",
+    stockQuantity: 35,
+    unit: "kg",
+    pricePerUnit: null,
+    location: {
+      regencyName: "Kota Bandung",
+      districtName: "Sukajadi",
+    },
+    thumbnailUrl: "/images/explore/surplus-fruits.jpg",
+    supplier: {
+      businessName: "Segar Buah Nusantara",
+      businessType: "toko",
       isVerified: true,
     },
   },
