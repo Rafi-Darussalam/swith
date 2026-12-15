@@ -1,13 +1,16 @@
 import { z } from "zod";
 
-import type { Prisma } from "@/generated/prisma/client";
 import type {
   BusinessType,
   ListingCategory,
   ListingType,
 } from "@/generated/prisma/enums";
-import { prisma } from "@/lib/prisma";
 import { buildListingPhotoUrl } from "@/lib/listings/listing-photo-url";
+import {
+  findActiveDistrictById,
+  findActiveRegencyById,
+  findPublicListings,
+} from "@/modules/listing/public-listing-queries";
 
 const DEFAULT_PAGE = 1;
 const MAX_PAGE = 1000;
@@ -100,10 +103,7 @@ const validateRegionFilters = async (
   districtId: string | undefined,
 ) => {
   if (regencyId !== undefined && regencyId !== "") {
-    const regency = await prisma.regency.findFirst({
-      where: { id: regencyId, isActive: true },
-      select: { id: true },
-    });
+    const regency = await findActiveRegencyById(regencyId);
 
     if (regency === null) {
       throw new PublicListingsValidationError(
@@ -113,19 +113,7 @@ const validateRegionFilters = async (
   }
 
   if (districtId !== undefined && districtId !== "") {
-    const districtWhere: Prisma.DistrictWhereInput = {
-      id: districtId,
-      isActive: true,
-    };
-
-    if (regencyId !== undefined && regencyId !== "") {
-      districtWhere.regencyId = regencyId;
-    }
-
-    const district = await prisma.district.findFirst({
-      where: districtWhere,
-      select: { id: true },
-    });
+    const district = await findActiveDistrictById(districtId, regencyId);
 
     if (district === null) {
       throw new PublicListingsValidationError(
@@ -140,81 +128,15 @@ export const getPublicListings = async (query: PublicListingsQuery) => {
 
   await validateRegionFilters(regencyId, districtId);
 
-  const skip = (page - 1) * limit;
-
-  const where: Prisma.ListingWhereInput = {
-    status: "active",
-  };
-
-  if (type !== undefined) {
-    where.listingType = type;
-  }
-
-  if (category !== undefined) {
-    where.category = category;
-  }
-
-  if (regencyId !== undefined && regencyId !== "") {
-    where.regencyId = regencyId;
-  }
-
-  if (districtId !== undefined && districtId !== "") {
-    where.districtId = districtId;
-  }
-
-  const trimmedQuery = q?.trim();
-
-  if (trimmedQuery !== undefined && trimmedQuery !== "") {
-    where.OR = [
-      { title: { contains: trimmedQuery, mode: "insensitive" } },
-      { description: { contains: trimmedQuery, mode: "insensitive" } },
-    ];
-  }
-
-  const [listings, total] = await Promise.all([
-    prisma.listing.findMany({
-      where,
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      skip,
-      take: limit,
-      select: {
-        id: true,
-        title: true,
-        category: true,
-        listingType: true,
-        stockQuantity: true,
-        unit: true,
-        pricePerUnit: true,
-        regency: {
-          select: { name: true },
-        },
-        district: {
-          select: { name: true },
-        },
-        photos: {
-          orderBy: { sortOrder: "asc" },
-          take: 1,
-          select: { storageKey: true },
-        },
-        supplier: {
-          select: {
-            supplierProfile: {
-              select: {
-                verificationStatus: true,
-                activeSubmission: {
-                  select: {
-                    businessName: true,
-                    businessType: true,
-                  },
-                },
-              },
-            },
-          },
-        },
-      },
-    }),
-    prisma.listing.count({ where }),
-  ]);
+  const [listings, total] = await findPublicListings({
+    page,
+    limit,
+    type,
+    category,
+    regencyId,
+    districtId,
+    q,
+  });
 
   const data: PublicListingItem[] = listings.map((item) => {
     const profile = item.supplier.supplierProfile;
