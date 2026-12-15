@@ -40,7 +40,6 @@ export const createFreeRequestSchema = z.strictObject({
   note: noteSchema,
 });
 
-
 const freeRequestIdSchema = z.uuid("ID permintaan tidak valid");
 
 const rejectionReasonSchema = z

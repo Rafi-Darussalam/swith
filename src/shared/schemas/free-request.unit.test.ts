@@ -186,15 +186,12 @@ describe("createFreeRequestSchema (US501)", () => {
   });
 });
 
-
 const VALID_FREE_REQUEST_ID = "0193d801-1122-7a00-8899-aabbccddeeff";
 
 describe("US502 action input schemas", () => {
   it("accepts approval and cancellation with only a valid Free Request ID", async () => {
-    const {
-      approveFreeRequestSchema,
-      cancelFreeRequestApprovalSchema,
-    } = await import("./free-request");
+    const { approveFreeRequestSchema, cancelFreeRequestApprovalSchema } =
+      await import("./free-request");
 
     expect(
       approveFreeRequestSchema.safeParse({
@@ -220,9 +217,9 @@ describe("US502 action input schemas", () => {
       rejectFreeRequestSchema,
       cancelFreeRequestApprovalSchema,
     ]) {
-      expect(
-        schema.safeParse({ freeRequestId: "not-a-uuid" }).success,
-      ).toBe(false);
+      expect(schema.safeParse({ freeRequestId: "not-a-uuid" }).success).toBe(
+        false,
+      );
     }
   });
 
