@@ -284,7 +284,7 @@ describe("Public supplier verification badge (US303 integration)", () => {
           description: "Public listing fixture for supplier badge verification.",
           stockQuantity: 12,
           unit: "kg",
-          pricePerUnit: 15_000n,
+          pricePerUnit: BigInt(15_000),
           regencyId: REGENCY_ID,
           districtId: DISTRICT_ID,
           status: "active",
