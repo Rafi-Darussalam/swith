@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ExploreBanner } from "@/features/explore/components/explore-banner";
 import { ExploreCatalog } from "@/features/explore/components/explore-catalog";
+import { ExploreCtaBanner } from "@/features/explore/components/explore-cta-banner";
 
 export const metadata: Metadata = {
   title: "Jelajah Material | Swith",
@@ -34,6 +35,7 @@ export default function Home() {
       <Suspense fallback={<ExploreCatalogFallback />}>
         <ExploreCatalog />
       </Suspense>
+      <ExploreCtaBanner />
     </div>
   );
 }
