@@ -77,29 +77,32 @@ interface HarnessState {
   pendingForListing: number;
   pendingForPair: number;
   requesterProfile: RequesterProfileForFreeRequest | null;
-  supplierVerification:
-    | { verificationStatus: "verified" | "pending" | "rejected" | "unsubmitted"; hasActiveSubmission: boolean }
-    | null;
+  supplierVerification: {
+    verificationStatus: "verified" | "pending" | "rejected" | "unsubmitted";
+    hasActiveSubmission: boolean;
+  } | null;
   latestCancellation: { cancelledAt: Date } | null;
   listing: LockedFreeRequestListing | null;
 }
 
-const createHarness = (options: {
-  listing?: LockedFreeRequestListing | null;
-  requesterProfile?: RequesterProfileForFreeRequest | null;
-  supplierVerification?: HarnessState["supplierVerification"];
-  pendingForRequester?: number;
-  pendingForListing?: number;
-  pendingForPair?: number;
-  latestCancellation?: { cancelledAt: Date } | null;
-  rateLimit?: {
-    allowed: boolean;
-    unavailable: boolean;
-    retryAfterSeconds: number;
-  };
-  unitOfWorkOverrides?: Partial<FreeRequestCreationUnitOfWork>;
-  dependencyOverrides?: Partial<FreeRequestServiceDependencies>;
-} = {}) => {
+const createHarness = (
+  options: {
+    listing?: LockedFreeRequestListing | null;
+    requesterProfile?: RequesterProfileForFreeRequest | null;
+    supplierVerification?: HarnessState["supplierVerification"];
+    pendingForRequester?: number;
+    pendingForListing?: number;
+    pendingForPair?: number;
+    latestCancellation?: { cancelledAt: Date } | null;
+    rateLimit?: {
+      allowed: boolean;
+      unavailable: boolean;
+      retryAfterSeconds: number;
+    };
+    unitOfWorkOverrides?: Partial<FreeRequestCreationUnitOfWork>;
+    dependencyOverrides?: Partial<FreeRequestServiceDependencies>;
+  } = {},
+) => {
   const state: HarnessState = {
     rateLimitInputs: [],
     listingIds: [],
@@ -210,7 +213,9 @@ describe("createFreeRequestService.createFreeRequest (US501)", () => {
       actorId: REQUESTER.userId,
       requestId: "request-1",
     });
-    expect(state.rateLimitInputs[0]?.key).toContain("free-request:create:user:");
+    expect(state.rateLimitInputs[0]?.key).toContain(
+      "free-request:create:user:",
+    );
     expect(state.supplierIds).toEqual([LISTING.supplierUserId]);
     expect(state.createCalls[0]).toMatchObject({
       listing: LISTING,
@@ -483,7 +488,9 @@ describe("createFreeRequestService.createFreeRequest (US501)", () => {
     const { service } = createHarness({
       unitOfWorkOverrides: {
         createPendingRequest: async () => {
-          throw Object.assign(new Error("unique constraint"), { code: "P2002" });
+          throw Object.assign(new Error("unique constraint"), {
+            code: "P2002",
+          });
         },
       },
     });
@@ -506,7 +513,8 @@ describe("createFreeRequestService.createFreeRequest (US501)", () => {
       service.createFreeRequest(REQUESTER, VALID_INPUT, "request-18"),
     ).rejects.toMatchObject({
       code: "INTERNAL_ERROR",
-      safeMessage: "Permintaan barang gratis belum dapat dibuat. Silakan coba lagi.",
+      safeMessage:
+        "Permintaan barang gratis belum dapat dibuat. Silakan coba lagi.",
     });
   });
 

@@ -22,7 +22,9 @@ const REQUESTER_USER_IDS = Array.from(
 const LISTING_ID = randomUUID();
 const EXPIRY_LISTING_ID = randomUUID();
 const COOLDOWN_LISTING_ID = randomUUID();
-const TERMINAL_STATUS_LISTING_IDS = Array.from({ length: 3 }, () => randomUUID());
+const TERMINAL_STATUS_LISTING_IDS = Array.from({ length: 3 }, () =>
+  randomUUID(),
+);
 const PAIR_LISTING_ID = randomUUID();
 const ACCOUNT_QUOTA_LISTING_IDS = Array.from({ length: 6 }, () => randomUUID());
 const SUPPLIER_SUBMISSION_ID = randomUUID();
@@ -133,7 +135,10 @@ describe("Free Request creation (integration, US501)", () => {
     await createFreeListing(EXPIRY_LISTING_ID, "Free request expiry");
     await createFreeListing(COOLDOWN_LISTING_ID, "Free request cooldown");
     for (const [index, listingId] of TERMINAL_STATUS_LISTING_IDS.entries()) {
-      await createFreeListing(listingId, `Free request terminal status ${index + 1}`);
+      await createFreeListing(
+        listingId,
+        `Free request terminal status ${index + 1}`,
+      );
     }
     await createFreeListing(PAIR_LISTING_ID, "Free request pair race");
     for (const [index, listingId] of ACCOUNT_QUOTA_LISTING_IDS.entries()) {
@@ -208,12 +213,8 @@ describe("Free Request creation (integration, US501)", () => {
       ),
     );
 
-    const created = results.filter(
-      (result) => result.status === "fulfilled",
-    );
-    const rejected = results.filter(
-      (result) => result.status === "rejected",
-    );
+    const created = results.filter((result) => result.status === "fulfilled");
+    const rejected = results.filter((result) => result.status === "rejected");
 
     expect(created).toHaveLength(20);
     expect(rejected).toHaveLength(1);
@@ -259,8 +260,12 @@ describe("Free Request creation (integration, US501)", () => {
       ),
     ]);
 
-    expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
-    expect(results.filter((result) => result.status === "rejected")).toHaveLength(1);
+    expect(
+      results.filter((result) => result.status === "fulfilled"),
+    ).toHaveLength(1);
+    expect(
+      results.filter((result) => result.status === "rejected"),
+    ).toHaveLength(1);
 
     const prisma = getTestPrisma();
     const pendingCount = await prisma.freeRequest.count({
@@ -328,7 +333,10 @@ describe("Free Request creation (integration, US501)", () => {
     const pendingCreatedAt = new Date(now.getTime() - 60 * 1000);
     const futureExpiry = new Date(now.getTime() + 13 * 24 * 60 * 60 * 1000);
 
-    for (const [index, listingId] of ACCOUNT_QUOTA_LISTING_IDS.slice(0, 5).entries()) {
+    for (const [index, listingId] of ACCOUNT_QUOTA_LISTING_IDS.slice(
+      0,
+      5,
+    ).entries()) {
       const existing = await prisma.freeRequest.create({
         data: {
           listingId,
@@ -435,7 +443,10 @@ describe("Free Request creation (integration, US501)", () => {
     }
 
     const terminalCases = [
-      { listingId: TERMINAL_STATUS_LISTING_IDS[0], status: "rejected" as const },
+      {
+        listingId: TERMINAL_STATUS_LISTING_IDS[0],
+        status: "rejected" as const,
+      },
       { listingId: TERMINAL_STATUS_LISTING_IDS[1], status: "expired" as const },
       {
         listingId: TERMINAL_STATUS_LISTING_IDS[2],
@@ -486,9 +497,7 @@ describe("Free Request creation (integration, US501)", () => {
     }
 
     const now = new Date();
-    const oldCreatedAt = new Date(
-      now.getTime() - 15 * 24 * 60 * 60 * 1000,
-    );
+    const oldCreatedAt = new Date(now.getTime() - 15 * 24 * 60 * 60 * 1000);
     const oldRequest = await prisma.freeRequest.create({
       data: {
         listingId: EXPIRY_LISTING_ID,
@@ -529,29 +538,30 @@ describe("Free Request creation (integration, US501)", () => {
 
     expect(replacement.status).toBe("pending");
 
-    const [expired, expiryHistory, listing, replacementRow, initialHistory] = await Promise.all([
-      prisma.freeRequest.findUniqueOrThrow({
-        where: { id: oldRequest.id },
-      }),
-      prisma.freeRequestStatusHistory.findFirst({
-        where: {
-          freeRequestId: oldRequest.id,
-          toStatus: "expired",
-        },
-      }),
-      prisma.listing.findUniqueOrThrow({
-        where: { id: EXPIRY_LISTING_ID },
-      }),
-      prisma.freeRequest.findUniqueOrThrow({
-        where: { id: replacement.id },
-      }),
-      prisma.freeRequestStatusHistory.findFirst({
-        where: {
-          freeRequestId: replacement.id,
-          toStatus: "pending",
-        },
-      }),
-    ]);
+    const [expired, expiryHistory, listing, replacementRow, initialHistory] =
+      await Promise.all([
+        prisma.freeRequest.findUniqueOrThrow({
+          where: { id: oldRequest.id },
+        }),
+        prisma.freeRequestStatusHistory.findFirst({
+          where: {
+            freeRequestId: oldRequest.id,
+            toStatus: "expired",
+          },
+        }),
+        prisma.listing.findUniqueOrThrow({
+          where: { id: EXPIRY_LISTING_ID },
+        }),
+        prisma.freeRequest.findUniqueOrThrow({
+          where: { id: replacement.id },
+        }),
+        prisma.freeRequestStatusHistory.findFirst({
+          where: {
+            freeRequestId: replacement.id,
+            toStatus: "pending",
+          },
+        }),
+      ]);
 
     expect(expired.status).toBe("expired");
     expect(expired.decidedAt).not.toBeNull();

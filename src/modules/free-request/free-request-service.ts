@@ -111,9 +111,7 @@ const isRequesterProfileCompleteForRequest = (
     whatsappNumber: profile.whatsappNumber,
   });
 
-const isUniqueConstraintError = (
-  error: unknown,
-): error is { code: string } =>
+const isUniqueConstraintError = (error: unknown): error is { code: string } =>
   typeof error === "object" &&
   error !== null &&
   "code" in error &&
@@ -263,12 +261,14 @@ export const createFreeRequestService = (
             throw new DomainError({
               code: "INVALID_STATE_TRANSITION",
               httpStatus: HTTP_CONFLICT,
-              safeMessage:
-                "Barang sedang tidak menerima permintaan baru.",
+              safeMessage: "Barang sedang tidak menerima permintaan baru.",
             });
           }
 
-          if (listing.stockQuantity <= 0 || input.quantity > listing.stockQuantity) {
+          if (
+            listing.stockQuantity <= 0 ||
+            input.quantity > listing.stockQuantity
+          ) {
             throw new DomainError({
               code: "STOCK_INSUFFICIENT",
               httpStatus: HTTP_CONFLICT,
@@ -295,7 +295,8 @@ export const createFreeRequestService = (
 
           const now = deps.now();
           const expiryCutoff = new Date(
-            now.getTime() - REQUEST_EXPIRY_DAYS * SECONDS_PER_DAY * MS_PER_SECOND,
+            now.getTime() -
+              REQUEST_EXPIRY_DAYS * SECONDS_PER_DAY * MS_PER_SECOND,
           );
 
           await unitOfWork.expirePendingRequests({
@@ -322,8 +323,9 @@ export const createFreeRequestService = (
             };
           }
 
-          const pendingForRequester =
-            await unitOfWork.countPendingForRequester(actor.userId);
+          const pendingForRequester = await unitOfWork.countPendingForRequester(
+            actor.userId,
+          );
 
           if (pendingForRequester >= MAX_PENDING_PER_REQUESTER) {
             return {

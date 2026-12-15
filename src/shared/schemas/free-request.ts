@@ -40,6 +40,4 @@ export const createFreeRequestSchema = z.strictObject({
   note: noteSchema,
 });
 
-export type CreateFreeRequestInput = z.infer<
-  typeof createFreeRequestSchema
->;
+export type CreateFreeRequestInput = z.infer<typeof createFreeRequestSchema>;

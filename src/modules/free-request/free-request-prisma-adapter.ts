@@ -178,8 +178,10 @@ const withPrismaCreationUnitOfWork = async <T>(
   listingId: string,
   operation: (unitOfWork: FreeRequestCreationUnitOfWork) => Promise<T>,
 ): Promise<T> =>
-  await withLockedListingForFreeRequest(listingId, async ({ tx, listing }) =>
-    await operation(createPrismaUnitOfWork(tx, listing)),
+  await withLockedListingForFreeRequest(
+    listingId,
+    async ({ tx, listing }) =>
+      await operation(createPrismaUnitOfWork(tx, listing)),
   );
 
 export const freeRequestService = createFreeRequestService({

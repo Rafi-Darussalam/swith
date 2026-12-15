@@ -628,8 +628,9 @@ export const withLockedListingForFreeRequest = async <T>(
 ): Promise<T> => {
   const prisma = await loadPrisma();
 
-  return await prisma.$transaction(async (tx) => {
-    const rows = await tx.$queryRaw<LockedFreeRequestListingRow[]>`
+  return await prisma.$transaction(
+    async (tx) => {
+      const rows = await tx.$queryRaw<LockedFreeRequestListingRow[]>`
       SELECT
         "id",
         "supplier_user_id",
@@ -643,27 +644,29 @@ export const withLockedListingForFreeRequest = async <T>(
       FOR UPDATE
     `;
 
-    const row = rows.at(0);
-    const listing =
-      row === undefined
-        ? null
-        : {
-            id: row.id,
-            supplierUserId: row.supplier_user_id,
-            listingType: row.listing_type,
-            status: row.status,
-            stockQuantity: row.stock_quantity,
-            title: row.title,
-            unit: row.unit,
-          };
+      const row = rows.at(0);
+      const listing =
+        row === undefined
+          ? null
+          : {
+              id: row.id,
+              supplierUserId: row.supplier_user_id,
+              listingType: row.listing_type,
+              status: row.status,
+              stockQuantity: row.stock_quantity,
+              title: row.title,
+              unit: row.unit,
+            };
 
-    return await operation({ tx, listing });
-  }, {
-    // Quota locks serialize bursts; allow queued requests to acquire a connection
-    // and finish instead of expiring at Prisma's short interactive-transaction defaults.
-    maxWait: 30_000,
-    timeout: 60_000,
-  });
+      return await operation({ tx, listing });
+    },
+    {
+      // Quota locks serialize bursts; allow queued requests to acquire a connection
+      // and finish instead of expiring at Prisma's short interactive-transaction defaults.
+      maxWait: 30_000,
+      timeout: 60_000,
+    },
+  );
 };
 
 export const listingService = createListingService({
