@@ -43,6 +43,7 @@ const CATEGORY_LABELS: Record<ListingCategory, string> = {
   bahan_sisa_produksi: "Bahan Sisa Produksi",
   barang_berlebih: "Barang Berlebih",
   barang_bekas_layak_pakai: "Barang Bekas Layak Pakai",
+  bahan_sisa_makanan: "Bahan Sisa Makanan / Berlebih",
 };
 
 const FORM_FIELDS: readonly (keyof UpdateListingInput)[] = [

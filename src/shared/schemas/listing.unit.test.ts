@@ -24,11 +24,92 @@ const buildValidPaidInput = () => ({
   ],
 });
 
+const TWO_HOURS_MS = 2 * 60 * 60 * 1000;
+const THIRTY_MINUTES_MS = 30 * 60 * 1000;
+
+const buildFutureIso = (offsetMs: number) =>
+  new Date(Date.now() + offsetMs).toISOString();
+
+const buildValidFoodInput = () => ({
+  ...buildValidPaidInput(),
+  category: "bahan_sisa_makanan" as const,
+  title: "Roti Tawar Surplus Produksi Harian",
+  description:
+    "Roti tawar berlebih dari produksi hari ini, masih layak konsumsi dan tersimpan rapi.",
+  foodUsage: "konsumsi_manusia" as const,
+  foodExpiresAt: buildFutureIso(TWO_HOURS_MS),
+  foodStorageCondition: "suhu_ruang" as const,
+  foodPackagingCondition: "tersegel" as const,
+  foodHalalStatus: "halal" as const,
+  foodPickupWindow: "Hari ini 17.00-21.00",
+  foodSafetyConfirmed: true,
+});
+
 describe("createListingSchema", () => {
   it("accepts a valid paid listing payload", () => {
     const parsed = createListingSchema.safeParse(buildValidPaidInput());
 
     expect(parsed.success).toBe(true);
+  });
+
+  it("accepts a valid bahan_sisa_makanan payload for human consumption", () => {
+    const parsed = createListingSchema.safeParse(buildValidFoodInput());
+
+    expect(parsed.success).toBe(true);
+  });
+
+  it("accepts bahan_sisa_makanan for pakan_atau_kompos without safety confirmation", () => {
+    const parsed = createListingSchema.safeParse({
+      ...buildValidFoodInput(),
+      foodUsage: "pakan_atau_kompos",
+      foodSafetyConfirmed: undefined,
+    });
+
+    expect(parsed.success).toBe(true);
+  });
+
+  it("rejects bahan_sisa_makanan for konsumsi_manusia when safety confirmation is not checked", () => {
+    const parsed = createListingSchema.safeParse({
+      ...buildValidFoodInput(),
+      foodSafetyConfirmed: false,
+    });
+
+    expect(parsed.success).toBe(false);
+  });
+
+  it("rejects bahan_sisa_makanan when required food fields are missing", () => {
+    const parsed = createListingSchema.safeParse({
+      ...buildValidPaidInput(),
+      category: "bahan_sisa_makanan",
+    });
+
+    expect(parsed.success).toBe(false);
+  });
+
+  it("rejects bahan_sisa_makanan when foodExpiresAt is less than 1 hour from now", () => {
+    const tooSoon = createListingSchema.safeParse({
+      ...buildValidFoodInput(),
+      foodExpiresAt: buildFutureIso(THIRTY_MINUTES_MS),
+    });
+
+    expect(tooSoon.success).toBe(false);
+
+    const past = createListingSchema.safeParse({
+      ...buildValidFoodInput(),
+      foodExpiresAt: buildFutureIso(-THIRTY_MINUTES_MS),
+    });
+
+    expect(past.success).toBe(false);
+  });
+
+  it("rejects food-specific fields on non-food listing categories", () => {
+    const parsed = createListingSchema.safeParse({
+      ...buildValidPaidInput(),
+      foodUsage: "konsumsi_manusia",
+      foodHalalStatus: "halal",
+    });
+
+    expect(parsed.success).toBe(false);
   });
 
   it("accepts a valid free listing payload without pricePerUnit", () => {
