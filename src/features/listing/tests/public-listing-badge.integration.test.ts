@@ -281,7 +281,8 @@ describe("Public supplier verification badge (US303 integration)", () => {
           category: "bahan_sisa_produksi",
           listingType: "paid",
           title: "US303 Listing " + key + " " + RUN_TAG,
-          description: "Public listing fixture for supplier badge verification.",
+          description:
+            "Public listing fixture for supplier badge verification.",
           stockQuantity: 12,
           unit: "kg",
           pricePerUnit: BigInt(15_000),
