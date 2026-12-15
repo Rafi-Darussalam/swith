@@ -155,6 +155,7 @@ describe("Free Request creation (integration, US501)", () => {
       LISTING_ID,
       EXPIRY_LISTING_ID,
       COOLDOWN_LISTING_ID,
+      ...TERMINAL_STATUS_LISTING_IDS,
       PAIR_LISTING_ID,
       ...ACCOUNT_QUOTA_LISTING_IDS,
     ];
@@ -162,13 +163,13 @@ describe("Free Request creation (integration, US501)", () => {
     await prisma.freeRequestStatusHistory.deleteMany({
       where: {
         freeRequest: {
-          listingId: { in: listingIds },
+          supplierUserId: SUPPLIER_USER_ID,
         },
       },
     });
 
     await prisma.freeRequest.deleteMany({
-      where: { listingId: { in: listingIds } },
+      where: { supplierUserId: SUPPLIER_USER_ID },
     });
 
     await prisma.listing.deleteMany({
@@ -473,8 +474,9 @@ describe("Free Request creation (integration, US501)", () => {
       throw new Error("Requester fixture is missing");
     }
 
+    const now = new Date();
     const oldCreatedAt = new Date(
-      TEST_NOW.getTime() - 15 * 24 * 60 * 60 * 1000,
+      now.getTime() - 15 * 24 * 60 * 60 * 1000,
     );
     const oldRequest = await prisma.freeRequest.create({
       data: {

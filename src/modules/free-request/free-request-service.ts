@@ -259,11 +259,16 @@ export const createFreeRequestService = (
             });
           }
 
-          if (
-            listing.status === "out_of_stock" ||
-            listing.stockQuantity <= 0 ||
-            input.quantity > listing.stockQuantity
-          ) {
+          if (listing.status === "out_of_stock") {
+            throw new DomainError({
+              code: "INVALID_STATE_TRANSITION",
+              httpStatus: HTTP_CONFLICT,
+              safeMessage:
+                "Barang sedang tidak menerima permintaan baru.",
+            });
+          }
+
+          if (listing.stockQuantity <= 0 || input.quantity > listing.stockQuantity) {
             throw new DomainError({
               code: "STOCK_INSUFFICIENT",
               httpStatus: HTTP_CONFLICT,
