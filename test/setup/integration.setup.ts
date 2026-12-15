@@ -1,12 +1,12 @@
 import "dotenv/config";
-import { beforeAll } from "vitest";
 
-beforeAll(() => {
-  const connectionString = process.env.TEST_DATABASE_URL;
+const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 
-  if (connectionString === undefined || connectionString.length === 0) {
-    throw new Error(
-      "TEST_DATABASE_URL environment variable is required for integration tests",
-    );
-  }
-});
+if (testDatabaseUrl === undefined || testDatabaseUrl.length === 0) {
+  throw new Error(
+    "TEST_DATABASE_URL environment variable is required for integration tests",
+  );
+}
+
+// Route handlers and their Prisma singleton must use the same database as fixtures.
+process.env.DATABASE_URL = testDatabaseUrl;
