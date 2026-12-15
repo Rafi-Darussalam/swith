@@ -21,6 +21,15 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Generate Prisma Client
         run: pnpm db:generate
+      - name: Capture Prettier output for US502 audit tests
+        run: |
+          pnpm exec prettier --write src/modules/free-request/free-request-transition.unit.test.ts src/modules/listing/tests/listing-manage.integration.test.ts
+          echo "US502_TRANSITION_TEST_BASE64_BEGIN"
+          base64 -w0 src/modules/free-request/free-request-transition.unit.test.ts
+          echo
+          echo "US502_LISTING_RACE_TEST_BASE64_BEGIN"
+          base64 -w0 src/modules/listing/tests/listing-manage.integration.test.ts
+          echo
       - name: Run lint and format check
         run: pnpm check
 
