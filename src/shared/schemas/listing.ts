@@ -4,9 +4,42 @@ export const LISTING_CATEGORIES = [
   "bahan_sisa_produksi",
   "barang_berlebih",
   "barang_bekas_layak_pakai",
+  "bahan_sisa_makanan",
 ] as const;
 
 export type ListingCategory = (typeof LISTING_CATEGORIES)[number];
+
+export const FOOD_USAGES = [
+  "konsumsi_manusia",
+  "olahan_lanjut",
+  "pakan_atau_kompos",
+] as const;
+
+export type FoodUsage = (typeof FOOD_USAGES)[number];
+
+export const FOOD_STORAGE_CONDITIONS = [
+  "suhu_ruang",
+  "chiller",
+  "freezer",
+] as const;
+
+export type FoodStorageCondition = (typeof FOOD_STORAGE_CONDITIONS)[number];
+
+export const FOOD_PACKAGING_CONDITIONS = [
+  "tersegel",
+  "repack",
+  "curah",
+] as const;
+
+export type FoodPackagingCondition = (typeof FOOD_PACKAGING_CONDITIONS)[number];
+
+export const FOOD_HALAL_STATUSES = [
+  "halal",
+  "non_halal",
+  "tidak_diketahui",
+] as const;
+
+export type FoodHalalStatus = (typeof FOOD_HALAL_STATUSES)[number];
 
 export const LISTING_TYPES = ["paid", "free"] as const;
 
@@ -33,6 +66,11 @@ export const LISTING_PRICE_MAX = 1_000_000_000;
 export const LISTING_PHOTO_MIN_COUNT = 1;
 export const LISTING_PHOTO_MAX_COUNT = 5;
 export const LISTING_PHOTO_MAX_SIZE_BYTES = 4 * 1024 * 1024;
+export const FOOD_PICKUP_WINDOW_MIN_LENGTH = 3;
+export const FOOD_PICKUP_WINDOW_MAX_LENGTH = 120;
+export const FOOD_EXPIRES_MIN_LEAD_MINUTES = 60;
+export const FOOD_EXPIRES_MIN_LEAD_MS =
+  FOOD_EXPIRES_MIN_LEAD_MINUTES * 60 * 1000;
 
 const REGION_ID_MAX_LENGTH = 16;
 
@@ -58,6 +96,227 @@ export const listingPhotoInputSchema = z.strictObject({
 });
 
 export type ListingPhotoInput = z.infer<typeof listingPhotoInputSchema>;
+
+const foodFieldsSchemaShape = {
+  foodUsage: z
+    .enum(FOOD_USAGES, {
+      message: "Pilih peruntukan bahan sisa makanan",
+    })
+    .nullable()
+    .optional(),
+  foodExpiresAt: z.iso
+    .datetime({
+      offset: true,
+      message: "Format tanggal & jam batas layak tidak valid",
+    })
+    .nullable()
+    .optional(),
+  foodStorageCondition: z
+    .enum(FOOD_STORAGE_CONDITIONS, {
+      message: "Pilih kondisi penyimpanan makanan",
+    })
+    .nullable()
+    .optional(),
+  foodPackagingCondition: z
+    .enum(FOOD_PACKAGING_CONDITIONS, {
+      message: "Pilih kondisi kemasan makanan",
+    })
+    .nullable()
+    .optional(),
+  foodHalalStatus: z
+    .enum(FOOD_HALAL_STATUSES, {
+      message: "Pilih status halal makanan",
+    })
+    .nullable()
+    .optional(),
+  foodPickupWindow: z
+    .string()
+    .trim()
+    .min(
+      FOOD_PICKUP_WINDOW_MIN_LENGTH,
+      "Jadwal/batas pengambilan minimal 3 karakter",
+    )
+    .max(
+      FOOD_PICKUP_WINDOW_MAX_LENGTH,
+      "Jadwal/batas pengambilan maksimal 120 karakter",
+    )
+    .nullable()
+    .optional(),
+  foodSafetyConfirmed: z.boolean().nullable().optional(),
+};
+
+interface ListingValidationCandidate {
+  category: ListingCategory;
+  listingType: ListingType;
+  pricePerUnit?: number | null;
+  foodUsage?: FoodUsage | null;
+  foodExpiresAt?: string | null;
+  foodStorageCondition?: FoodStorageCondition | null;
+  foodPackagingCondition?: FoodPackagingCondition | null;
+  foodHalalStatus?: FoodHalalStatus | null;
+  foodPickupWindow?: string | null;
+  foodSafetyConfirmed?: boolean | null;
+}
+
+const validatePriceRule = (
+  value: ListingValidationCandidate,
+  ctx: z.RefinementCtx,
+) => {
+  if (value.listingType === "paid") {
+    if (value.pricePerUnit === null || value.pricePerUnit === undefined) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["pricePerUnit"],
+        message: "Harga per satuan wajib diisi untuk barang berbayar",
+      });
+    }
+
+    return;
+  }
+
+  if (value.pricePerUnit !== null && value.pricePerUnit !== undefined) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["pricePerUnit"],
+      message: "Barang gratis tidak boleh memiliki harga",
+    });
+  }
+};
+
+const validateNonFoodCategoryRules = (
+  value: ListingValidationCandidate,
+  ctx: z.RefinementCtx,
+) => {
+  const disallowedFields: {
+    key: keyof ListingValidationCandidate;
+    isPresent: boolean;
+  }[] = [
+    { key: "foodUsage", isPresent: value.foodUsage != null },
+    { key: "foodExpiresAt", isPresent: value.foodExpiresAt != null },
+    {
+      key: "foodStorageCondition",
+      isPresent: value.foodStorageCondition != null,
+    },
+    {
+      key: "foodPackagingCondition",
+      isPresent: value.foodPackagingCondition != null,
+    },
+    { key: "foodHalalStatus", isPresent: value.foodHalalStatus != null },
+    { key: "foodPickupWindow", isPresent: value.foodPickupWindow != null },
+    {
+      key: "foodSafetyConfirmed",
+      isPresent: value.foodSafetyConfirmed === true,
+    },
+  ];
+
+  for (const field of disallowedFields) {
+    if (field.isPresent) {
+      ctx.addIssue({
+        code: "custom",
+        path: [field.key],
+        message:
+          "Informasi khusus makanan hanya diperbolehkan untuk kategori Bahan Sisa Makanan / Berlebih",
+      });
+    }
+  }
+};
+
+const validateFoodCategoryRules = (
+  value: ListingValidationCandidate,
+  ctx: z.RefinementCtx,
+) => {
+  if (value.foodUsage === null || value.foodUsage === undefined) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["foodUsage"],
+      message: "Peruntukan bahan sisa makanan wajib dipilih",
+    });
+  }
+
+  if (value.foodExpiresAt === null || value.foodExpiresAt === undefined) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["foodExpiresAt"],
+      message: "Batas waktu layak wajib diisi",
+    });
+  } else {
+    const expiresAtMs = Date.parse(value.foodExpiresAt);
+    const minAllowedMs = Date.now() + FOOD_EXPIRES_MIN_LEAD_MS;
+
+    if (Number.isNaN(expiresAtMs) || expiresAtMs < minAllowedMs) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["foodExpiresAt"],
+        message: "Batas waktu layak minimal 1 jam dari waktu sekarang",
+      });
+    }
+  }
+
+  if (
+    value.foodStorageCondition === null ||
+    value.foodStorageCondition === undefined
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["foodStorageCondition"],
+      message: "Kondisi penyimpanan makanan wajib dipilih",
+    });
+  }
+
+  if (
+    value.foodPackagingCondition === null ||
+    value.foodPackagingCondition === undefined
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["foodPackagingCondition"],
+      message: "Kondisi kemasan makanan wajib dipilih",
+    });
+  }
+
+  if (value.foodHalalStatus === null || value.foodHalalStatus === undefined) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["foodHalalStatus"],
+      message: "Status halal makanan wajib dipilih",
+    });
+  }
+
+  if (value.foodPickupWindow === null || value.foodPickupWindow === undefined) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["foodPickupWindow"],
+      message: "Jadwal atau batas pengambilan wajib diisi",
+    });
+  }
+
+  if (
+    value.foodUsage === "konsumsi_manusia" &&
+    value.foodSafetyConfirmed !== true
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["foodSafetyConfirmed"],
+      message:
+        "Deklarasi kelayakan dan higienitas wajib dicentang untuk makanan layak konsumsi manusia",
+    });
+  }
+};
+
+const validateListingBusinessRules = (
+  value: ListingValidationCandidate,
+  ctx: z.RefinementCtx,
+) => {
+  validatePriceRule(value, ctx);
+
+  if (value.category === "bahan_sisa_makanan") {
+    validateFoodCategoryRules(value, ctx);
+
+    return;
+  }
+
+  validateNonFoodCategoryRules(value, ctx);
+};
 
 export const createListingSchema = z
   .strictObject({
@@ -114,28 +373,9 @@ export const createListingSchema = z
       .array(listingPhotoInputSchema)
       .min(LISTING_PHOTO_MIN_COUNT, "Unggah minimal 1 foto barang")
       .max(LISTING_PHOTO_MAX_COUNT, "Maksimal 5 foto barang"),
+    ...foodFieldsSchemaShape,
   })
-  .superRefine((value, ctx) => {
-    if (value.listingType === "paid") {
-      if (value.pricePerUnit === null || value.pricePerUnit === undefined) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["pricePerUnit"],
-          message: "Harga per satuan wajib diisi untuk barang berbayar",
-        });
-      }
-
-      return;
-    }
-
-    if (value.pricePerUnit !== null && value.pricePerUnit !== undefined) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["pricePerUnit"],
-        message: "Barang gratis tidak boleh memiliki harga",
-      });
-    }
-  });
+  .superRefine(validateListingBusinessRules);
 
 export type CreateListingInput = z.infer<typeof createListingSchema>;
 
@@ -199,28 +439,9 @@ export const updateListingSchema = z
       .array(listingPhotoInputSchema)
       .min(LISTING_PHOTO_MIN_COUNT, "Unggah minimal 1 foto barang")
       .max(LISTING_PHOTO_MAX_COUNT, "Maksimal 5 foto barang"),
+    ...foodFieldsSchemaShape,
   })
-  .superRefine((value, ctx) => {
-    if (value.listingType === "paid") {
-      if (value.pricePerUnit === null || value.pricePerUnit === undefined) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["pricePerUnit"],
-          message: "Harga per satuan wajib diisi untuk barang berbayar",
-        });
-      }
-
-      return;
-    }
-
-    if (value.pricePerUnit !== null && value.pricePerUnit !== undefined) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["pricePerUnit"],
-        message: "Barang gratis tidak boleh memiliki harga",
-      });
-    }
-  });
+  .superRefine(validateListingBusinessRules);
 
 export type UpdateListingInput = z.infer<typeof updateListingSchema>;
 
