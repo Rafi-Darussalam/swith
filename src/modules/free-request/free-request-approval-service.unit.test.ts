@@ -59,6 +59,8 @@ const createHarness = (
       return true;
     },
     rejectPendingRequest: async () => false,
+    cancelApprovedRequest: async () => false,
+    restoreListingStock: async () => false,
     expirePendingRequest: async (expiredAt) => {
       state.expiredCalls.push(expiredAt);
       return true;

@@ -704,6 +704,41 @@ export const decrementFreeListingStockForRequest = async (
   return updated.count === 1;
 };
 
+/**
+ * Restores stock only after the owning Free Request transaction has
+ * successfully transitioned an approved request to cancelled_by_supplier.
+ * The caller must hold the listing row lock before invoking this helper.
+ */
+export const restoreFreeListingStockForRequest = async (
+  tx: Prisma.TransactionClient,
+  params: {
+    listingId: string;
+    supplierUserId: string;
+    expectedVersion: number;
+    quantity: number;
+    currentStatus: ListingStatus;
+  },
+): Promise<boolean> => {
+  const nextStatus =
+    params.currentStatus === "closed" ? "closed" : "active";
+  const updated = await tx.listing.updateMany({
+    where: {
+      id: params.listingId,
+      supplierUserId: params.supplierUserId,
+      listingType: "free",
+      status: params.currentStatus,
+      version: params.expectedVersion,
+    },
+    data: {
+      stockQuantity: { increment: params.quantity },
+      status: nextStatus,
+      version: { increment: 1 },
+    },
+  });
+
+  return updated.count === 1;
+};
+
 export const listingService = createListingService({
   findSupplierVerification: async (userId) => {
     const prisma = await loadPrisma();

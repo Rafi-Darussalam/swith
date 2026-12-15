@@ -126,6 +126,13 @@ export interface RejectedFreeRequestOutput {
   decidedAt: string;
 }
 
+export interface CancelledFreeRequestApprovalOutput {
+  id: string;
+  listingId: string;
+  status: "cancelled_by_supplier";
+  cancelledAt: string;
+}
+
 export interface FreeRequestApprovalUnitOfWork {
   listing: LockedFreeRequestListing | null;
   freeRequest: FreeRequestForApproval | null;
@@ -140,11 +147,23 @@ export interface FreeRequestApprovalUnitOfWork {
     rejectionReason: string | null,
     decidedAt: Date,
   ) => Promise<boolean>;
+  cancelApprovedRequest: (cancelledAt: Date) => Promise<boolean>;
+  restoreListingStock: (params: {
+    supplierUserId: string;
+    expectedVersion: number;
+    quantity: number;
+    currentStatus: LockedFreeRequestListing["status"];
+  }) => Promise<boolean>;
   expirePendingRequest: (expiredAt: Date) => Promise<boolean>;
   createStatusHistory: (params: {
     actorType: "supplier" | "system";
     actorUserId: string | null;
-    toStatus: "approved" | "rejected" | "expired";
+    fromStatus?: "pending" | "approved";
+    toStatus:
+      | "approved"
+      | "rejected"
+      | "expired"
+      | "cancelled_by_supplier";
     systemReason?: string | null;
     createdAt: Date;
   }) => Promise<void>;
@@ -978,5 +997,213 @@ export const createFreeRequestService = (
     }
   };
 
-  return { createFreeRequest, approveFreeRequest, rejectFreeRequest };
+
+  const cancelFreeRequestApproval = async (
+    actor: FreeRequestActor,
+    freeRequestId: string,
+    requestId: string,
+  ): Promise<CancelledFreeRequestApprovalOutput> => {
+    if (actor.userId.trim().length === 0) {
+      throw new DomainError({
+        code: "UNAUTHENTICATED",
+        httpStatus: HTTP_UNAUTHORIZED,
+        safeMessage: "Silakan login terlebih dahulu.",
+      });
+    }
+
+    if (actor.role !== "pemasok") {
+      deps.logSecurityEvent({
+        component: "free-request",
+        actorId: actor.userId,
+        event: "free_request.approval_cancel.forbidden_role",
+        outcome: "denied",
+        requestId,
+        details: { role: actor.role },
+      });
+
+      throw new DomainError({
+        code: "FORBIDDEN",
+        httpStatus: HTTP_FORBIDDEN,
+        safeMessage:
+          "Hanya Pemasok pemilik barang yang dapat membatalkan persetujuan.",
+      });
+    }
+
+    const idResult = z.uuid().safeParse(freeRequestId);
+
+    if (!idResult.success) {
+      throw new DomainError({
+        code: "NOT_FOUND",
+        httpStatus: HTTP_NOT_FOUND,
+        safeMessage: "Permintaan tidak ditemukan.",
+      });
+    }
+
+    try {
+      const transactionResult = await deps.withApprovalUnitOfWork(
+        idResult.data,
+        async (unitOfWork) => {
+          const { listing, freeRequest } = unitOfWork;
+
+          if (listing === null || freeRequest === null) {
+            return {
+              ok: false as const,
+              error: new DomainError({
+                code: "NOT_FOUND",
+                httpStatus: HTTP_NOT_FOUND,
+                safeMessage: "Permintaan tidak ditemukan.",
+              }),
+            };
+          }
+
+          if (listing.supplierUserId !== actor.userId) {
+            return {
+              ok: false as const,
+              error: new DomainError({
+                code: "FORBIDDEN",
+                httpStatus: HTTP_FORBIDDEN,
+                safeMessage:
+                  "Anda tidak memiliki izin untuk membatalkan persetujuan ini.",
+              }),
+            };
+          }
+
+          if (
+            freeRequest.listingId !== listing.id ||
+            freeRequest.supplierUserId !== listing.supplierUserId
+          ) {
+            return {
+              ok: false as const,
+              error: new DomainError({
+                code: "NOT_FOUND",
+                httpStatus: HTTP_NOT_FOUND,
+                safeMessage: "Permintaan tidak ditemukan.",
+              }),
+            };
+          }
+
+          if (freeRequest.status !== "approved") {
+            return {
+              ok: false as const,
+              error: new DomainError({
+                code: "ALREADY_DECIDED",
+                httpStatus: HTTP_CONFLICT,
+                safeMessage:
+                  "Hanya persetujuan yang masih aktif yang dapat dibatalkan.",
+              }),
+            };
+          }
+
+          if (listing.listingType !== "free") {
+            return {
+              ok: false as const,
+              error: new DomainError({
+                code: "INVALID_STATE_TRANSITION",
+                httpStatus: HTTP_CONFLICT,
+                safeMessage:
+                  "Pembatalan persetujuan hanya berlaku untuk barang gratis.",
+              }),
+            };
+          }
+
+          const now = deps.now();
+
+          // The transition is the gate for stock restoration. A failed
+          // conditional update must never proceed to the listing update.
+          const requestCancelled =
+            await unitOfWork.cancelApprovedRequest(now);
+
+          if (!requestCancelled) {
+            return {
+              ok: false as const,
+              error: new DomainError({
+                code: "ALREADY_DECIDED",
+                httpStatus: HTTP_CONFLICT,
+                safeMessage:
+                  "Persetujuan ini sudah dibatalkan atau berubah status.",
+              }),
+            };
+          }
+
+          const stockRestored = await unitOfWork.restoreListingStock({
+            supplierUserId: listing.supplierUserId,
+            expectedVersion: listing.version,
+            quantity: freeRequest.quantity,
+            currentStatus: listing.status,
+          });
+
+          if (!stockRestored) {
+            // Throw to roll the status transition back with the stock update.
+            throw new Error("Locked free listing stock restoration failed");
+          }
+
+          await unitOfWork.createStatusHistory({
+            actorType: "supplier",
+            actorUserId: actor.userId,
+            fromStatus: "approved",
+            toStatus: "cancelled_by_supplier",
+            createdAt: now,
+          });
+
+          return {
+            ok: true as const,
+            data: {
+              id: freeRequest.id,
+              listingId: freeRequest.listingId,
+              status: "cancelled_by_supplier" as const,
+              cancelledAt: now.toISOString(),
+            },
+          };
+        },
+      );
+
+      if (!transactionResult.ok) {
+        throw transactionResult.error;
+      }
+
+      deps.logSecurityEvent({
+        component: "free-request",
+        actorId: actor.userId,
+        event: "free_request.approval_cancel.succeeded",
+        outcome: "success",
+        requestId,
+        details: {
+          freeRequestId: transactionResult.data.id,
+          listingId: transactionResult.data.listingId,
+        },
+      });
+
+      return transactionResult.data;
+    } catch (error) {
+      if (error instanceof DomainError) {
+        throw error;
+      }
+
+      deps.logSecurityEvent({
+        component: "free-request",
+        actorId: actor.userId,
+        event: "free_request.approval_cancel.failed",
+        outcome: "error",
+        requestId,
+        details: {
+          freeRequestId: idResult.data,
+          errorName: error instanceof Error ? error.name : "UnknownError",
+        },
+      });
+
+      throw new DomainError({
+        code: "INTERNAL_ERROR",
+        httpStatus: 500,
+        safeMessage:
+          "Persetujuan belum dapat dibatalkan. Silakan coba lagi.",
+      });
+    }
+  };
+
+  return {
+    createFreeRequest,
+    approveFreeRequest,
+    rejectFreeRequest,
+    cancelFreeRequestApproval,
+  };
 };

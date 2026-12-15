@@ -62,6 +62,8 @@ const createHarness = (
       state.rejectionCalls.push({ rejectionReason, decidedAt });
       return !(options.failRejectUpdate ?? false);
     },
+    cancelApprovedRequest: async () => false,
+    restoreListingStock: async () => false,
     expirePendingRequest: async (expiredAt) => {
       state.expirationCalls.push(expiredAt);
       return true;

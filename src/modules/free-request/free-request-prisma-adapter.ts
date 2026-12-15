@@ -4,6 +4,7 @@ import { hashIdentifier, logSecurityEvent } from "@/lib/logger";
 import { checkRateLimit } from "@/lib/rate-limit";
 import {
   decrementFreeListingStockForRequest,
+  restoreFreeListingStockForRequest,
   withLockedListingForFreeRequest,
 } from "@/modules/listing";
 import type { LockedFreeRequestListing } from "@/modules/listing";
@@ -207,6 +208,8 @@ const withPrismaApprovalUnitOfWork = async <T>(
       decrementListingStock: async () => false,
       approvePendingRequest: async () => false,
       rejectPendingRequest: async () => false,
+      cancelApprovedRequest: async () => false,
+      restoreListingStock: async () => false,
       expirePendingRequest: async () => false,
       createStatusHistory: async () => undefined,
     });
@@ -291,6 +294,31 @@ const withPrismaApprovalUnitOfWork = async <T>(
 
           return updated.count === 1;
         },
+        cancelApprovedRequest: async (cancelledAt) => {
+          const updated = await tx.freeRequest.updateMany({
+            where: {
+              id: freeRequestId,
+              status: "approved",
+            },
+            data: {
+              status: "cancelled_by_supplier",
+              cancelledAt,
+              updatedAt: cancelledAt,
+            },
+          });
+
+          return updated.count === 1;
+        },
+        restoreListingStock: async (params) => {
+          if (listing === null) {
+            return false;
+          }
+
+          return await restoreFreeListingStockForRequest(tx, {
+            listingId: association.listingId,
+            ...params,
+          });
+        },
         expirePendingRequest: async (expiredAt) => {
           const updated = await tx.freeRequest.updateMany({
             where: {
@@ -313,7 +341,7 @@ const withPrismaApprovalUnitOfWork = async <T>(
               freeRequestId,
               actorType: params.actorType,
               actorUserId: params.actorUserId,
-              fromStatus: "pending",
+              fromStatus: params.fromStatus ?? "pending",
               toStatus: params.toStatus,
               systemReason: params.systemReason ?? null,
               createdAt: params.createdAt,
