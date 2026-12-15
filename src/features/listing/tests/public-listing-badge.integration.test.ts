@@ -104,7 +104,7 @@ const createListingsRequest = () =>
   new NextRequest(
     "http://localhost:3000/api/v1/listings?regencyId=" +
       REGENCY_ID +
-      "&limit=30",
+      "&limit=30&isVerified=false",
   );
 
 const createListingDetailRequest = (id: string) =>
@@ -127,6 +127,8 @@ const assertNoPrivateSupplierData = (responseBody: unknown) => {
 };
 
 describe("Public supplier verification badge (US303 integration)", () => {
+  let revisedProfileId = "";
+
   const listingIds: Record<SupplierCase, string> = {
     verified: "",
     pending: "",
@@ -225,6 +227,7 @@ describe("Public supplier verification badge (US303 integration)", () => {
       ACTIVE_REVISION_BUSINESS_NAME,
       "approved",
     );
+    revisedProfileId = revisedProfile.id;
 
     const revisionFile = await prisma.verificationFile.create({
       data: {
@@ -306,6 +309,31 @@ describe("Public supplier verification badge (US303 integration)", () => {
     await prisma.regency.deleteMany({ where: { id: REGENCY_ID } });
 
     await disconnectTestPrisma();
+  });
+
+  it("keeps the approved active profile verified while a revision is pending", async () => {
+    const prisma = getTestPrisma();
+    const profile = await prisma.supplierProfile.findUnique({
+      where: { id: revisedProfileId },
+      select: {
+        verificationStatus: true,
+        activeSubmissionId: true,
+        activeSubmission: { select: { businessName: true } },
+        submissions: {
+          where: { submissionType: "revision" },
+          select: { status: true, businessName: true },
+        },
+      },
+    });
+
+    expect(profile?.verificationStatus).toBe("verified");
+    expect(profile?.activeSubmissionId).not.toBeNull();
+    expect(profile?.activeSubmission?.businessName).toBe(
+      ACTIVE_REVISION_BUSINESS_NAME,
+    );
+    expect(profile?.submissions).toEqual([
+      { status: "pending", businessName: PENDING_REVISION_BUSINESS_NAME },
+    ]);
   });
 
   it("returns server-computed boolean verification status in public listings", async () => {
