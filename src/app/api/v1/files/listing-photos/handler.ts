@@ -285,11 +285,29 @@ export const createListingPhotoUploadHandler = (
     const extension = detectedMime === "image/jpeg" ? "jpg" : "png";
     const storageKey = `listings/${fileId}.${extension}`;
 
-    const publicUrl = await deps.saveFile({
-      storageKey,
-      bytes,
-      mimeType: detectedMime,
-    });
+    let publicUrl: string;
+
+    try {
+      publicUrl = await deps.saveFile({
+        storageKey,
+        bytes,
+        mimeType: detectedMime,
+      });
+    } catch {
+      deps.logSecurityEvent({
+        component: "listing-photo-upload",
+        actorId: userId,
+        event: "listing_photo.storage_failed",
+        outcome: "error",
+        requestId,
+      });
+
+      return jsonError(
+        HTTP_SERVICE_UNAVAILABLE,
+        "STORAGE_UNAVAILABLE",
+        "Penyimpanan foto sementara tidak tersedia.",
+      );
+    }
 
     deps.logSecurityEvent({
       component: "listing-photo-upload",

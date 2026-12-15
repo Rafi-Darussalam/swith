@@ -6,6 +6,7 @@ import type {
   ListingType,
 } from "@/generated/prisma/enums";
 import { prisma } from "@/lib/prisma";
+import { buildListingPhotoUrl } from "@/lib/listings/listing-photo-url";
 
 export const listingIdSchema = z.uuid();
 
@@ -32,15 +33,7 @@ export interface PublicListingDetail {
   };
 }
 
-const buildPhotoUrl = (storageKey: string) => {
-  const baseUrl = process.env.PUBLIC_STORAGE_BASE_URL ?? "";
-
-  if (baseUrl === "") {
-    return storageKey;
-  }
-
-  return `${baseUrl.replace(/\/$/u, "")}/${storageKey.replace(/^\//u, "")}`;
-};
+const buildPhotoUrl = (storageKey: string) => buildListingPhotoUrl(storageKey);
 
 export const getPublicListingDetail = async (id: string) => {
   const listing = await prisma.listing.findFirst({
@@ -112,7 +105,9 @@ export const getPublicListingDetail = async (id: string) => {
       regencyName: listing.regency.name,
       districtName: listing.district.name,
     },
-    photos: listing.photos.map((photo) => buildPhotoUrl(photo.storageKey)),
+    photos: listing.photos
+      .map((photo) => buildPhotoUrl(photo.storageKey))
+      .filter((url): url is string => url !== null),
     supplier: {
       businessName: activeSubmission?.businessName ?? "",
       businessType: activeSubmission?.businessType ?? "lainnya",

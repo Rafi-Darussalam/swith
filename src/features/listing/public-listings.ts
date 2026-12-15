@@ -5,6 +5,7 @@ import type {
   ListingCategory,
   ListingType,
 } from "@/generated/prisma/enums";
+import { buildListingPhotoUrl } from "@/lib/listings/listing-photo-url";
 import {
   findActiveDistrictById,
   findActiveRegencyById,
@@ -82,13 +83,7 @@ const buildThumbnailUrl = (storageKey: string | undefined) => {
     return null;
   }
 
-  const baseUrl = process.env.PUBLIC_STORAGE_BASE_URL ?? "";
-
-  if (baseUrl === "") {
-    return null;
-  }
-
-  return `${baseUrl.replace(/\/$/u, "")}/${storageKey.replace(/^\//u, "")}`;
+  return buildListingPhotoUrl(storageKey);
 };
 
 const toSafePriceNumber = (value: bigint | null) => {
