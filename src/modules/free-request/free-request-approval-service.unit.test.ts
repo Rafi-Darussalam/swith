@@ -174,7 +174,7 @@ describe("createFreeRequestService.approveFreeRequest (US502)", () => {
         REQUEST.id,
         "approve-owner",
       ),
-    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    ).rejects.toMatchObject({ code: "NOT_FOUND", httpStatus: 404 });
 
     expect(state.stockCalls).toHaveLength(0);
     expect(state.approvedCalls).toHaveLength(0);

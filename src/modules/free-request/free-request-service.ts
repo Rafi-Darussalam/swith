@@ -592,10 +592,9 @@ export const createFreeRequestService = (
             return {
               ok: false as const,
               error: new DomainError({
-                code: "FORBIDDEN",
-                httpStatus: HTTP_FORBIDDEN,
-                safeMessage:
-                  "Anda tidak memiliki izin untuk menyetujui permintaan ini.",
+                code: "NOT_FOUND",
+                httpStatus: HTTP_NOT_FOUND,
+                safeMessage: "Permintaan tidak ditemukan.",
               }),
             };
           }
@@ -858,10 +857,9 @@ export const createFreeRequestService = (
             return {
               ok: false as const,
               error: new DomainError({
-                code: "FORBIDDEN",
-                httpStatus: HTTP_FORBIDDEN,
-                safeMessage:
-                  "Anda tidak memiliki izin untuk menolak permintaan ini.",
+                code: "NOT_FOUND",
+                httpStatus: HTTP_NOT_FOUND,
+                safeMessage: "Permintaan tidak ditemukan.",
               }),
             };
           }
@@ -1055,10 +1053,9 @@ export const createFreeRequestService = (
             return {
               ok: false as const,
               error: new DomainError({
-                code: "FORBIDDEN",
-                httpStatus: HTTP_FORBIDDEN,
-                safeMessage:
-                  "Anda tidak memiliki izin untuk membatalkan persetujuan ini.",
+                code: "NOT_FOUND",
+                httpStatus: HTTP_NOT_FOUND,
+                safeMessage: "Permintaan tidak ditemukan.",
               }),
             };
           }

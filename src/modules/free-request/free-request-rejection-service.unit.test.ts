@@ -227,7 +227,7 @@ describe("createFreeRequestService.rejectFreeRequest (US502 Stage 3)", () => {
         REQUEST.id,
         "reject-owner",
       ),
-    ).rejects.toMatchObject({ code: "FORBIDDEN", httpStatus: 403 });
+    ).rejects.toMatchObject({ code: "NOT_FOUND", httpStatus: 404 });
 
     expect(state.rejectionCalls).toHaveLength(0);
     expect(state.historyCalls).toHaveLength(0);

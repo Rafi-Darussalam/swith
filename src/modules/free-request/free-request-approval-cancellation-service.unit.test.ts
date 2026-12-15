@@ -192,7 +192,7 @@ describe("createFreeRequestService.cancelFreeRequestApproval (US502 Stage 4)", (
         REQUEST.id,
         "cancel-owner",
       ),
-    ).rejects.toMatchObject({ code: "FORBIDDEN", httpStatus: 403 });
+    ).rejects.toMatchObject({ code: "NOT_FOUND", httpStatus: 404 });
 
     expect(state.cancellationCalls).toHaveLength(0);
     expect(state.restorationCalls).toHaveLength(0);

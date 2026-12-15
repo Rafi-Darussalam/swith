@@ -19,6 +19,7 @@ import type {
   FreeRequestCreationUnitOfWork,
   FreeRequestForApproval,
 } from "./free-request-service";
+import { transitionFreeRequests } from "./free-request-transition";
 
 const createPrismaUnitOfWork = (
   tx: Prisma.TransactionClient,
@@ -54,25 +55,23 @@ const createPrismaUnitOfWork = (
     }
 
     const staleIds = staleRows.map((row) => row.id);
-    const updated = await tx.freeRequest.updateMany({
-      where: {
-        id: { in: staleIds },
-        status: "pending",
-      },
+    const transitioned = await transitionFreeRequests(tx, {
+      where: { id: { in: staleIds } },
+      fromStatus: "pending",
+      toStatus: "expired",
       data: {
-        status: "expired",
         decidedAt: expiredAt,
         updatedAt: expiredAt,
       },
     });
 
-    if (updated.count !== staleIds.length) {
+    if (transitioned.length !== staleIds.length) {
       throw new Error("Expired free-request rows changed unexpectedly");
     }
 
     await tx.freeRequestStatusHistory.createMany({
-      data: staleIds.map((freeRequestId) => ({
-        freeRequestId,
+      data: transitioned.map((request) => ({
+        freeRequestId: request.id,
         actorType: "system",
         actorUserId: null,
         fromStatus: "pending",
@@ -82,7 +81,7 @@ const createPrismaUnitOfWork = (
       })),
     });
 
-    return updated.count;
+    return transitioned.length;
   },
   countPendingForRequester: async (requesterUserId) =>
     await tx.freeRequest.count({
@@ -262,52 +261,34 @@ const withPrismaApprovalUnitOfWork = async <T>(
             ...params,
           }),
         approvePendingRequest: async (decidedAt) => {
-          const updated = await tx.freeRequest.updateMany({
-            where: {
-              id: freeRequestId,
-              status: "pending",
-              expiresAt: { gt: decidedAt },
-            },
-            data: {
-              status: "approved",
-              decidedAt,
-              updatedAt: decidedAt,
-            },
+          const transitioned = await transitionFreeRequests(tx, {
+            where: { id: freeRequestId, expiresAt: { gt: decidedAt } },
+            fromStatus: "pending",
+            toStatus: "approved",
+            data: { decidedAt, updatedAt: decidedAt },
           });
 
-          return updated.count === 1;
+          return transitioned.length === 1;
         },
         rejectPendingRequest: async (rejectionReason, decidedAt) => {
-          const updated = await tx.freeRequest.updateMany({
-            where: {
-              id: freeRequestId,
-              status: "pending",
-              expiresAt: { gt: decidedAt },
-            },
-            data: {
-              status: "rejected",
-              rejectionReason,
-              decidedAt,
-              updatedAt: decidedAt,
-            },
+          const transitioned = await transitionFreeRequests(tx, {
+            where: { id: freeRequestId, expiresAt: { gt: decidedAt } },
+            fromStatus: "pending",
+            toStatus: "rejected",
+            data: { rejectionReason, decidedAt, updatedAt: decidedAt },
           });
 
-          return updated.count === 1;
+          return transitioned.length === 1;
         },
         cancelApprovedRequest: async (cancelledAt) => {
-          const updated = await tx.freeRequest.updateMany({
-            where: {
-              id: freeRequestId,
-              status: "approved",
-            },
-            data: {
-              status: "cancelled_by_supplier",
-              cancelledAt,
-              updatedAt: cancelledAt,
-            },
+          const transitioned = await transitionFreeRequests(tx, {
+            where: { id: freeRequestId },
+            fromStatus: "approved",
+            toStatus: "cancelled_by_supplier",
+            data: { cancelledAt, updatedAt: cancelledAt },
           });
 
-          return updated.count === 1;
+          return transitioned.length === 1;
         },
         restoreListingStock: async (params) => {
           if (listing === null) {
@@ -320,20 +301,14 @@ const withPrismaApprovalUnitOfWork = async <T>(
           });
         },
         expirePendingRequest: async (expiredAt) => {
-          const updated = await tx.freeRequest.updateMany({
-            where: {
-              id: freeRequestId,
-              status: "pending",
-              expiresAt: { lte: expiredAt },
-            },
-            data: {
-              status: "expired",
-              decidedAt: expiredAt,
-              updatedAt: expiredAt,
-            },
+          const transitioned = await transitionFreeRequests(tx, {
+            where: { id: freeRequestId, expiresAt: { lte: expiredAt } },
+            fromStatus: "pending",
+            toStatus: "expired",
+            data: { decidedAt: expiredAt, updatedAt: expiredAt },
           });
 
-          return updated.count === 1;
+          return transitioned.length === 1;
         },
         createStatusHistory: async (params) => {
           await tx.freeRequestStatusHistory.create({

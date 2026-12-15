@@ -4,6 +4,7 @@ import type { Prisma } from "@/generated/prisma/client";
 
 import { DomainError } from "@/lib/errors";
 import { logSecurityEvent } from "@/lib/logger";
+import { transitionFreeRequests } from "@/modules/free-request/free-request-transition";
 import type { SecurityLogEntry } from "@/lib/logger";
 import type {
   AppUserRole,
@@ -1167,50 +1168,37 @@ export const listingService = createListingService({
         return null;
       }
 
-      const pendingRequests = await tx.freeRequest.findMany({
-        where: {
-          listingId,
-          status: "pending",
-        },
-        select: {
-          id: true,
-          requesterUserId: true,
+      const transitionedRequests = await transitionFreeRequests(tx, {
+        where: { listingId },
+        fromStatus: "pending",
+        toStatus: "rejected",
+        data: {
+          rejectionReason: SYSTEM_CLOSE_REJECTION_REASON,
+          decidedAt: now,
+          updatedAt: now,
         },
       });
 
-      if (pendingRequests.length > 0) {
-        const pendingIds = pendingRequests.map((req) => req.id);
-
-        await tx.freeRequest.updateMany({
-          where: {
-            id: { in: pendingIds },
-            status: "pending",
-          },
-          data: {
-            status: "rejected",
-            rejectionReason: SYSTEM_CLOSE_REJECTION_REASON,
-            decidedAt: now,
-          },
-        });
-
+      if (transitionedRequests.length > 0) {
         await tx.freeRequestStatusHistory.createMany({
-          data: pendingRequests.map((req) => ({
-            freeRequestId: req.id,
+          data: transitionedRequests.map((request) => ({
+            freeRequestId: request.id,
             actorType: "system",
             actorUserId: null,
             fromStatus: "pending",
             toStatus: "rejected",
             systemReason: "listing_closed",
+            createdAt: now,
           })),
         });
 
         await tx.notification.createMany({
-          data: pendingRequests.map((req) => ({
-            recipientUserId: req.requesterUserId,
+          data: transitionedRequests.map((request) => ({
+            recipientUserId: request.requesterUserId,
             category: "free_request_rejected",
             entityType: "free_request",
-            entityId: req.id,
-            dedupKey: `free_request:${req.id}:rejected_by_close`,
+            entityId: request.id,
+            dedupKey: `free_request:${request.id}:rejected_by_close`,
             title: "Permintaan Ditolak",
             body: `Permintaan Anda untuk "${listingTitle}" ditolak otomatis karena postingan ditutup oleh pemasok.`,
           })),
@@ -1222,7 +1210,7 @@ export const listingService = createListingService({
         id: listingId,
         status: "closed",
         closedAt: now.toISOString(),
-        rejectedFreeRequestCount: pendingRequests.length,
+        rejectedFreeRequestCount: transitionedRequests.length,
       } satisfies CloseListingOutput;
     });
   },
