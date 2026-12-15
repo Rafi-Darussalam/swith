@@ -29,7 +29,8 @@ const createFreeListing = async (stockQuantity: number) => {
       category: "barang_berlebih",
       listingType: "free",
       title: "Rejection integration fixture",
-      description: "Fixture untuk pengujian penolakan permintaan barang gratis.",
+      description:
+        "Fixture untuk pengujian penolakan permintaan barang gratis.",
       stockQuantity,
       unit: "pcs",
       pricePerUnit: null,
@@ -235,7 +236,8 @@ describe("Free Request rejection (integration, US502 Stage 3)", () => {
       REQUESTER_USER_IDS[1]!,
       1,
     );
-    const literalReason = "<b>Perlu konfirmasi</b> https://example.test/details";
+    const literalReason =
+      "<b>Perlu konfirmasi</b> https://example.test/details";
 
     await freeRequestService.rejectFreeRequest(
       { userId: SUPPLIER_USER_ID, role: "pemasok" },
@@ -273,9 +275,9 @@ describe("Free Request rejection (integration, US502 Stage 3)", () => {
       ),
     ]);
 
-    expect(
-      results.filter((item) => item.status === "fulfilled"),
-    ).toHaveLength(1);
+    expect(results.filter((item) => item.status === "fulfilled")).toHaveLength(
+      1,
+    );
     const rejectedResult = results.find((item) => item.status === "rejected");
     expect(rejectedResult?.status).toBe("rejected");
     if (rejectedResult?.status === "rejected") {
@@ -317,9 +319,9 @@ describe("Free Request rejection (integration, US502 Stage 3)", () => {
       ),
     ]);
 
-    expect(
-      results.filter((item) => item.status === "fulfilled"),
-    ).toHaveLength(1);
+    expect(results.filter((item) => item.status === "fulfilled")).toHaveLength(
+      1,
+    );
     const failedResult = results.find((item) => item.status === "rejected");
     expect(failedResult?.status).toBe("rejected");
     if (failedResult?.status === "rejected") {

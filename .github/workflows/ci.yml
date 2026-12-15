@@ -21,15 +21,6 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Generate Prisma Client
         run: pnpm db:generate
-      - name: Capture Prettier output for integration tests
-        run: |
-          pnpm exec prettier --write src/modules/free-request/tests/free-request-approval.integration.test.ts src/modules/free-request/tests/free-request-rejection.integration.test.ts
-          echo "PRETTIER_APPROVAL_BASE64_BEGIN"
-          base64 -w0 src/modules/free-request/tests/free-request-approval.integration.test.ts
-          echo
-          echo "PRETTIER_REJECTION_BASE64_BEGIN"
-          base64 -w0 src/modules/free-request/tests/free-request-rejection.integration.test.ts
-          echo
       - name: Run lint and format check
         run: pnpm check
 

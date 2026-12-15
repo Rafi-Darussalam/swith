@@ -140,11 +140,7 @@ describe("Free Request approval (integration, US502)", () => {
   it("approves and marks a zero-stock listing", async () => {
     const prisma = getTestPrisma();
     const listing = await createFreeListing(3);
-    const request = await createPendingRequest(
-      listing.id,
-      REQUESTER_A,
-      3,
-    );
+    const request = await createPendingRequest(listing.id, REQUESTER_A, 3);
 
     const result = await freeRequestService.approveFreeRequest(
       { userId: SUPPLIER_USER_ID, role: "pemasok" },
@@ -182,11 +178,7 @@ describe("Free Request approval (integration, US502)", () => {
   it("serializes duplicate approvals and writes one history row", async () => {
     const prisma = getTestPrisma();
     const listing = await createFreeListing(8);
-    const request = await createPendingRequest(
-      listing.id,
-      REQUESTER_A,
-      2,
-    );
+    const request = await createPendingRequest(listing.id, REQUESTER_A, 2);
 
     const results = await Promise.allSettled([
       freeRequestService.approveFreeRequest(
@@ -201,9 +193,9 @@ describe("Free Request approval (integration, US502)", () => {
       ),
     ]);
 
-    expect(
-      results.filter((item) => item.status === "fulfilled"),
-    ).toHaveLength(1);
+    expect(results.filter((item) => item.status === "fulfilled")).toHaveLength(
+      1,
+    );
     const rejected = results.find((item) => item.status === "rejected");
     expect(rejected?.status).toBe("rejected");
     if (rejected?.status === "rejected") {
@@ -225,16 +217,8 @@ describe("Free Request approval (integration, US502)", () => {
   it("prevents concurrent approvals from overselling stock", async () => {
     const prisma = getTestPrisma();
     const listing = await createFreeListing(3);
-    const first = await createPendingRequest(
-      listing.id,
-      REQUESTER_A,
-      2,
-    );
-    const second = await createPendingRequest(
-      listing.id,
-      REQUESTER_B,
-      2,
-    );
+    const first = await createPendingRequest(listing.id, REQUESTER_A, 2);
+    const second = await createPendingRequest(listing.id, REQUESTER_B, 2);
 
     const results = await Promise.allSettled([
       freeRequestService.approveFreeRequest(
@@ -249,9 +233,9 @@ describe("Free Request approval (integration, US502)", () => {
       ),
     ]);
 
-    expect(
-      results.filter((item) => item.status === "fulfilled"),
-    ).toHaveLength(1);
+    expect(results.filter((item) => item.status === "fulfilled")).toHaveLength(
+      1,
+    );
     const rejected = results.find((item) => item.status === "rejected");
     expect(rejected?.status).toBe("rejected");
     if (rejected?.status === "rejected") {
@@ -275,9 +259,9 @@ describe("Free Request approval (integration, US502)", () => {
     expect(updatedListing.stockQuantity).toBe(1);
     expect(updatedListing.status).toBe("active");
     expect(updatedListing.version).toBe(listing.version + 1);
-    expect(
-      requests.filter((item) => item.status === "approved"),
-    ).toHaveLength(1);
+    expect(requests.filter((item) => item.status === "approved")).toHaveLength(
+      1,
+    );
     expect(approvedHistoryCount).toBe(1);
   });
 
