@@ -12,14 +12,11 @@ describe("Free Request transition state machine (SR-046)", () => {
     ["pending", "cancelled"],
     ["pending", "expired"],
     ["approved", "cancelled_by_supplier"],
-  ] as const)(
-    "allows %s -> %s",
-    (fromStatus, toStatus) => {
-      expect(() =>
-        assertValidFreeRequestTransition(fromStatus, toStatus),
-      ).not.toThrow();
-    },
-  );
+  ] as const)("allows %s -> %s", (fromStatus, toStatus) => {
+    expect(() =>
+      assertValidFreeRequestTransition(fromStatus, toStatus),
+    ).not.toThrow();
+  });
 
   it.each([
     ["pending", "pending"],
@@ -31,15 +28,12 @@ describe("Free Request transition state machine (SR-046)", () => {
     ["cancelled", "approved"],
     ["expired", "approved"],
     ["cancelled_by_supplier", "approved"],
-  ] as const)(
-    "rejects %s -> %s",
-    (fromStatus, toStatus) => {
-      expect(() =>
-        assertValidFreeRequestTransition(
-          fromStatus as FreeRequestStatus,
-          toStatus as FreeRequestStatus,
-        ),
-      ).toThrow(/Invalid Free Request transition/u);
-    },
-  );
+  ] as const)("rejects %s -> %s", (fromStatus, toStatus) => {
+    expect(() =>
+      assertValidFreeRequestTransition(
+        fromStatus as FreeRequestStatus,
+        toStatus as FreeRequestStatus,
+      ),
+    ).toThrow(/Invalid Free Request transition/u);
+  });
 });

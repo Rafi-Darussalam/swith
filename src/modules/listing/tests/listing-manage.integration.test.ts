@@ -507,5 +507,4 @@ describe("Edit & Close Listing (integration)", () => {
       });
     }
   });
-
 });
