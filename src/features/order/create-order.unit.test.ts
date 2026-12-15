@@ -1,4 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.hoisted(() => {
+  process.env.DATABASE_URL ??= "postgresql://dummy:dummy@localhost:5432/dummy";
+});
 
 import {
   createOrder,
