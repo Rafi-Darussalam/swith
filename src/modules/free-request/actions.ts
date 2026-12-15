@@ -28,11 +28,9 @@ type CancelFreeRequestApprovalActionInput = z.input<
 >;
 
 const revalidateFreeRequestViews = (listingId: string) => {
-  revalidatePath(`/supplier/listings/${listingId}/requests`);
-  revalidatePath(`/listings/${listingId}`);
-
-  // These supplier pages currently exist in the App Router and display
-  // listing data that changes as a result of approval decisions.
+  // These are the existing App Router pages that read supplier listing data.
+  // The supplier requests and public listing detail pages are not implemented
+  // as App Router pages yet, so they are not invalidated here.
   revalidatePath("/supplier/listings");
   revalidatePath(`/supplier/listings/${listingId}/edit`);
 };

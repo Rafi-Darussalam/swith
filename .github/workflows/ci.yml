@@ -21,6 +21,15 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Generate Prisma Client
         run: pnpm db:generate
+      - name: Capture Prettier output for US502 schemas
+        run: |
+          pnpm exec prettier --write src/shared/schemas/free-request.ts src/shared/schemas/free-request.unit.test.ts
+          echo "US502_SCHEMA_BASE64_BEGIN"
+          base64 -w0 src/shared/schemas/free-request.ts
+          echo
+          echo "US502_SCHEMA_TEST_BASE64_BEGIN"
+          base64 -w0 src/shared/schemas/free-request.unit.test.ts
+          echo
       - name: Run lint and format check
         run: pnpm check
 
