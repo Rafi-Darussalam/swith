@@ -5,12 +5,37 @@ import { z } from "zod";
 
 import { executeSafeAction } from "@/lib/safe-action";
 import type { ActionResult } from "@/lib/errors";
-import { createFreeRequestSchema } from "@/shared/schemas/free-request";
+import {
+  approveFreeRequestSchema,
+  cancelFreeRequestApprovalSchema,
+  createFreeRequestSchema,
+  rejectFreeRequestSchema,
+} from "@/shared/schemas/free-request";
 
 import { freeRequestService } from "./free-request-prisma-adapter";
-import type { FreeRequestOutput } from "./free-request-service";
+import type {
+  ApprovedFreeRequestOutput,
+  CancelledFreeRequestApprovalOutput,
+  RejectedFreeRequestOutput,
+  FreeRequestOutput,
+} from "./free-request-service";
 
 type CreateFreeRequestActionInput = z.input<typeof createFreeRequestSchema>;
+type ApproveFreeRequestActionInput = z.input<typeof approveFreeRequestSchema>;
+type RejectFreeRequestActionInput = z.input<typeof rejectFreeRequestSchema>;
+type CancelFreeRequestApprovalActionInput = z.input<
+  typeof cancelFreeRequestApprovalSchema
+>;
+
+const revalidateFreeRequestViews = (listingId: string) => {
+  revalidatePath(\`/supplier/listings/\${listingId}/requests\`);
+  revalidatePath(\`/listings/\${listingId}\`);
+
+  // These supplier pages currently exist in the App Router and display
+  // listing data that changes as a result of approval decisions.
+  revalidatePath("/supplier/listings");
+  revalidatePath(\`/supplier/listings/\${listingId}/edit\`);
+};
 
 export const createFreeRequestAction = async (
   input: CreateFreeRequestActionInput,
@@ -32,11 +57,96 @@ export const createFreeRequestAction = async (
 
   if (result.ok) {
     revalidatePath("/free-requests");
-    revalidatePath(`/listings/${result.data.listingId}`);
+    revalidatePath(\`/listings/\${result.data.listingId}\`);
   }
 
   // TanStack Query is browser-owned: the calling mutation's onSuccess must
   // invalidate ["listings", result.data.listingId, "my-request-status"].
   // This action revalidates only the corresponding Next.js RSC paths.
+  return result;
+};
+
+export const approveFreeRequestAction = async (
+  input: ApproveFreeRequestActionInput,
+): Promise<ActionResult<ApprovedFreeRequestOutput>> => {
+  const result: ActionResult<ApprovedFreeRequestOutput> =
+    await executeSafeAction(
+      {
+        actionName: "approveFreeRequest",
+        roles: ["pemasok"],
+        schema: approveFreeRequestSchema,
+        handler: async ({ actor, input: validInput, requestId }) =>
+          await freeRequestService.approveFreeRequest(
+            actor,
+            validInput.freeRequestId,
+            requestId,
+          ),
+      },
+      input,
+    );
+
+  if (result.ok) {
+    revalidateFreeRequestViews(result.data.listingId);
+  }
+
+  // Browser-owned TanStack Query state is not invalidated on the server.
+  // The caller should invalidate ["listings", listingId, "my-request-status"].
+  return result;
+};
+
+export const rejectFreeRequestAction = async (
+  input: RejectFreeRequestActionInput,
+): Promise<ActionResult<RejectedFreeRequestOutput>> => {
+  const result: ActionResult<RejectedFreeRequestOutput> =
+    await executeSafeAction(
+      {
+        actionName: "rejectFreeRequest",
+        roles: ["pemasok"],
+        schema: rejectFreeRequestSchema,
+        handler: async ({ actor, input: validInput, requestId }) =>
+          await freeRequestService.rejectFreeRequest(
+            actor,
+            validInput.freeRequestId,
+            requestId,
+            validInput.rejectionReason,
+          ),
+      },
+      input,
+    );
+
+  if (result.ok) {
+    revalidateFreeRequestViews(result.data.listingId);
+  }
+
+  // Browser-owned TanStack Query state is not invalidated on the server.
+  // The caller should invalidate ["listings", listingId, "my-request-status"].
+  return result;
+};
+
+export const cancelFreeRequestApprovalAction = async (
+  input: CancelFreeRequestApprovalActionInput,
+): Promise<ActionResult<CancelledFreeRequestApprovalOutput>> => {
+  const result: ActionResult<CancelledFreeRequestApprovalOutput> =
+    await executeSafeAction(
+      {
+        actionName: "cancelFreeRequestApproval",
+        roles: ["pemasok"],
+        schema: cancelFreeRequestApprovalSchema,
+        handler: async ({ actor, input: validInput, requestId }) =>
+          await freeRequestService.cancelFreeRequestApproval(
+            actor,
+            validInput.freeRequestId,
+            requestId,
+          ),
+      },
+      input,
+    );
+
+  if (result.ok) {
+    revalidateFreeRequestViews(result.data.listingId);
+  }
+
+  // Browser-owned TanStack Query state is not invalidated on the server.
+  // The caller should invalidate ["listings", listingId, "my-request-status"].
   return result;
 };

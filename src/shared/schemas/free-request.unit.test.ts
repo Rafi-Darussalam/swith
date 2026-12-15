@@ -185,3 +185,152 @@ describe("createFreeRequestSchema (US501)", () => {
     expect(result.success).toBe(false);
   });
 });
+
+
+const VALID_FREE_REQUEST_ID = "0193d801-1122-7a00-8899-aabbccddeeff";
+
+describe("US502 action input schemas", () => {
+  it("accepts approval and cancellation with only a valid Free Request ID", async () => {
+    const {
+      approveFreeRequestSchema,
+      cancelFreeRequestApprovalSchema,
+    } = await import("./free-request");
+
+    expect(
+      approveFreeRequestSchema.safeParse({
+        freeRequestId: VALID_FREE_REQUEST_ID,
+      }).success,
+    ).toBe(true);
+    expect(
+      cancelFreeRequestApprovalSchema.safeParse({
+        freeRequestId: VALID_FREE_REQUEST_ID,
+      }).success,
+    ).toBe(true);
+  });
+
+  it("rejects invalid Free Request IDs", async () => {
+    const {
+      approveFreeRequestSchema,
+      rejectFreeRequestSchema,
+      cancelFreeRequestApprovalSchema,
+    } = await import("./free-request");
+
+    for (const schema of [
+      approveFreeRequestSchema,
+      rejectFreeRequestSchema,
+      cancelFreeRequestApprovalSchema,
+    ]) {
+      expect(
+        schema.safeParse({ freeRequestId: "not-a-uuid" }).success,
+      ).toBe(false);
+    }
+  });
+
+  it("rejects client-controlled status, actor, ownership, listing, and stock fields", async () => {
+    const {
+      approveFreeRequestSchema,
+      rejectFreeRequestSchema,
+      cancelFreeRequestApprovalSchema,
+    } = await import("./free-request");
+
+    const injected = {
+      freeRequestId: VALID_FREE_REQUEST_ID,
+      status: "approved",
+      actorUserId: "attacker",
+      supplierUserId: "attacker",
+      requesterUserId: "attacker",
+      listingId: "0193d801-1122-7a00-8899-aabbccddeeff",
+      stockQuantity: 999,
+    };
+
+    expect(approveFreeRequestSchema.safeParse(injected).success).toBe(false);
+    expect(rejectFreeRequestSchema.safeParse(injected).success).toBe(false);
+    expect(cancelFreeRequestApprovalSchema.safeParse(injected).success).toBe(
+      false,
+    );
+  });
+
+  it("accepts rejection without a reason", async () => {
+    const { rejectFreeRequestSchema } = await import("./free-request");
+    const result = rejectFreeRequestSchema.safeParse({
+      freeRequestId: VALID_FREE_REQUEST_ID,
+    });
+
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.rejectionReason).toBeUndefined();
+    }
+  });
+
+  it("trims and accepts a valid rejection reason as plain text", async () => {
+    const { rejectFreeRequestSchema } = await import("./free-request");
+    const plainText = "<b>Konfirmasi</b> https://example.test";
+
+    const result = rejectFreeRequestSchema.safeParse({
+      freeRequestId: VALID_FREE_REQUEST_ID,
+      rejectionReason: `  ${plainText}  `,
+    });
+
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.rejectionReason).toBe(plainText);
+    }
+  });
+
+  it("normalizes an empty or whitespace-only rejection reason to null", async () => {
+    const { rejectFreeRequestSchema } = await import("./free-request");
+
+    for (const rejectionReason of ["", "  
+	  ", null]) {
+      const result = rejectFreeRequestSchema.safeParse({
+        freeRequestId: VALID_FREE_REQUEST_ID,
+        rejectionReason,
+      });
+
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.rejectionReason).toBeNull();
+      }
+    }
+  });
+
+  it("rejects rejection reasons shorter than 2 or longer than 300 characters after trim", async () => {
+    const { rejectFreeRequestSchema } = await import("./free-request");
+
+    expect(
+      rejectFreeRequestSchema.safeParse({
+        freeRequestId: VALID_FREE_REQUEST_ID,
+        rejectionReason: " A ",
+      }).success,
+    ).toBe(false);
+    expect(
+      rejectFreeRequestSchema.safeParse({
+        freeRequestId: VALID_FREE_REQUEST_ID,
+        rejectionReason: "a".repeat(301),
+      }).success,
+    ).toBe(false);
+    expect(
+      rejectFreeRequestSchema.safeParse({
+        freeRequestId: VALID_FREE_REQUEST_ID,
+        rejectionReason: "a".repeat(300),
+      }).success,
+    ).toBe(true);
+  });
+
+  it("rejects non-string rejection reasons and unknown keys", async () => {
+    const { rejectFreeRequestSchema } = await import("./free-request");
+
+    expect(
+      rejectFreeRequestSchema.safeParse({
+        freeRequestId: VALID_FREE_REQUEST_ID,
+        rejectionReason: 123,
+      }).success,
+    ).toBe(false);
+    expect(
+      rejectFreeRequestSchema.safeParse({
+        freeRequestId: VALID_FREE_REQUEST_ID,
+        extra: true,
+      }).success,
+    ).toBe(false);
+  });
+});
