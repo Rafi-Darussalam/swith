@@ -29,6 +29,7 @@ const PRIVATE_STORAGE_KEY = "private-verification/us303-" + RUN_TAG + ".pdf";
 const PRIVATE_PAYOUT_CHANNEL = "private-payout-channel-" + RUN_TAG;
 const PRIVATE_PAYOUT_ACCOUNT = "private-payout-account-" + RUN_TAG;
 const PRIVATE_PAYOUT_HOLDER = "private-payout-holder-" + RUN_TAG;
+let privateVerificationFileId: string | null = null;
 const PENDING_REVISION_BUSINESS_NAME = "CV Pending Revision " + RUN_TAG;
 const ACTIVE_REVISION_BUSINESS_NAME = "CV Active Profile " + RUN_TAG;
 
@@ -118,6 +119,7 @@ const assertNoPrivateSupplierData = (responseBody: unknown) => {
     PRIVATE_PAYOUT_CHANNEL,
     PRIVATE_PAYOUT_ACCOUNT,
     PRIVATE_PAYOUT_HOLDER,
+    ...(privateVerificationFileId === null ? [] : [privateVerificationFileId]),
     PENDING_REVISION_BUSINESS_NAME,
   ]) {
     expect(serialized).not.toContain(privateValue);
@@ -234,6 +236,8 @@ describe("Public supplier verification badge (US303 integration)", () => {
       },
     });
 
+    privateVerificationFileId = revisionFile.id;
+
     await prisma.supplierProfileSubmission.create({
       data: {
         supplierProfileId: revisedProfile.id,
@@ -341,6 +345,10 @@ describe("Public supplier verification badge (US303 integration)", () => {
   });
 
   it("returns public listing details with consistent verified and unverified status", async () => {
+    const listingsResponse = await getPublicListings(createListingsRequest());
+    const listingsBody = publicListingsResponseSchema.parse(
+      await listingsResponse.json(),
+    );
     const expectedStatuses: Record<SupplierCase, boolean> = {
       verified: true,
       pending: false,
@@ -363,6 +371,20 @@ describe("Public supplier verification badge (US303 integration)", () => {
       expect(response.status).toBe(200);
       expect(typeof body.data.supplier.isVerified).toBe("boolean");
       expect(body.data.supplier.isVerified).toBe(expectedStatus);
+
+      const matchingListing = listingsBody.data.find(
+        (item) => item.id === listingIds[key],
+      );
+      expect(matchingListing).toBeDefined();
+      expect(body.data.supplier.businessName).toBe(
+        matchingListing?.supplier.businessName,
+      );
+      expect(body.data.supplier.businessType).toBe(
+        matchingListing?.supplier.businessType,
+      );
+      expect(body.data.supplier.isVerified).toBe(
+        matchingListing?.supplier.isVerified,
+      );
       expect(body.data.supplier.businessName).toBe(
         key === "revised"
           ? ACTIVE_REVISION_BUSINESS_NAME
