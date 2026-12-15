@@ -3,27 +3,32 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { DomainError } from "@/lib/errors";
+import { hashIdentifier } from "@/lib/logger";
 
 import {
   disconnectTestPrisma,
   getTestPrisma,
 } from "../../../../test/helpers/db";
-import { freeRequestService } from "../free-request-service";
+import { freeRequestService } from "..";
 
 const RUN_TAG = randomUUID().slice(0, 8);
 const REGENCY_ID = `fr-${RUN_TAG}`;
 const DISTRICT_ID = `fd-${RUN_TAG}`;
 const SUPPLIER_USER_ID = `fr-sup-${RUN_TAG}`;
 const REQUESTER_USER_IDS = Array.from(
-  { length: 21 },
+  { length: 23 },
   (_, index) => `fr-req-${RUN_TAG}-${index}`,
 );
 const LISTING_ID = randomUUID();
 const EXPIRY_LISTING_ID = randomUUID();
 const COOLDOWN_LISTING_ID = randomUUID();
+const TERMINAL_STATUS_LISTING_IDS = Array.from({ length: 3 }, () => randomUUID());
 const PAIR_LISTING_ID = randomUUID();
-const ACCOUNT_QUOTA_LISTING_IDS = Array.from({ length: 5 }, () => randomUUID());
+const ACCOUNT_QUOTA_LISTING_IDS = Array.from({ length: 6 }, () => randomUUID());
 const SUPPLIER_SUBMISSION_ID = randomUUID();
+const RATE_LIMIT_BUCKET_KEYS = REQUESTER_USER_IDS.map(
+  (userId) => `free-request:create:user:${hashIdentifier(userId)}`,
+);
 
 const createFreeListing = async (
   listingId: string,
@@ -127,6 +132,9 @@ describe("Free Request creation (integration, US501)", () => {
     await createFreeListing(LISTING_ID, "Free request concurrent quota", 3);
     await createFreeListing(EXPIRY_LISTING_ID, "Free request expiry");
     await createFreeListing(COOLDOWN_LISTING_ID, "Free request cooldown");
+    for (const [index, listingId] of TERMINAL_STATUS_LISTING_IDS.entries()) {
+      await createFreeListing(listingId, `Free request terminal status ${index + 1}`);
+    }
     await createFreeListing(PAIR_LISTING_ID, "Free request pair race");
     for (const [index, listingId] of ACCOUNT_QUOTA_LISTING_IDS.entries()) {
       await createFreeListing(
@@ -136,9 +144,7 @@ describe("Free Request creation (integration, US501)", () => {
     }
 
     await prisma.rateLimitBucket.deleteMany({
-      where: {
-        bucketKey: { startsWith: "free-request:create:user:" },
-      },
+      where: { bucketKey: { in: RATE_LIMIT_BUCKET_KEYS } },
     });
   });
 
@@ -170,9 +176,7 @@ describe("Free Request creation (integration, US501)", () => {
     });
 
     await prisma.rateLimitBucket.deleteMany({
-      where: {
-        bucketKey: { startsWith: "free-request:create:user:" },
-      },
+      where: { bucketKey: { in: RATE_LIMIT_BUCKET_KEYS } },
     });
 
     await prisma.supplierProfile.updateMany({
@@ -194,7 +198,7 @@ describe("Free Request creation (integration, US501)", () => {
 
   it("serializes concurrent listing quota checks and never decrements stock (SR-044, SR-047)", async () => {
     const results = await Promise.allSettled(
-      REQUESTER_USER_IDS.map((userId, index) =>
+      REQUESTER_USER_IDS.slice(0, 21).map((userId, index) =>
         freeRequestService.createFreeRequest(
           { userId, role: "peminta" },
           { listingId: LISTING_ID, quantity: 1 },
@@ -270,7 +274,7 @@ describe("Free Request creation (integration, US501)", () => {
   });
 
   it("serializes the five-pending-request account quota across different listings", async () => {
-    const requesterUserId = REQUESTER_USER_IDS[2];
+    const requesterUserId = REQUESTER_USER_IDS[22];
 
     if (requesterUserId === undefined) {
       throw new Error("Requester fixture is missing");
@@ -286,7 +290,7 @@ describe("Free Request creation (integration, US501)", () => {
       ),
     );
 
-    expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(4);
+    expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(5);
     expect(results.filter((result) => result.status === "rejected")).toHaveLength(1);
 
     const prisma = getTestPrisma();
@@ -302,7 +306,7 @@ describe("Free Request creation (integration, US501)", () => {
 
   it("commits expiry transitions even when the replacement is blocked by requester quota", async () => {
     const prisma = getTestPrisma();
-    const requesterUserId = REQUESTER_USER_IDS[4];
+    const requesterUserId = REQUESTER_USER_IDS[21];
 
     if (requesterUserId === undefined) {
       throw new Error("Requester fixture is missing");
@@ -312,7 +316,7 @@ describe("Free Request creation (integration, US501)", () => {
     const pendingCreatedAt = new Date(now.getTime() - 60 * 1000);
     const futureExpiry = new Date(now.getTime() + 13 * 24 * 60 * 60 * 1000);
 
-    for (const [index, listingId] of ACCOUNT_QUOTA_LISTING_IDS.slice(0, 4).entries()) {
+    for (const [index, listingId] of ACCOUNT_QUOTA_LISTING_IDS.slice(0, 5).entries()) {
       const existing = await prisma.freeRequest.create({
         data: {
           listingId,

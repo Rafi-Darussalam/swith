@@ -1,21 +1,13 @@
 import { z } from "zod";
 
 import { DomainError } from "@/lib/errors";
-import { hashIdentifier, logSecurityEvent } from "@/lib/logger";
 import type { SecurityLogEntry } from "@/lib/logger";
-import { checkRateLimit } from "@/lib/rate-limit";
 import type { RateLimitCheckInput, RateLimitResult } from "@/lib/rate-limit";
-import type { Prisma } from "@/generated/prisma/client";
-import {
-  findSupplierVerificationForFreeRequest,
-  lockRequesterProfileForFreeRequest,
-} from "@/modules/profile";
+import type { LockedFreeRequestListing } from "@/modules/listing";
 import type {
   RequesterProfileForFreeRequest,
   SupplierVerificationForFreeRequest,
 } from "@/modules/profile";
-import { withLockedListingForFreeRequest } from "@/modules/listing";
-import type { LockedFreeRequestListing } from "@/modules/listing";
 import type { AppUserRole } from "@/shared/schemas/auth.schema";
 import { isRequesterProfileComplete } from "@/shared/schemas/profile";
 import type { CreateFreeRequestInput } from "@/shared/schemas/free-request";
@@ -103,6 +95,7 @@ export interface FreeRequestServiceDependencies {
     operation: (unitOfWork: FreeRequestCreationUnitOfWork) => Promise<T>,
   ) => Promise<T>;
   checkRateLimit: (input: RateLimitCheckInput) => Promise<RateLimitResult>;
+  hashActorId: (actorId: string) => string;
   logSecurityEvent: (entry: SecurityLogEntry) => void;
   now: () => Date;
 }
@@ -125,179 +118,6 @@ const isUniqueConstraintError = (
   error !== null &&
   "code" in error &&
   (error.code === "P2002" || error.code === "23505");
-
-const createPrismaUnitOfWork = (
-  tx: Prisma.TransactionClient,
-  listing: LockedFreeRequestListing | null,
-): FreeRequestCreationUnitOfWork => ({
-  listing,
-  loadRequesterProfile: async (userId) =>
-    await lockRequesterProfileForFreeRequest(tx, userId),
-  findSupplierVerification: async (supplierUserId) =>
-    await findSupplierVerificationForFreeRequest(tx, supplierUserId),
-  expirePendingRequests: async ({
-    requesterUserId,
-    listingId,
-    cutoff,
-    expiredAt,
-  }) => {
-    const staleRows = await tx.$queryRaw<{ id: string }[]>`
-      SELECT "id"
-      FROM "free_requests"
-      WHERE
-        "status" = 'pending'
-        AND "created_at" <= ${cutoff}
-        AND (
-          "requester_user_id" = ${requesterUserId}
-          OR "listing_id" = ${listingId}::uuid
-        )
-      ORDER BY "id"
-      FOR UPDATE
-    `;
-
-    if (staleRows.length === 0) {
-      return 0;
-    }
-
-    const staleIds = staleRows.map((row) => row.id);
-    const updated = await tx.freeRequest.updateMany({
-      where: {
-        id: { in: staleIds },
-        status: "pending",
-      },
-      data: {
-        status: "expired",
-        decidedAt: expiredAt,
-        updatedAt: expiredAt,
-      },
-    });
-
-    if (updated.count !== staleIds.length) {
-      throw new Error("Expired free-request rows changed unexpectedly");
-    }
-
-    await tx.freeRequestStatusHistory.createMany({
-      data: staleIds.map((freeRequestId) => ({
-        freeRequestId,
-        actorType: "system",
-        actorUserId: null,
-        fromStatus: "pending",
-        toStatus: "expired",
-        systemReason: "request_expired",
-        createdAt: expiredAt,
-      })),
-    });
-
-    return updated.count;
-  },
-  countPendingForRequester: async (requesterUserId) =>
-    await tx.freeRequest.count({
-      where: { requesterUserId, status: "pending" },
-    }),
-  countPendingForListing: async (listingId) =>
-    await tx.freeRequest.count({
-      where: { listingId, status: "pending" },
-    }),
-  countPendingForPair: async (requesterUserId, listingId) =>
-    await tx.freeRequest.count({
-      where: {
-        requesterUserId,
-        listingId,
-        status: "pending",
-      },
-    }),
-  findLatestRequesterCancellation: async (requesterUserId, listingId) => {
-    const cancelled = await tx.freeRequest.findFirst({
-      where: {
-        requesterUserId,
-        listingId,
-        status: "cancelled",
-        cancelledAt: { not: null },
-      },
-      orderBy: { cancelledAt: "desc" },
-      select: { cancelledAt: true },
-    });
-
-    if (cancelled === null || cancelled.cancelledAt === null) {
-      return null;
-    }
-
-    return { cancelledAt: cancelled.cancelledAt };
-  },
-  createPendingRequest: async ({
-    listing: requestListing,
-    requesterUserId,
-    requesterProfile,
-    quantity,
-    note,
-    createdAt,
-    expiresAt,
-  }) => {
-    const created = await tx.freeRequest.create({
-      data: {
-        listingId: requestListing.id,
-        supplierUserId: requestListing.supplierUserId,
-        requesterUserId,
-        quantity,
-        note,
-        listingTitleSnapshot: requestListing.title,
-        listingUnitSnapshot: requestListing.unit,
-        requesterNameSnapshot: requesterProfile.name,
-        requesterTypeSnapshot: requesterProfile.requesterType,
-        requesterRegencyNameSnapshot: requesterProfile.regencyName,
-        requesterDistrictNameSnapshot: requesterProfile.districtName,
-        requesterWhatsappSnapshot: requesterProfile.whatsappNumber,
-        status: "pending",
-        expiresAt,
-        createdAt,
-        updatedAt: createdAt,
-      },
-      select: {
-        id: true,
-        listingId: true,
-        quantity: true,
-        note: true,
-        status: true,
-        expiresAt: true,
-        createdAt: true,
-      },
-    });
-
-    await tx.freeRequestStatusHistory.create({
-      data: {
-        freeRequestId: created.id,
-        actorType: "requester",
-        actorUserId: requesterUserId,
-        fromStatus: null,
-        toStatus: "pending",
-        createdAt,
-      },
-    });
-
-    // US504 integration point: write/aggregate the supplier incoming-request
-    // notification here, inside this transaction, after request + history.
-    return {
-      id: created.id,
-      listingId: created.listingId,
-      quantity: created.quantity,
-      note: created.note,
-      status: "pending",
-      expiresAt: created.expiresAt.toISOString(),
-      createdAt: created.createdAt.toISOString(),
-    };
-  },
-});
-
-const withPrismaCreationUnitOfWork = async <T>(
-  listingId: string,
-  operation: (unitOfWork: FreeRequestCreationUnitOfWork) => Promise<T>,
-): Promise<T> =>
-  await withLockedListingForFreeRequest(listingId, async ({ tx, listing }) =>
-    await operation(createPrismaUnitOfWork(tx, listing)),
-  );
-
-const createRateLimitKey = (userId: string) =>
-  `free-request:create:user:${hashIdentifier(userId)}`;
 
 const createProfileIncompleteError = () =>
   new DomainError({
@@ -365,7 +185,7 @@ export const createFreeRequestService = (
 
     try {
       rateLimit = await deps.checkRateLimit({
-        key: createRateLimitKey(actor.userId),
+        key: `free-request:create:user:${deps.hashActorId(actor.userId)}`,
         limit: RATE_LIMIT,
         windowSeconds: RATE_LIMIT_WINDOW_SECONDS,
         requestId,
@@ -625,10 +445,3 @@ export const createFreeRequestService = (
 
   return { createFreeRequest };
 };
-
-export const freeRequestService = createFreeRequestService({
-  withCreationUnitOfWork: withPrismaCreationUnitOfWork,
-  checkRateLimit,
-  logSecurityEvent,
-  now: () => new Date(),
-});

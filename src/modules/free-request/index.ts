@@ -1,7 +1,5 @@
-export {
-  createFreeRequestService,
-  freeRequestService,
-} from "./free-request-service";
+export { freeRequestService } from "./free-request-prisma-adapter";
+export { createFreeRequestService } from "./free-request-service";
 export type {
   CreatePendingFreeRequestParams,
   FreeRequestActor,

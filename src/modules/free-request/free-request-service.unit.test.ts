@@ -178,6 +178,7 @@ const createHarness = (options: {
         }
       );
     },
+    hashActorId: (actorId) => actorId,
     logSecurityEvent: (entry) => {
       state.events.push(entry);
     },
