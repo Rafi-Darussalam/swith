@@ -89,10 +89,56 @@ export interface FreeRequestCreationUnitOfWork {
   ) => Promise<FreeRequestOutput>;
 }
 
+export interface FreeRequestForApproval {
+  id: string;
+  listingId: string;
+  supplierUserId: string;
+  quantity: number;
+  status:
+    | "pending"
+    | "approved"
+    | "rejected"
+    | "cancelled"
+    | "expired"
+    | "cancelled_by_supplier";
+  expiresAt: Date;
+}
+
+export interface ApprovedFreeRequestOutput {
+  id: string;
+  listingId: string;
+  status: "approved";
+  decidedAt: string;
+}
+
+export interface FreeRequestApprovalUnitOfWork {
+  listing: LockedFreeRequestListing | null;
+  freeRequest: FreeRequestForApproval | null;
+  decrementListingStock: (params: {
+    supplierUserId: string;
+    expectedVersion: number;
+    quantity: number;
+    remainingStock: number;
+  }) => Promise<boolean>;
+  approvePendingRequest: (decidedAt: Date) => Promise<boolean>;
+  expirePendingRequest: (expiredAt: Date) => Promise<boolean>;
+  createStatusHistory: (params: {
+    actorType: "supplier" | "system";
+    actorUserId: string | null;
+    toStatus: "approved" | "expired";
+    systemReason?: string | null;
+    createdAt: Date;
+  }) => Promise<void>;
+}
+
 export interface FreeRequestServiceDependencies {
   withCreationUnitOfWork: <T>(
     listingId: string,
     operation: (unitOfWork: FreeRequestCreationUnitOfWork) => Promise<T>,
+  ) => Promise<T>;
+  withApprovalUnitOfWork: <T>(
+    freeRequestId: string,
+    operation: (unitOfWork: FreeRequestApprovalUnitOfWork) => Promise<T>,
   ) => Promise<T>;
   checkRateLimit: (input: RateLimitCheckInput) => Promise<RateLimitResult>;
   hashActorId: (actorId: string) => string;
@@ -450,5 +496,250 @@ export const createFreeRequestService = (
     }
   };
 
-  return { createFreeRequest };
+  const approveFreeRequest = async (
+    actor: FreeRequestActor,
+    freeRequestId: string,
+    requestId: string,
+  ): Promise<ApprovedFreeRequestOutput> => {
+    if (actor.userId.trim().length === 0) {
+      throw new DomainError({
+        code: "UNAUTHENTICATED",
+        httpStatus: HTTP_UNAUTHORIZED,
+        safeMessage: "Silakan login terlebih dahulu.",
+      });
+    }
+
+    if (actor.role !== "pemasok") {
+      deps.logSecurityEvent({
+        component: "free-request",
+        actorId: actor.userId,
+        event: "free_request.approve.forbidden_role",
+        outcome: "denied",
+        requestId,
+        details: { role: actor.role },
+      });
+
+      throw new DomainError({
+        code: "FORBIDDEN",
+        httpStatus: HTTP_FORBIDDEN,
+        safeMessage:
+          "Hanya Pemasok pemilik barang yang dapat menyetujui permintaan.",
+      });
+    }
+
+    const idResult = z.uuid().safeParse(freeRequestId);
+
+    if (!idResult.success) {
+      throw new DomainError({
+        code: "NOT_FOUND",
+        httpStatus: HTTP_NOT_FOUND,
+        safeMessage: "Permintaan tidak ditemukan.",
+      });
+    }
+
+    try {
+      const transactionResult = await deps.withApprovalUnitOfWork(
+        idResult.data,
+        async (unitOfWork) => {
+          const { listing, freeRequest } = unitOfWork;
+
+          if (listing === null || freeRequest === null) {
+            return {
+              ok: false as const,
+              error: new DomainError({
+                code: "NOT_FOUND",
+                httpStatus: HTTP_NOT_FOUND,
+                safeMessage: "Permintaan tidak ditemukan.",
+              }),
+            };
+          }
+
+          if (listing.supplierUserId !== actor.userId) {
+            return {
+              ok: false as const,
+              error: new DomainError({
+                code: "FORBIDDEN",
+                httpStatus: HTTP_FORBIDDEN,
+                safeMessage:
+                  "Anda tidak memiliki izin untuk menyetujui permintaan ini.",
+              }),
+            };
+          }
+
+          // The persisted request-to-listing association is authoritative.
+          if (
+            freeRequest.listingId !== listing.id ||
+            freeRequest.supplierUserId !== listing.supplierUserId
+          ) {
+            return {
+              ok: false as const,
+              error: new DomainError({
+                code: "NOT_FOUND",
+                httpStatus: HTTP_NOT_FOUND,
+                safeMessage: "Permintaan tidak ditemukan.",
+              }),
+            };
+          }
+
+          if (freeRequest.status !== "pending") {
+            return {
+              ok: false as const,
+              error: new DomainError({
+                code: "ALREADY_DECIDED",
+                httpStatus: HTTP_CONFLICT,
+                safeMessage: "Permintaan ini sudah diputuskan.",
+              }),
+            };
+          }
+
+          const now = deps.now();
+
+          // Return the error only after the transaction commits the expiry
+          // transition and system history.
+          if (freeRequest.expiresAt.getTime() <= now.getTime()) {
+            const expired = await unitOfWork.expirePendingRequest(now);
+
+            if (!expired) {
+              throw new Error("Pending free request could not be expired");
+            }
+
+            await unitOfWork.createStatusHistory({
+              actorType: "system",
+              actorUserId: null,
+              toStatus: "expired",
+              systemReason: "request_expired",
+              createdAt: now,
+            });
+
+            return {
+              ok: false as const,
+              error: new DomainError({
+                code: "EXPIRED",
+                httpStatus: HTTP_CONFLICT,
+                safeMessage: "Masa berlaku permintaan ini sudah habis.",
+              }),
+            };
+          }
+
+          if (listing.listingType !== "free") {
+            return {
+              ok: false as const,
+              error: new DomainError({
+                code: "INVALID_STATE_TRANSITION",
+                httpStatus: HTTP_CONFLICT,
+                safeMessage:
+                  "Hanya permintaan pada barang gratis yang dapat disetujui.",
+              }),
+            };
+          }
+
+          if (listing.status === "closed") {
+            return {
+              ok: false as const,
+              error: new DomainError({
+                code: "INVALID_STATE_TRANSITION",
+                httpStatus: HTTP_CONFLICT,
+                safeMessage:
+                  "Barang sudah ditutup dan tidak dapat menerima persetujuan.",
+              }),
+            };
+          }
+
+          if (
+            listing.status === "out_of_stock" ||
+            listing.stockQuantity < freeRequest.quantity
+          ) {
+            return {
+              ok: false as const,
+              error: new DomainError({
+                code: "STOCK_INSUFFICIENT",
+                httpStatus: HTTP_CONFLICT,
+                safeMessage:
+                  "Stok barang tidak mencukupi untuk menyetujui permintaan ini.",
+              }),
+            };
+          }
+
+          const remainingStock = listing.stockQuantity - freeRequest.quantity;
+          const stockUpdated = await unitOfWork.decrementListingStock({
+            supplierUserId: listing.supplierUserId,
+            expectedVersion: listing.version,
+            quantity: freeRequest.quantity,
+            remainingStock,
+          });
+
+          if (!stockUpdated) {
+            // Abort the transaction; never persist a partial stock change.
+            throw new Error("Locked listing stock update failed");
+          }
+
+          const requestApproved = await unitOfWork.approvePendingRequest(now);
+
+          if (!requestApproved) {
+            // Throw so the stock decrement is rolled back with the transaction.
+            throw new Error("Locked free request approval failed");
+          }
+
+          await unitOfWork.createStatusHistory({
+            actorType: "supplier",
+            actorUserId: actor.userId,
+            toStatus: "approved",
+            createdAt: now,
+          });
+
+          return {
+            ok: true as const,
+            data: {
+              id: freeRequest.id,
+              listingId: freeRequest.listingId,
+              status: "approved" as const,
+              decidedAt: now.toISOString(),
+            },
+          };
+        },
+      );
+
+      if (!transactionResult.ok) {
+        throw transactionResult.error;
+      }
+
+      deps.logSecurityEvent({
+        component: "free-request",
+        actorId: actor.userId,
+        event: "free_request.approve.succeeded",
+        outcome: "success",
+        requestId,
+        details: {
+          freeRequestId: transactionResult.data.id,
+          listingId: transactionResult.data.listingId,
+        },
+      });
+
+      return transactionResult.data;
+    } catch (error) {
+      if (error instanceof DomainError) {
+        throw error;
+      }
+
+      deps.logSecurityEvent({
+        component: "free-request",
+        actorId: actor.userId,
+        event: "free_request.approve.failed",
+        outcome: "error",
+        requestId,
+        details: {
+          freeRequestId: idResult.data,
+          errorName: error instanceof Error ? error.name : "UnknownError",
+        },
+      });
+
+      throw new DomainError({
+        code: "INTERNAL_ERROR",
+        httpStatus: 500,
+        safeMessage: "Permintaan belum dapat disetujui. Silakan coba lagi.",
+      });
+    }
+  };
+
+  return { createFreeRequest, approveFreeRequest };
 };

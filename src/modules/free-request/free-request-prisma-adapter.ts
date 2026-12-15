@@ -2,7 +2,10 @@ import type { Prisma } from "@/generated/prisma/client";
 
 import { hashIdentifier, logSecurityEvent } from "@/lib/logger";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { withLockedListingForFreeRequest } from "@/modules/listing";
+import {
+  decrementFreeListingStockForRequest,
+  withLockedListingForFreeRequest,
+} from "@/modules/listing";
 import type { LockedFreeRequestListing } from "@/modules/listing";
 import {
   findSupplierVerificationForFreeRequest,
@@ -10,7 +13,11 @@ import {
 } from "@/modules/profile";
 
 import { createFreeRequestService } from "./free-request-service";
-import type { FreeRequestCreationUnitOfWork } from "./free-request-service";
+import type {
+  FreeRequestApprovalUnitOfWork,
+  FreeRequestCreationUnitOfWork,
+  FreeRequestForApproval,
+} from "./free-request-service";
 
 const createPrismaUnitOfWork = (
   tx: Prisma.TransactionClient,
@@ -174,6 +181,134 @@ const createPrismaUnitOfWork = (
   },
 });
 
+const loadPrisma = async () => {
+  const { prisma } = await import("@/lib/prisma");
+  return prisma;
+};
+
+const withPrismaApprovalUnitOfWork = async <T>(
+  freeRequestId: string,
+  operation: (unitOfWork: FreeRequestApprovalUnitOfWork) => Promise<T>,
+): Promise<T> => {
+  const prisma = await loadPrisma();
+
+  // This read discovers the immutable listing association without taking a
+  // request-row lock. The transaction then acquires locks in canonical order:
+  // listing first, free_request second.
+  const association = await prisma.freeRequest.findUnique({
+    where: { id: freeRequestId },
+    select: { listingId: true },
+  });
+
+  if (association === null) {
+    return await operation({
+      listing: null,
+      freeRequest: null,
+      decrementListingStock: async () => false,
+      approvePendingRequest: async () => false,
+      expirePendingRequest: async () => false,
+      createStatusHistory: async () => undefined,
+    });
+  }
+
+  return await withLockedListingForFreeRequest(
+    association.listingId,
+    async ({ tx, listing }) => {
+      const rows = await tx.$queryRaw<
+        {
+          id: string;
+          listing_id: string;
+          supplier_user_id: string;
+          quantity: number;
+          status: FreeRequestForApproval["status"];
+          expires_at: Date;
+        }[]
+      >`
+        SELECT
+          "id",
+          "listing_id",
+          "supplier_user_id",
+          "quantity",
+          "status",
+          "expires_at"
+        FROM "free_requests"
+        WHERE "id" = ${freeRequestId}::uuid
+        FOR UPDATE
+      `;
+
+      const row = rows.at(0);
+      const freeRequest =
+        row === undefined
+          ? null
+          : {
+              id: row.id,
+              listingId: row.listing_id,
+              supplierUserId: row.supplier_user_id,
+              quantity: row.quantity,
+              status: row.status,
+              expiresAt: row.expires_at,
+            };
+
+      const unitOfWork: FreeRequestApprovalUnitOfWork = {
+        listing,
+        freeRequest,
+        decrementListingStock: async (params) =>
+          await decrementFreeListingStockForRequest(tx, {
+            listingId: association.listingId,
+            ...params,
+          }),
+        approvePendingRequest: async (decidedAt) => {
+          const updated = await tx.freeRequest.updateMany({
+            where: {
+              id: freeRequestId,
+              status: "pending",
+              expiresAt: { gt: decidedAt },
+            },
+            data: {
+              status: "approved",
+              decidedAt,
+              updatedAt: decidedAt,
+            },
+          });
+
+          return updated.count === 1;
+        },
+        expirePendingRequest: async (expiredAt) => {
+          const updated = await tx.freeRequest.updateMany({
+            where: {
+              id: freeRequestId,
+              status: "pending",
+              expiresAt: { lte: expiredAt },
+            },
+            data: {
+              status: "expired",
+              decidedAt: expiredAt,
+              updatedAt: expiredAt,
+            },
+          });
+
+          return updated.count === 1;
+        },
+        createStatusHistory: async (params) => {
+          await tx.freeRequestStatusHistory.create({
+            data: {
+              freeRequestId,
+              actorType: params.actorType,
+              actorUserId: params.actorUserId,
+              fromStatus: "pending",
+              toStatus: params.toStatus,
+              systemReason: params.systemReason ?? null,
+              createdAt: params.createdAt,
+            },
+          });
+        },
+      };
+
+      return await operation(unitOfWork);
+    },
+  );
+};
+
 const withPrismaCreationUnitOfWork = async <T>(
   listingId: string,
   operation: (unitOfWork: FreeRequestCreationUnitOfWork) => Promise<T>,
@@ -186,6 +321,7 @@ const withPrismaCreationUnitOfWork = async <T>(
 
 export const freeRequestService = createFreeRequestService({
   withCreationUnitOfWork: withPrismaCreationUnitOfWork,
+  withApprovalUnitOfWork: withPrismaApprovalUnitOfWork,
   checkRateLimit,
   hashActorId: hashIdentifier,
   logSecurityEvent,
