@@ -237,7 +237,7 @@ describe("Free Request creation (integration, US501)", () => {
 
     expect(pendingCount).toBe(20);
     expect(listing.stockQuantity).toBe(3);
-  });
+  }, 90_000);
 
   it("allows one pending request for a requester/listing pair under concurrent submissions", async () => {
     const requesterUserId = REQUESTER_USER_IDS[3];
@@ -291,8 +291,19 @@ describe("Free Request creation (integration, US501)", () => {
       ),
     );
 
-    expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(5);
-    expect(results.filter((result) => result.status === "rejected")).toHaveLength(1);
+    const created = results.filter((result) => result.status === "fulfilled");
+    const rejected = results.filter((result) => result.status === "rejected");
+
+    expect(created).toHaveLength(5);
+    expect(rejected).toHaveLength(1);
+
+    const rejection = rejected[0];
+    expect(rejection?.status).toBe("rejected");
+
+    if (rejection?.status === "rejected") {
+      expect(rejection.reason).toBeInstanceOf(DomainError);
+      expect(rejection.reason.code).toBe("QUOTA_EXCEEDED");
+    }
 
     const prisma = getTestPrisma();
     const pendingCount = await prisma.freeRequest.count({
@@ -303,7 +314,7 @@ describe("Free Request creation (integration, US501)", () => {
     });
 
     expect(pendingCount).toBe(5);
-  });
+  }, 90_000);
 
   it("commits expiry transitions even when the replacement is blocked by requester quota", async () => {
     const prisma = getTestPrisma();

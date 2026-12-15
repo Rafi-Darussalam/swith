@@ -658,6 +658,11 @@ export const withLockedListingForFreeRequest = async <T>(
           };
 
     return await operation({ tx, listing });
+  }, {
+    // Quota locks serialize bursts; allow queued requests to acquire a connection
+    // and finish instead of expiring at Prisma's short interactive-transaction defaults.
+    maxWait: 30_000,
+    timeout: 60_000,
   });
 };
 
