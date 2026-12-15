@@ -137,7 +137,7 @@ describe("Free Request approval (integration, US502)", () => {
     await disconnectTestPrisma();
   });
 
-  it("approves, decrements stock, updates zero-stock status/version and writes one history row", async () => {
+  it("approves and marks a zero-stock listing", async () => {
     const prisma = getTestPrisma();
     const listing = await createFreeListing(3);
     const request = await createPendingRequest(
@@ -179,7 +179,7 @@ describe("Free Request approval (integration, US502)", () => {
     });
   });
 
-  it("serializes duplicate approvals so stock and approval history are applied once", async () => {
+  it("serializes duplicate approvals and writes one history row", async () => {
     const prisma = getTestPrisma();
     const listing = await createFreeListing(8);
     const request = await createPendingRequest(
@@ -222,7 +222,7 @@ describe("Free Request approval (integration, US502)", () => {
     expect(histories).toBe(1);
   });
 
-  it("prevents concurrent requests from overselling shared listing stock", async () => {
+  it("prevents concurrent approvals from overselling stock", async () => {
     const prisma = getTestPrisma();
     const listing = await createFreeListing(3);
     const first = await createPendingRequest(
@@ -281,7 +281,7 @@ describe("Free Request approval (integration, US502)", () => {
     expect(approvedHistoryCount).toBe(1);
   });
 
-  it("commits expired status and system history without decrementing stock", async () => {
+  it("commits expiry and system history without changing stock", async () => {
     const prisma = getTestPrisma();
     const listing = await createFreeListing(4);
     const request = await createPendingRequest(

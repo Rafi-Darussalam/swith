@@ -30,6 +30,14 @@ const MS_PER_SECOND = 1000;
 const MAX_QUANTITY = 1_000_000;
 
 const LISTING_ID_SCHEMA = z.uuid("ID barang tidak valid");
+const REJECTION_REASON_SCHEMA = z
+  .string()
+  .trim()
+  .max(300)
+  .refine(
+    (value) => value.length === 0 || value.length >= 2,
+    "Alasan penolakan harus kosong atau berisi minimal 2 karakter",
+  );
 
 export interface FreeRequestActor {
   userId: string;
@@ -111,6 +119,13 @@ export interface ApprovedFreeRequestOutput {
   decidedAt: string;
 }
 
+export interface RejectedFreeRequestOutput {
+  id: string;
+  listingId: string;
+  status: "rejected";
+  decidedAt: string;
+}
+
 export interface FreeRequestApprovalUnitOfWork {
   listing: LockedFreeRequestListing | null;
   freeRequest: FreeRequestForApproval | null;
@@ -121,11 +136,15 @@ export interface FreeRequestApprovalUnitOfWork {
     remainingStock: number;
   }) => Promise<boolean>;
   approvePendingRequest: (decidedAt: Date) => Promise<boolean>;
+  rejectPendingRequest: (
+    rejectionReason: string | null,
+    decidedAt: Date,
+  ) => Promise<boolean>;
   expirePendingRequest: (expiredAt: Date) => Promise<boolean>;
   createStatusHistory: (params: {
     actorType: "supplier" | "system";
     actorUserId: string | null;
-    toStatus: "approved" | "expired";
+    toStatus: "approved" | "rejected" | "expired";
     systemReason?: string | null;
     createdAt: Date;
   }) => Promise<void>;
@@ -741,5 +760,223 @@ export const createFreeRequestService = (
     }
   };
 
-  return { createFreeRequest, approveFreeRequest };
+  const rejectFreeRequest = async (
+    actor: FreeRequestActor,
+    freeRequestId: string,
+    requestId: string,
+    rejectionReason?: string | null,
+  ): Promise<RejectedFreeRequestOutput> => {
+    if (actor.userId.trim().length === 0) {
+      throw new DomainError({
+        code: "UNAUTHENTICATED",
+        httpStatus: HTTP_UNAUTHORIZED,
+        safeMessage: "Silakan login terlebih dahulu.",
+      });
+    }
+
+    if (actor.role !== "pemasok") {
+      deps.logSecurityEvent({
+        component: "free-request",
+        actorId: actor.userId,
+        event: "free_request.reject.forbidden_role",
+        outcome: "denied",
+        requestId,
+        details: { role: actor.role },
+      });
+
+      throw new DomainError({
+        code: "FORBIDDEN",
+        httpStatus: HTTP_FORBIDDEN,
+        safeMessage:
+          "Hanya Pemasok pemilik barang yang dapat menolak permintaan.",
+      });
+    }
+
+    const reasonResult = REJECTION_REASON_SCHEMA.nullable()
+      .optional()
+      .safeParse(rejectionReason);
+
+    if (!reasonResult.success) {
+      throw new DomainError({
+        code: "VALIDATION_ERROR",
+        httpStatus: HTTP_UNPROCESSABLE_ENTITY,
+        safeMessage: "Alasan penolakan tidak valid.",
+      });
+    }
+
+    // Whitespace-only input has the same meaning as an omitted reason.
+    const normalizedReason =
+      reasonResult.data !== undefined &&
+      reasonResult.data !== null &&
+      reasonResult.data.length > 0
+        ? reasonResult.data
+        : null;
+
+    const idResult = z.uuid().safeParse(freeRequestId);
+
+    if (!idResult.success) {
+      throw new DomainError({
+        code: "NOT_FOUND",
+        httpStatus: HTTP_NOT_FOUND,
+        safeMessage: "Permintaan tidak ditemukan.",
+      });
+    }
+
+    try {
+      const transactionResult = await deps.withApprovalUnitOfWork(
+        idResult.data,
+        async (unitOfWork) => {
+          const { listing, freeRequest } = unitOfWork;
+
+          if (listing === null || freeRequest === null) {
+            return {
+              ok: false as const,
+              error: new DomainError({
+                code: "NOT_FOUND",
+                httpStatus: HTTP_NOT_FOUND,
+                safeMessage: "Permintaan tidak ditemukan.",
+              }),
+            };
+          }
+
+          if (listing.supplierUserId !== actor.userId) {
+            return {
+              ok: false as const,
+              error: new DomainError({
+                code: "FORBIDDEN",
+                httpStatus: HTTP_FORBIDDEN,
+                safeMessage:
+                  "Anda tidak memiliki izin untuk menolak permintaan ini.",
+              }),
+            };
+          }
+
+          // The persisted request-to-listing association is authoritative.
+          if (
+            freeRequest.listingId !== listing.id ||
+            freeRequest.supplierUserId !== listing.supplierUserId
+          ) {
+            return {
+              ok: false as const,
+              error: new DomainError({
+                code: "NOT_FOUND",
+                httpStatus: HTTP_NOT_FOUND,
+                safeMessage: "Permintaan tidak ditemukan.",
+              }),
+            };
+          }
+
+          if (freeRequest.status !== "pending") {
+            return {
+              ok: false as const,
+              error: new DomainError({
+                code: "ALREADY_DECIDED",
+                httpStatus: HTTP_CONFLICT,
+                safeMessage: "Permintaan ini sudah diputuskan.",
+              }),
+            };
+          }
+
+          const now = deps.now();
+
+          // Keep the expiry transition and its system history committed before
+          // returning the domain error to the caller (SR-053).
+          if (freeRequest.expiresAt.getTime() <= now.getTime()) {
+            const expired = await unitOfWork.expirePendingRequest(now);
+
+            if (!expired) {
+              throw new Error("Pending free request could not be expired");
+            }
+
+            await unitOfWork.createStatusHistory({
+              actorType: "system",
+              actorUserId: null,
+              toStatus: "expired",
+              systemReason: "request_expired",
+              createdAt: now,
+            });
+
+            return {
+              ok: false as const,
+              error: new DomainError({
+                code: "EXPIRED",
+                httpStatus: HTTP_CONFLICT,
+                safeMessage: "Masa berlaku permintaan ini sudah habis.",
+              }),
+            };
+          }
+
+          const requestRejected = await unitOfWork.rejectPendingRequest(
+            normalizedReason,
+            now,
+          );
+
+          if (!requestRejected) {
+            // Throw so no decision/history can commit without the conditional
+            // pending -> rejected transition.
+            throw new Error("Locked free request rejection failed");
+          }
+
+          await unitOfWork.createStatusHistory({
+            actorType: "supplier",
+            actorUserId: actor.userId,
+            toStatus: "rejected",
+            createdAt: now,
+          });
+
+          return {
+            ok: true as const,
+            data: {
+              id: freeRequest.id,
+              listingId: freeRequest.listingId,
+              status: "rejected" as const,
+              decidedAt: now.toISOString(),
+            },
+          };
+        },
+      );
+
+      if (!transactionResult.ok) {
+        throw transactionResult.error;
+      }
+
+      deps.logSecurityEvent({
+        component: "free-request",
+        actorId: actor.userId,
+        event: "free_request.reject.succeeded",
+        outcome: "success",
+        requestId,
+        details: {
+          freeRequestId: transactionResult.data.id,
+          listingId: transactionResult.data.listingId,
+        },
+      });
+
+      return transactionResult.data;
+    } catch (error) {
+      if (error instanceof DomainError) {
+        throw error;
+      }
+
+      deps.logSecurityEvent({
+        component: "free-request",
+        actorId: actor.userId,
+        event: "free_request.reject.failed",
+        outcome: "error",
+        requestId,
+        details: {
+          freeRequestId: idResult.data,
+          errorName: error instanceof Error ? error.name : "UnknownError",
+        },
+      });
+
+      throw new DomainError({
+        code: "INTERNAL_ERROR",
+        httpStatus: 500,
+        safeMessage: "Permintaan belum dapat ditolak. Silakan coba lagi.",
+      });
+    }
+  };
+
+  return { createFreeRequest, approveFreeRequest, rejectFreeRequest };
 };

@@ -2,6 +2,7 @@ export { freeRequestService } from "./free-request-prisma-adapter";
 export { createFreeRequestService } from "./free-request-service";
 export type {
   ApprovedFreeRequestOutput,
+  RejectedFreeRequestOutput,
   CreatePendingFreeRequestParams,
   FreeRequestApprovalUnitOfWork,
   FreeRequestForApproval,

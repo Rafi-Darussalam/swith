@@ -58,6 +58,7 @@ const createHarness = (
       state.approvedCalls.push(decidedAt);
       return true;
     },
+    rejectPendingRequest: async () => false,
     expirePendingRequest: async (expiredAt) => {
       state.expiredCalls.push(expiredAt);
       return true;

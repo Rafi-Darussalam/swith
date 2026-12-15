@@ -206,6 +206,7 @@ const withPrismaApprovalUnitOfWork = async <T>(
       freeRequest: null,
       decrementListingStock: async () => false,
       approvePendingRequest: async () => false,
+      rejectPendingRequest: async () => false,
       expirePendingRequest: async () => false,
       createStatusHistory: async () => undefined,
     });
@@ -266,6 +267,23 @@ const withPrismaApprovalUnitOfWork = async <T>(
             },
             data: {
               status: "approved",
+              decidedAt,
+              updatedAt: decidedAt,
+            },
+          });
+
+          return updated.count === 1;
+        },
+        rejectPendingRequest: async (rejectionReason, decidedAt) => {
+          const updated = await tx.freeRequest.updateMany({
+            where: {
+              id: freeRequestId,
+              status: "pending",
+              expiresAt: { gt: decidedAt },
+            },
+            data: {
+              status: "rejected",
+              rejectionReason,
               decidedAt,
               updatedAt: decidedAt,
             },
