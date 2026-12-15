@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
 
-import { OrderDomainError } from "@/features/order/create-order";
+import { OrderDomainError } from "@/features/order/order-error";
 import { prisma } from "@/lib/prisma";
 
 const AUTO_CONFIRM_DAYS = 7;

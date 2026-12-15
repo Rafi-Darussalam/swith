@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { OrderDomainError } from "@/features/order/create-order";
+import { OrderDomainError } from "@/features/order/order-error";
 import { triggerSandboxPayout } from "@/features/order/payment-gateway";
 import { prisma } from "@/lib/prisma";
 
