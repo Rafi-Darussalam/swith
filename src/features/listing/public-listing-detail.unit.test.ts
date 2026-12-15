@@ -38,8 +38,8 @@ describe("getPublicListingDetail", () => {
       regency: { name: "Kota Bandung" },
       district: { name: "Coblong" },
       photos: [
-        { storageKey: "listings/first.png" },
-        { storageKey: "listings/second.jpg" },
+        { storageKey: "listings/0193d910-1234-7000-8000-abcdef123456.png" },
+        { storageKey: "listings/0193d910-1234-7000-8000-abcdef123457.jpg" },
       ],
       supplier: {
         supplierProfile: {
