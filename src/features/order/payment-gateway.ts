@@ -58,3 +58,23 @@ export const verifyPaymentWebhookSignature = (params: {
 
   return timingSafeEqual(expectedBuffer, actualBuffer);
 };
+
+export interface TriggerPayoutInput {
+  orderId: string;
+  orderCode: string;
+  amount: number;
+  idempotencyKey: string;
+}
+
+export interface TriggerPayoutOutput {
+  status: "succeeded" | "processing" | "failed";
+  providerReferenceId: string;
+  errorCode?: string;
+}
+
+export const triggerSandboxPayout = (
+  input: TriggerPayoutInput,
+): TriggerPayoutOutput => ({
+  status: "succeeded",
+  providerReferenceId: `sbx_payout_${input.orderCode}_${input.orderId.slice(0, 8)}`,
+});

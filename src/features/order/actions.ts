@@ -4,6 +4,11 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 
 import {
+  type ConfirmOrderReceiptOutput,
+  confirmOrderReceipt,
+  confirmOrderReceiptInputSchema,
+} from "@/features/order/confirm-receipt";
+import {
   type CreateOrderOutput,
   createOrder,
   createOrderInputSchema,
@@ -131,6 +136,128 @@ export const initiateOrderPaymentAction = async (
     });
 
     revalidatePath(`/orders/${parsed.data.orderId}`);
+
+    return { ok: true, data };
+  } catch (error) {
+    if (error instanceof OrderDomainError) {
+      return {
+        ok: false,
+        error: {
+          code: error.code,
+          message: error.message,
+          details: error.details,
+        },
+      };
+    }
+
+    return {
+      ok: false,
+      error: {
+        code: "INTERNAL_ERROR",
+        message: "Terjadi kesalahan pada server.",
+      },
+    };
+  }
+};
+
+export const confirmOrderReceiptAction = async (
+  rawInput: unknown,
+): Promise<ActionResult<ConfirmOrderReceiptOutput>> => {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
+  if (session === null) {
+    return {
+      ok: false,
+      error: {
+        code: "UNAUTHENTICATED",
+        message: "Silakan login terlebih dahulu.",
+      },
+    };
+  }
+
+  const parsed = confirmOrderReceiptInputSchema.safeParse(rawInput);
+
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "ID pesanan tidak valid.",
+      },
+    };
+  }
+
+  try {
+    const data = await confirmOrderReceipt({
+      requesterUserId: session.user.id,
+      orderId: parsed.data.orderId,
+    });
+
+    revalidatePath(`/orders/${parsed.data.orderId}`);
+    revalidatePath("/supplier/orders");
+
+    return { ok: true, data };
+  } catch (error) {
+    if (error instanceof OrderDomainError) {
+      return {
+        ok: false,
+        error: {
+          code: error.code,
+          message: error.message,
+          details: error.details,
+        },
+      };
+    }
+
+    return {
+      ok: false,
+      error: {
+        code: "INTERNAL_ERROR",
+        message: "Terjadi kesalahan pada server.",
+      },
+    };
+  }
+};
+
+export const confirmOrderReceiptAction = async (
+  rawInput: unknown,
+): Promise<ActionResult<ConfirmOrderReceiptOutput>> => {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
+  if (session === null) {
+    return {
+      ok: false,
+      error: {
+        code: "UNAUTHENTICATED",
+        message: "Silakan login terlebih dahulu.",
+      },
+    };
+  }
+
+  const parsed = confirmOrderReceiptInputSchema.safeParse(rawInput);
+
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "ID pesanan tidak valid.",
+      },
+    };
+  }
+
+  try {
+    const data = await confirmOrderReceipt({
+      requesterUserId: session.user.id,
+      orderId: parsed.data.orderId,
+    });
+
+    revalidatePath(`/orders/${parsed.data.orderId}`);
+    revalidatePath("/supplier/orders");
 
     return { ok: true, data };
   } catch (error) {
