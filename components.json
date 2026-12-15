@@ -23,6 +23,7 @@
   "menuAccent": "subtle",
   "registries": {
     "@beui": "https://beui.dev/r/{name}.json",
-    "@efferd": "https://efferd.com/r/{name}.json"
+    "@efferd": "https://efferd.com/r/{name}.json",
+    "@commercn": "https://commercn.com/r/{name}.json"
   }
 }
