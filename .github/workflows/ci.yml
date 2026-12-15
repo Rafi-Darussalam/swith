@@ -21,21 +21,6 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Generate Prisma Client
         run: pnpm db:generate
-      - name: Capture Prettier output for Stage 4 files
-        run: |
-          pnpm exec prettier --write src/modules/free-request/free-request-approval-cancellation-service.unit.test.ts src/modules/free-request/free-request-service.ts src/modules/free-request/tests/free-request-approval-cancellation.integration.test.ts src/modules/listing/listing-service.ts
-          echo "STAGE4_FILE_0_BASE64_BEGIN"
-          base64 -w0 src/modules/free-request/free-request-approval-cancellation-service.unit.test.ts
-          echo
-          echo "STAGE4_FILE_1_BASE64_BEGIN"
-          base64 -w0 src/modules/free-request/free-request-service.ts
-          echo
-          echo "STAGE4_FILE_2_BASE64_BEGIN"
-          base64 -w0 src/modules/free-request/tests/free-request-approval-cancellation.integration.test.ts
-          echo
-          echo "STAGE4_FILE_3_BASE64_BEGIN"
-          base64 -w0 src/modules/listing/listing-service.ts
-          echo
       - name: Run lint and format check
         run: pnpm check
 

@@ -134,7 +134,10 @@ describe("createFreeRequestService.cancelFreeRequestApproval (US502 Stage 4)", (
 
   it.each([
     { status: "active" as const, expectedStatus: "active" as const },
-    { status: "out_of_stock" as const, expectedStatus: "out_of_stock" as const },
+    {
+      status: "out_of_stock" as const,
+      expectedStatus: "out_of_stock" as const,
+    },
     { status: "closed" as const, expectedStatus: "closed" as const },
   ])(
     "passes the current $status listing state to the restoration operation",
@@ -271,11 +274,7 @@ describe("createFreeRequestService.cancelFreeRequestApproval (US502 Stage 4)", (
     });
 
     await expect(
-      service.cancelFreeRequestApproval(
-        SUPPLIER,
-        REQUEST.id,
-        "cancel-double",
-      ),
+      service.cancelFreeRequestApproval(SUPPLIER, REQUEST.id, "cancel-double"),
     ).rejects.toMatchObject({ code: "ALREADY_DECIDED" });
 
     expect(state.cancellationCalls).toHaveLength(0);
@@ -290,11 +289,7 @@ describe("createFreeRequestService.cancelFreeRequestApproval (US502 Stage 4)", (
     });
 
     await expect(
-      service.cancelFreeRequestApproval(
-        SUPPLIER,
-        REQUEST.id,
-        "cancel-missing",
-      ),
+      service.cancelFreeRequestApproval(SUPPLIER, REQUEST.id, "cancel-missing"),
     ).rejects.toMatchObject({ code: "NOT_FOUND", httpStatus: 404 });
 
     expect(state.restorationCalls).toHaveLength(0);

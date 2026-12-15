@@ -719,8 +719,7 @@ export const restoreFreeListingStockForRequest = async (
     currentStatus: ListingStatus;
   },
 ): Promise<boolean> => {
-  const nextStatus =
-    params.currentStatus === "closed" ? "closed" : "active";
+  const nextStatus = params.currentStatus === "closed" ? "closed" : "active";
   const updated = await tx.listing.updateMany({
     where: {
       id: params.listingId,

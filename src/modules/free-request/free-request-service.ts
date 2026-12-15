@@ -159,11 +159,7 @@ export interface FreeRequestApprovalUnitOfWork {
     actorType: "supplier" | "system";
     actorUserId: string | null;
     fromStatus?: "pending" | "approved";
-    toStatus:
-      | "approved"
-      | "rejected"
-      | "expired"
-      | "cancelled_by_supplier";
+    toStatus: "approved" | "rejected" | "expired" | "cancelled_by_supplier";
     systemReason?: string | null;
     createdAt: Date;
   }) => Promise<void>;
@@ -997,7 +993,6 @@ export const createFreeRequestService = (
     }
   };
 
-
   const cancelFreeRequestApproval = async (
     actor: FreeRequestActor,
     freeRequestId: string,
@@ -1110,8 +1105,7 @@ export const createFreeRequestService = (
 
           // The transition is the gate for stock restoration. A failed
           // conditional update must never proceed to the listing update.
-          const requestCancelled =
-            await unitOfWork.cancelApprovedRequest(now);
+          const requestCancelled = await unitOfWork.cancelApprovedRequest(now);
 
           if (!requestCancelled) {
             return {
@@ -1194,8 +1188,7 @@ export const createFreeRequestService = (
       throw new DomainError({
         code: "INTERNAL_ERROR",
         httpStatus: 500,
-        safeMessage:
-          "Persetujuan belum dapat dibatalkan. Silakan coba lagi.",
+        safeMessage: "Persetujuan belum dapat dibatalkan. Silakan coba lagi.",
       });
     }
   };

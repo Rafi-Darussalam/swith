@@ -446,8 +446,8 @@ describe("Free Request supplier approval cancellation (integration, US502 Stage 
     expect(cancelResult.status).toBe("cancelled_by_supplier");
     expect(approvalResult.status).toBe("approved");
 
-    const [updatedListing, updatedApproved, updatedPending] =
-      await Promise.all([
+    const [updatedListing, updatedApproved, updatedPending] = await Promise.all(
+      [
         prisma.listing.findUniqueOrThrow({ where: { id: listing.id } }),
         prisma.freeRequest.findUniqueOrThrow({
           where: { id: approvedRequest.id },
@@ -455,7 +455,8 @@ describe("Free Request supplier approval cancellation (integration, US502 Stage 
         prisma.freeRequest.findUniqueOrThrow({
           where: { id: pendingRequest.id },
         }),
-      ]);
+      ],
+    );
 
     expect(updatedListing).toMatchObject({
       stockQuantity: 3,
@@ -528,15 +529,11 @@ describe("Free Request supplier approval cancellation (integration, US502 Stage 
     expect(updatedRequest.status).toBe(
       cancellationSucceeded ? "cancelled_by_supplier" : "approved",
     );
-    expect(updatedListing.stockQuantity).toBe(
-      cancellationSucceeded ? 5 : 3,
-    );
+    expect(updatedListing.stockQuantity).toBe(cancellationSucceeded ? 5 : 3);
     expect(updatedListing.version).toBe(
       listing.version + (cancellationSucceeded ? 2 : 1),
     );
-    expect(decisionHistories).toHaveLength(
-      cancellationSucceeded ? 2 : 1,
-    );
+    expect(decisionHistories).toHaveLength(cancellationSucceeded ? 2 : 1);
   });
 
   it("rolls back status cancellation when stock restoration fails", async () => {
