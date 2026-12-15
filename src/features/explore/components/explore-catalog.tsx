@@ -34,6 +34,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import { FoodSurplusSection } from "@/features/explore/components/food-surplus-section";
 import { ListingCard } from "@/features/explore/components/listing-card";
 import {
   CATEGORY_LABELS,
@@ -41,15 +42,18 @@ import {
   DUMMY_EXPLORE_LISTINGS,
   type RegionOption,
 } from "@/features/explore/dummy-listings";
+import {
+  ALL_VALUE,
+  type CategoryFilterValue,
+  PAGE_LIMIT,
+  type TypeFilterValue,
+  buildPaginationItems,
+  filterDummyListings,
+  publicListingsResponseSchema,
+} from "@/features/explore/explore-utils";
 import type { PublicListingItem } from "@/features/listing/public-listings";
-import type { ListingCategory, ListingType } from "@/generated/prisma/enums";
 import { cn } from "@/lib/utils";
 
-type TypeFilterValue = "all" | ListingType;
-type CategoryFilterValue = "all" | ListingCategory;
-
-const ALL_VALUE = "all";
-const PAGE_LIMIT = 20;
 const MAX_SEARCH_LENGTH = 100;
 
 const TYPE_OPTIONS: { value: TypeFilterValue; label: string }[] = [
@@ -71,40 +75,6 @@ const regionsResponseSchema = z.object({
       ),
     }),
   ),
-});
-
-const publicListingsResponseSchema = z.object({
-  data: z.array(
-    z.object({
-      id: z.string(),
-      title: z.string(),
-      category: z.enum([
-        "bahan_sisa_produksi",
-        "barang_berlebih",
-        "barang_bekas_layak_pakai",
-      ]),
-      listingType: z.enum(["paid", "free"]),
-      stockQuantity: z.number(),
-      unit: z.string(),
-      pricePerUnit: z.number().nullable(),
-      location: z.object({
-        regencyName: z.string(),
-        districtName: z.string(),
-      }),
-      thumbnailUrl: z.string().nullable(),
-      supplier: z.object({
-        businessName: z.string(),
-        businessType: z.enum(["pabrik", "toko", "bengkel", "lainnya"]),
-        isVerified: z.boolean(),
-      }),
-    }),
-  ),
-  meta: z.object({
-    page: z.number(),
-    limit: z.number(),
-    total: z.number(),
-    totalPages: z.number(),
-  }),
 });
 
 interface FlatDistrictOption {
@@ -179,86 +149,6 @@ const getDistrictLabel = (
   return found?.name ?? "Semua Kecamatan";
 };
 
-const buildPaginationItems = (currentPage: number, totalPages: number) => {
-  if (totalPages <= 7) {
-    return Array.from({ length: totalPages }, (_, index) => index + 1);
-  }
-
-  const pages: (number | "ellipsis")[] = [1];
-
-  if (currentPage > 3) {
-    pages.push("ellipsis");
-  }
-
-  const start = Math.max(2, currentPage - 1);
-  const end = Math.min(totalPages - 1, currentPage + 1);
-
-  for (let current = start; current <= end; current += 1) {
-    pages.push(current);
-  }
-
-  if (currentPage < totalPages - 2) {
-    pages.push("ellipsis");
-  }
-
-  pages.push(totalPages);
-
-  return pages;
-};
-
-const normalizeName = (value: string) => value.trim().toLowerCase();
-
-const filterDummyListings = (
-  items: PublicListingItem[],
-  query: string,
-  typeFilter: TypeFilterValue,
-  categoryFilter: CategoryFilterValue,
-  selectedRegencyName: string | null,
-  selectedDistrictName: string | null,
-) => {
-  const normalizedQuery = query.trim().toLowerCase();
-  const matched: PublicListingItem[] = [];
-
-  for (const item of items) {
-    if (typeFilter !== ALL_VALUE && item.listingType !== typeFilter) {
-      continue;
-    }
-
-    if (categoryFilter !== ALL_VALUE && item.category !== categoryFilter) {
-      continue;
-    }
-
-    if (
-      selectedRegencyName !== null &&
-      normalizeName(item.location.regencyName) !==
-        normalizeName(selectedRegencyName)
-    ) {
-      continue;
-    }
-
-    if (
-      selectedDistrictName !== null &&
-      normalizeName(item.location.districtName) !==
-        normalizeName(selectedDistrictName)
-    ) {
-      continue;
-    }
-
-    if (normalizedQuery !== "") {
-      const searchableText =
-        `${item.title} ${item.supplier.businessName} ${item.location.regencyName} ${item.location.districtName}`.toLowerCase();
-
-      if (!searchableText.includes(normalizedQuery)) {
-        continue;
-      }
-    }
-
-    matched.push(item);
-  }
-
-  return matched;
-};
-
 export const ExploreCatalog = () => {
   const router = useRouter();
   const pathname = usePathname();
@@ -273,6 +163,7 @@ export const ExploreCatalog = () => {
   const regencyId = searchParams.get("regencyId") ?? ALL_VALUE;
   const districtId = searchParams.get("districtId") ?? ALL_VALUE;
   const page = parsePageParam(searchParams.get("page"));
+  const foodPage = parsePageParam(searchParams.get("foodPage"));
 
   const [searchInput, setSearchInput] = useState<string | null>(null);
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
@@ -503,15 +394,22 @@ export const ExploreCatalog = () => {
     ],
   );
 
+  const nonFoodApiListings = useMemo(
+    () => apiListings.filter((item) => item.category !== "bahan_sisa_makanan"),
+    [apiListings],
+  );
+
   const visibleListings = useMemo(() => {
     if (page > 1) {
-      return apiListings;
+      return nonFoodApiListings;
     }
 
-    return [...apiListings, ...matchingDummyListings];
-  }, [apiListings, matchingDummyListings, page]);
+    return [...nonFoodApiListings, ...matchingDummyListings];
+  }, [matchingDummyListings, nonFoodApiListings, page]);
 
-  const totalCombinedCount = apiTotal + matchingDummyListings.length;
+  const removedFoodCount = apiListings.length - nonFoodApiListings.length;
+  const totalCombinedCount =
+    Math.max(0, apiTotal - removedFoodCount) + matchingDummyListings.length;
   const totalPages = Math.max(1, apiTotalPages);
   const hasMultipleRegencies = regions.length > 1;
 
@@ -528,16 +426,16 @@ export const ExploreCatalog = () => {
     const trimmed = searchDraft.trim();
 
     setSearchInput(null);
-    updateQueryParams({ q: trimmed, page: null });
+    updateQueryParams({ q: trimmed, page: null, foodPage: null });
   };
 
   const handleClearSearch = () => {
     setSearchInput(null);
-    updateQueryParams({ q: null, page: null });
+    updateQueryParams({ q: null, page: null, foodPage: null });
   };
 
   const handleSelectType = (nextType: TypeFilterValue) => {
-    updateQueryParams({ type: nextType, page: null });
+    updateQueryParams({ type: nextType, page: null, foodPage: null });
   };
 
   const handleSelectCategory = (nextCategory: string | null) => {
@@ -549,6 +447,7 @@ export const ExploreCatalog = () => {
       regencyId: nextRegency,
       districtId: null,
       page: null,
+      foodPage: null,
     });
   };
 
@@ -569,6 +468,7 @@ export const ExploreCatalog = () => {
       regencyId: resolvedRegency,
       districtId: resolved,
       page: null,
+      foodPage: null,
     });
   };
 
@@ -583,6 +483,20 @@ export const ExploreCatalog = () => {
     updateQueryParams({ page: clampedPage <= 1 ? null : String(clampedPage) });
 
     const sectionElement = document.querySelector("#katalog-material");
+
+    sectionElement?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const handleFoodPageChange = (nextPage: number, foodTotalPages: number) => {
+    const clampedPage = Math.max(1, Math.min(foodTotalPages, nextPage));
+
+    updateQueryParams({
+      foodPage: clampedPage <= 1 ? null : String(clampedPage),
+    });
+
+    const sectionElement = document.querySelector(
+      "#katalog-bahan-makanan-sisa",
+    );
 
     sectionElement?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
@@ -633,7 +547,7 @@ export const ExploreCatalog = () => {
     <section
       id="katalog-material"
       aria-label="Katalog material surplus"
-      className="flex w-full flex-col gap-4 px-4 pt-5 pb-28 sm:gap-5 sm:px-6 sm:pt-6 sm:pb-12 lg:px-8"
+      className="flex w-full flex-col gap-4 px-4 pt-5 pb-10 sm:gap-5 sm:px-6 sm:pt-6 sm:pb-12 lg:px-8"
     >
       <div className="flex flex-col gap-3">
         <form
@@ -1080,6 +994,18 @@ export const ExploreCatalog = () => {
           </div>
         </nav>
       ) : null}
+
+      <FoodSurplusSection
+        appliedQuery={appliedQuery}
+        typeFilter={typeFilter}
+        regencyId={regencyId}
+        districtId={districtId}
+        selectedRegencyName={selectedRegency?.name ?? null}
+        selectedDistrictName={selectedDistrict?.name ?? null}
+        page={foodPage}
+        onPageChange={handleFoodPageChange}
+        onResetFilters={handleResetFilters}
+      />
     </section>
   );
 };
