@@ -11,7 +11,6 @@ import {
   buildWhatsappUrl,
   formatRequestDate,
   type FreeRequestItem,
-  getDaysRemaining,
 } from "@/features/free-request/dummy-free-requests";
 import { cn } from "@/lib/utils";
 
@@ -46,9 +45,6 @@ export const FreeRequestCard = ({
   onViewDetail,
   onCancel,
 }: FreeRequestCardProps) => {
-  const daysRemaining =
-    request.status === "pending" ? getDaysRemaining(request.expiresAt) : null;
-
   const whatsappUrl =
     request.status === "approved" && request.supplierWhatsapp
       ? buildWhatsappUrl(request.supplierWhatsapp, request.listingTitle)
@@ -61,10 +57,10 @@ export const FreeRequestCard = ({
       <div className="border-border flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3 sm:px-5">
         <p className="text-muted-foreground text-xs sm:text-sm">
           <span>Diajukan {formatRequestDate(request.createdAt)}</span>
-          {daysRemaining !== null ? (
-            <span className="numeric">
+          {request.status === "pending" ? (
+            <span>
               {" "}
-              · Berlaku {daysRemaining} hari lagi
+              · Berlaku hingga {formatRequestDate(request.expiresAt)}
             </span>
           ) : null}
         </p>

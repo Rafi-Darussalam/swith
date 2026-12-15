@@ -30,8 +30,6 @@ export const MAX_PENDING_FREE_REQUESTS = 5;
 export const FREE_REQUEST_EXPIRY_DAYS = 14;
 export const REAPPLY_COOLDOWN_MINUTES = 10;
 
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
-
 const DATE_ONLY = new Intl.DateTimeFormat("id-ID", {
   day: "numeric",
   month: "short",
@@ -53,12 +51,6 @@ export const formatRequestDate = (iso: string) =>
 
 export const formatRequestDateTime = (iso: string) =>
   `${DATE_TIME.format(new Date(iso))} WIB`;
-
-export const getDaysRemaining = (expiresAt: string, now = Date.now()) => {
-  const diff = new Date(expiresAt).getTime() - now;
-
-  return Math.max(0, Math.ceil(diff / MS_PER_DAY));
-};
 
 export const buildWhatsappUrl = (whatsappNumber: string, itemTitle: string) => {
   const digits = whatsappNumber.replace(/\D/g, "");
