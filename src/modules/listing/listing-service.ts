@@ -7,13 +7,8 @@ import type {
   AppUserRole,
   SupplierVerificationStatus,
 } from "@/shared/schemas/auth.schema";
-import { FOOD_EXPIRES_MIN_LEAD_MS } from "@/shared/schemas/listing";
 import type {
   CreateListingInput,
-  FoodHalalStatus,
-  FoodPackagingCondition,
-  FoodStorageCondition,
-  FoodUsage,
   ListingCategory,
   ListingPhotoInput,
   ListingPhotoMimeType,
@@ -29,8 +24,6 @@ const HTTP_CONFLICT = 409;
 const HTTP_UNPROCESSABLE_ENTITY = 422;
 const PUBLIC_LISTINGS_BUCKET = "public-listings";
 const SYSTEM_CLOSE_REJECTION_REASON = "Postingan ditutup oleh pemasok.";
-const SYSTEM_EXPIRED_REJECTION_REASON =
-  "Postingan ditutup otomatis karena melewati batas waktu layak.";
 const ACTIVE_ORDER_STATUSES = ["pending_payment", "paid", "disputed"] as const;
 const ACTIVE_FREE_REQUEST_STATUSES = ["pending", "approved"] as const;
 
@@ -59,27 +52,7 @@ export interface SupplierListingPhotoOutput extends CreatedListingPhotoOutput {
   publicUrl: string;
 }
 
-export interface ListingFoodFields {
-  foodUsage: FoodUsage | null;
-  foodExpiresAt: string | null;
-  foodStorageCondition: FoodStorageCondition | null;
-  foodPackagingCondition: FoodPackagingCondition | null;
-  foodHalalStatus: FoodHalalStatus | null;
-  foodPickupWindow: string | null;
-  foodSafetyConfirmedAt: string | null;
-}
-
-export interface NormalizedListingFoodInput {
-  foodUsage: FoodUsage | null;
-  foodExpiresAt: Date | null;
-  foodStorageCondition: FoodStorageCondition | null;
-  foodPackagingCondition: FoodPackagingCondition | null;
-  foodHalalStatus: FoodHalalStatus | null;
-  foodPickupWindow: string | null;
-  foodSafetyConfirmedAt: Date | null;
-}
-
-export interface CreateListingOutput extends ListingFoodFields {
+export interface CreateListingOutput {
   id: string;
   category: ListingCategory;
   listingType: ListingType;
@@ -96,7 +69,7 @@ export interface CreateListingOutput extends ListingFoodFields {
   photos: CreatedListingPhotoOutput[];
 }
 
-export interface SupplierListingItem extends ListingFoodFields {
+export interface SupplierListingItem {
   id: string;
   category: ListingCategory;
   listingType: ListingType;
@@ -142,75 +115,58 @@ export interface CloseListingOutput {
   rejectedFreeRequestCount: number;
 }
 
-export interface CloseExpiredFoodListingsOutput {
-  closedListingIds: string[];
-  closedCount: number;
-  rejectedFreeRequestCount: number;
-}
-
 export interface ListingServiceDependencies {
   findSupplierVerification: (
     userId: string,
   ) => Promise<SupplierVerificationRecord | null>;
   isValidRegion: (regencyId: string, districtId: string) => Promise<boolean>;
-  insertListing: (
-    params: {
-      supplierUserId: string;
-      category: ListingCategory;
-      listingType: ListingType;
-      title: string;
-      description: string;
-      stockQuantity: number;
-      unit: string;
-      pricePerUnit: number | null;
-      regencyId: string;
-      districtId: string;
-      photos: ListingPhotoInput[];
-    } & NormalizedListingFoodInput,
-  ) => Promise<CreateListingOutput>;
+  insertListing: (params: {
+    supplierUserId: string;
+    category: ListingCategory;
+    listingType: ListingType;
+    title: string;
+    description: string;
+    stockQuantity: number;
+    unit: string;
+    pricePerUnit: number | null;
+    regencyId: string;
+    districtId: string;
+    photos: ListingPhotoInput[];
+  }) => Promise<CreateListingOutput>;
   findListingsBySupplier: (
     supplierUserId: string,
   ) => Promise<SupplierListingItem[]>;
   findListingByIdForOwnership: (
     listingId: string,
   ) => Promise<OwnedListingLookupRecord | null>;
-  updateListingWithOptimisticLock: (
-    params: {
-      listingId: string;
-      supplierUserId: string;
-      expectedVersion: number;
-      category: ListingCategory;
-      listingType: ListingType;
-      title: string;
-      description: string;
-      stockQuantity: number;
-      unit: string;
-      pricePerUnit: number | null;
-      regencyId: string;
-      districtId: string;
-      nextStatus: ListingStatus;
-      photos: ListingPhotoInput[];
-    } & NormalizedListingFoodInput,
-  ) => Promise<UpdateListingLockResult>;
+  updateListingWithOptimisticLock: (params: {
+    listingId: string;
+    supplierUserId: string;
+    expectedVersion: number;
+    category: ListingCategory;
+    listingType: ListingType;
+    title: string;
+    description: string;
+    stockQuantity: number;
+    unit: string;
+    pricePerUnit: number | null;
+    regencyId: string;
+    districtId: string;
+    nextStatus: ListingStatus;
+    photos: ListingPhotoInput[];
+  }) => Promise<UpdateListingLockResult>;
   closeListingAtomically: (params: {
     listingId: string;
     supplierUserId: string;
     listingTitle: string;
   }) => Promise<CloseListingOutput | null>;
-  closeExpiredFoodListingsAtomically: (params: {
-    now: Date;
-  }) => Promise<CloseExpiredFoodListingsOutput>;
   logSecurityEvent: (entry: SecurityLogEntry) => void;
 }
 
-export const assertListingAcceptsTransactions = (
-  listing: {
-    status: ListingStatus;
-    stockQuantity: number;
-    foodExpiresAt?: string | Date | null;
-  },
-  now: Date = new Date(),
-) => {
+export const assertListingAcceptsTransactions = (listing: {
+  status: ListingStatus;
+  stockQuantity: number;
+}) => {
   if (listing.status === "closed") {
     throw new DomainError({
       code: "INVALID_STATE_TRANSITION",
@@ -218,22 +174,6 @@ export const assertListingAcceptsTransactions = (
       safeMessage:
         "Postingan sudah ditutup dan tidak menerima pesanan atau permintaan baru.",
     });
-  }
-
-  if (listing.foodExpiresAt !== null && listing.foodExpiresAt !== undefined) {
-    const expiresAtMs =
-      listing.foodExpiresAt instanceof Date
-        ? listing.foodExpiresAt.getTime()
-        : Date.parse(listing.foodExpiresAt);
-
-    if (!Number.isNaN(expiresAtMs) && expiresAtMs <= now.getTime()) {
-      throw new DomainError({
-        code: "INVALID_STATE_TRANSITION",
-        httpStatus: HTTP_CONFLICT,
-        safeMessage:
-          "Postingan bahan makanan sudah melewati batas waktu layak dan tidak menerima pesanan atau permintaan baru.",
-      });
-    }
   }
 
   if (listing.status === "out_of_stock" || listing.stockQuantity <= 0) {
@@ -255,204 +195,6 @@ export const resolveListingPhotoUrl = (storageKey: string) => {
   }
 
   return `/local-storage/${PUBLIC_LISTINGS_BUCKET}/${storageKey}`;
-};
-
-const EMPTY_FOOD_INPUT: NormalizedListingFoodInput = {
-  foodUsage: null,
-  foodExpiresAt: null,
-  foodStorageCondition: null,
-  foodPackagingCondition: null,
-  foodHalalStatus: null,
-  foodPickupWindow: null,
-  foodSafetyConfirmedAt: null,
-};
-
-const toIsoOrNull = (value: Date | null) =>
-  value === null ? null : value.toISOString();
-
-const mapRowFoodFields = (row: {
-  foodUsage: FoodUsage | null;
-  foodExpiresAt: Date | null;
-  foodStorageCondition: FoodStorageCondition | null;
-  foodPackagingCondition: FoodPackagingCondition | null;
-  foodHalalStatus: FoodHalalStatus | null;
-  foodPickupWindow: string | null;
-  foodSafetyConfirmedAt: Date | null;
-}): ListingFoodFields => ({
-  foodUsage: row.foodUsage,
-  foodExpiresAt: toIsoOrNull(row.foodExpiresAt),
-  foodStorageCondition: row.foodStorageCondition,
-  foodPackagingCondition: row.foodPackagingCondition,
-  foodHalalStatus: row.foodHalalStatus,
-  foodPickupWindow: row.foodPickupWindow,
-  foodSafetyConfirmedAt: toIsoOrNull(row.foodSafetyConfirmedAt),
-});
-
-interface FoodPayloadCandidate {
-  category: ListingCategory;
-  foodUsage?: FoodUsage | null;
-  foodExpiresAt?: string | null;
-  foodStorageCondition?: FoodStorageCondition | null;
-  foodPackagingCondition?: FoodPackagingCondition | null;
-  foodHalalStatus?: FoodHalalStatus | null;
-  foodPickupWindow?: string | null;
-  foodSafetyConfirmed?: boolean | null;
-}
-
-const hasAnyFoodFieldProvided = (input: FoodPayloadCandidate) =>
-  input.foodUsage != null ||
-  input.foodExpiresAt != null ||
-  input.foodStorageCondition != null ||
-  input.foodPackagingCondition != null ||
-  input.foodHalalStatus != null ||
-  input.foodPickupWindow != null ||
-  input.foodSafetyConfirmed === true;
-
-const normalizeFoodPayload = (
-  input: FoodPayloadCandidate,
-  existingSafetyConfirmedAt: string | null = null,
-): NormalizedListingFoodInput => {
-  if (input.category !== "bahan_sisa_makanan") {
-    if (hasAnyFoodFieldProvided(input)) {
-      throw new DomainError({
-        code: "VALIDATION_ERROR",
-        httpStatus: HTTP_BAD_REQUEST,
-        safeMessage:
-          "Informasi khusus makanan hanya diperbolehkan untuk kategori Bahan Sisa Makanan / Berlebih.",
-      });
-    }
-
-    return { ...EMPTY_FOOD_INPUT };
-  }
-
-  const fieldErrors: Record<string, string[]> = {};
-  const now = new Date();
-  let parsedExpiresAt: Date | null = null;
-
-  if (input.foodUsage == null) {
-    fieldErrors.foodUsage = ["Peruntukan bahan sisa makanan wajib dipilih."];
-  }
-
-  if (input.foodExpiresAt == null) {
-    fieldErrors.foodExpiresAt = ["Batas waktu layak wajib diisi."];
-  } else {
-    const expiresAtMs = Date.parse(input.foodExpiresAt);
-
-    if (
-      Number.isNaN(expiresAtMs) ||
-      expiresAtMs < now.getTime() + FOOD_EXPIRES_MIN_LEAD_MS
-    ) {
-      fieldErrors.foodExpiresAt = [
-        "Batas waktu layak minimal 1 jam dari waktu sekarang.",
-      ];
-    } else {
-      parsedExpiresAt = new Date(expiresAtMs);
-    }
-  }
-
-  if (input.foodStorageCondition == null) {
-    fieldErrors.foodStorageCondition = [
-      "Kondisi penyimpanan makanan wajib dipilih.",
-    ];
-  }
-
-  if (input.foodPackagingCondition == null) {
-    fieldErrors.foodPackagingCondition = [
-      "Kondisi kemasan makanan wajib dipilih.",
-    ];
-  }
-
-  if (input.foodHalalStatus == null) {
-    fieldErrors.foodHalalStatus = ["Status halal makanan wajib dipilih."];
-  }
-
-  const trimmedPickupWindow = input.foodPickupWindow?.trim() ?? "";
-
-  if (trimmedPickupWindow.length === 0) {
-    fieldErrors.foodPickupWindow = [
-      "Jadwal atau batas pengambilan wajib diisi.",
-    ];
-  }
-
-  if (
-    input.foodUsage === "konsumsi_manusia" &&
-    input.foodSafetyConfirmed !== true
-  ) {
-    fieldErrors.foodSafetyConfirmed = [
-      "Deklarasi kelayakan dan higienitas wajib dicentang untuk makanan layak konsumsi manusia.",
-    ];
-  }
-
-  if (Object.keys(fieldErrors).length > 0) {
-    throw new DomainError({
-      code: "VALIDATION_ERROR",
-      httpStatus: HTTP_BAD_REQUEST,
-      safeMessage:
-        "Data khusus bahan sisa makanan belum lengkap atau tidak valid.",
-      fieldErrors,
-    });
-  }
-
-  let foodSafetyConfirmedAt: Date | null = null;
-
-  if (input.foodUsage === "konsumsi_manusia") {
-    foodSafetyConfirmedAt =
-      existingSafetyConfirmedAt === null
-        ? now
-        : new Date(existingSafetyConfirmedAt);
-  }
-
-  return {
-    foodUsage: input.foodUsage ?? null,
-    foodExpiresAt: parsedExpiresAt,
-    foodStorageCondition: input.foodStorageCondition ?? null,
-    foodPackagingCondition: input.foodPackagingCondition ?? null,
-    foodHalalStatus: input.foodHalalStatus ?? null,
-    foodPickupWindow: trimmedPickupWindow,
-    foodSafetyConfirmedAt,
-  };
-};
-
-const areTimestampsEqual = (
-  left: string | null | undefined,
-  right: string | null | undefined,
-) => {
-  if ((left ?? null) === null && (right ?? null) === null) {
-    return true;
-  }
-
-  if (left == null || right == null) {
-    return false;
-  }
-
-  return Date.parse(left) === Date.parse(right);
-};
-
-const hasLockedFoodFieldChanged = (
-  input: UpdateListingInput,
-  existing: SupplierListingDetail,
-) => {
-  const isFoodCategorySwitched =
-    (existing.category === "bahan_sisa_makanan") !==
-    (input.category === "bahan_sisa_makanan");
-
-  if (isFoodCategorySwitched) {
-    return true;
-  }
-
-  if (existing.category !== "bahan_sisa_makanan") {
-    return false;
-  }
-
-  return (
-    (input.foodUsage ?? null) !== existing.foodUsage ||
-    !areTimestampsEqual(input.foodExpiresAt, existing.foodExpiresAt) ||
-    (input.foodStorageCondition ?? null) !== existing.foodStorageCondition ||
-    (input.foodPackagingCondition ?? null) !==
-      existing.foodPackagingCondition ||
-    (input.foodHalalStatus ?? null) !== existing.foodHalalStatus ||
-    (input.foodPickupWindow?.trim() ?? null) !== existing.foodPickupWindow
-  );
 };
 
 const hasDuplicateStorageKey = (photos: ListingPhotoInput[]) => {
@@ -519,17 +261,13 @@ export const createListingService = (deps: ListingServiceDependencies) => {
     }
   };
 
-  const validateListingPayload = async (
-    input: {
-      category: ListingCategory;
-      listingType: ListingType;
-      pricePerUnit?: number | null;
-      photos: ListingPhotoInput[];
-      regencyId: string;
-      districtId: string;
-    } & FoodPayloadCandidate,
-    existingSafetyConfirmedAt: string | null = null,
-  ) => {
+  const validateListingPayload = async (input: {
+    listingType: ListingType;
+    pricePerUnit?: number | null;
+    photos: ListingPhotoInput[];
+    regencyId: string;
+    districtId: string;
+  }) => {
     if (
       input.listingType === "paid" &&
       (input.pricePerUnit === null || input.pricePerUnit === undefined)
@@ -559,8 +297,6 @@ export const createListingService = (deps: ListingServiceDependencies) => {
       });
     }
 
-    const food = normalizeFoodPayload(input, existingSafetyConfirmedAt);
-
     if (hasDuplicateStorageKey(input.photos)) {
       throw new DomainError({
         code: "VALIDATION_ERROR",
@@ -589,11 +325,7 @@ export const createListingService = (deps: ListingServiceDependencies) => {
       });
     }
 
-    return {
-      pricePerUnit:
-        input.listingType === "paid" ? (input.pricePerUnit ?? null) : null,
-      food,
-    };
+    return input.listingType === "paid" ? (input.pricePerUnit ?? null) : null;
   };
 
   const loadOwnedListing = async (
@@ -647,7 +379,7 @@ export const createListingService = (deps: ListingServiceDependencies) => {
   ) => {
     await assertVerifiedSupplier(actor, "listing.create", requestId);
 
-    const { pricePerUnit, food } = await validateListingPayload(input);
+    const pricePerUnit = await validateListingPayload(input);
 
     const created = await deps.insertListing({
       supplierUserId: actor.userId,
@@ -661,7 +393,6 @@ export const createListingService = (deps: ListingServiceDependencies) => {
       regencyId: input.regencyId,
       districtId: input.districtId,
       photos: input.photos,
-      ...food,
     });
 
     deps.logSecurityEvent({
@@ -672,7 +403,6 @@ export const createListingService = (deps: ListingServiceDependencies) => {
       requestId,
       details: {
         listingId: created.id,
-        category: created.category,
         listingType: created.listingType,
       },
     });
@@ -720,8 +450,7 @@ export const createListingService = (deps: ListingServiceDependencies) => {
 
     const isLockedFieldChanged =
       input.listingType !== existing.listingType ||
-      input.unit !== existing.unit ||
-      hasLockedFoodFieldChanged(input, existing);
+      input.unit !== existing.unit;
 
     if (isLockedFieldChanged && existing.hasActiveTransactions) {
       deps.logSecurityEvent({
@@ -737,14 +466,11 @@ export const createListingService = (deps: ListingServiceDependencies) => {
         code: "FIELD_LOCKED",
         httpStatus: HTTP_UNPROCESSABLE_ENTITY,
         safeMessage:
-          "Jenis penawaran, satuan, dan informasi kondisi makanan tidak dapat diubah selama ada pesanan atau permintaan aktif.",
+          "Jenis penawaran dan satuan tidak dapat diubah selama ada pesanan atau permintaan aktif.",
       });
     }
 
-    const { pricePerUnit, food } = await validateListingPayload(
-      input,
-      existing.foodSafetyConfirmedAt,
-    );
+    const pricePerUnit = await validateListingPayload(input);
 
     let nextStatus: ListingStatus = "active";
 
@@ -769,7 +495,6 @@ export const createListingService = (deps: ListingServiceDependencies) => {
       districtId: input.districtId,
       nextStatus,
       photos: input.photos,
-      ...food,
     });
 
     if (result.status === "stale_version") {
@@ -852,36 +577,12 @@ export const createListingService = (deps: ListingServiceDependencies) => {
     return closed;
   };
 
-  const closeExpiredFoodListings = async (
-    now: Date = new Date(),
-    requestId: string = randomUUID(),
-  ) => {
-    const result = await deps.closeExpiredFoodListingsAtomically({ now });
-
-    if (result.closedCount > 0) {
-      deps.logSecurityEvent({
-        component: "listing",
-        actorId: "system",
-        event: "listing.expire_food.succeeded",
-        outcome: "success",
-        requestId,
-        details: {
-          closedCount: result.closedCount,
-          rejectedFreeRequestCount: result.rejectedFreeRequestCount,
-        },
-      });
-    }
-
-    return result;
-  };
-
   return {
     createListing,
     listSupplierListings,
     getSupplierListingById,
     updateListing,
     closeListing,
-    closeExpiredFoodListings,
   };
 };
 
@@ -944,13 +645,6 @@ export const listingService = createListingService({
           params.pricePerUnit === null ? null : BigInt(params.pricePerUnit),
         regencyId: params.regencyId,
         districtId: params.districtId,
-        foodUsage: params.foodUsage,
-        foodExpiresAt: params.foodExpiresAt,
-        foodStorageCondition: params.foodStorageCondition,
-        foodPackagingCondition: params.foodPackagingCondition,
-        foodHalalStatus: params.foodHalalStatus,
-        foodPickupWindow: params.foodPickupWindow,
-        foodSafetyConfirmedAt: params.foodSafetyConfirmedAt,
         status: "active",
         photos: {
           create: params.photos.map((photo, index) => ({
@@ -987,7 +681,6 @@ export const listingService = createListingService({
         created.pricePerUnit === null ? null : Number(created.pricePerUnit),
       regencyId: created.regencyId,
       districtId: created.districtId,
-      ...mapRowFoodFields(created),
       status: "active",
       version: created.version,
       createdAt: created.createdAt.toISOString(),
@@ -1021,13 +714,6 @@ export const listingService = createListingService({
         pricePerUnit: true,
         regencyId: true,
         districtId: true,
-        foodUsage: true,
-        foodExpiresAt: true,
-        foodStorageCondition: true,
-        foodPackagingCondition: true,
-        foodHalalStatus: true,
-        foodPickupWindow: true,
-        foodSafetyConfirmedAt: true,
         status: true,
         version: true,
         closedAt: true,
@@ -1060,7 +746,6 @@ export const listingService = createListingService({
         regencyName: row.regency.name,
         districtId: row.districtId,
         districtName: row.district.name,
-        ...mapRowFoodFields(row),
         status: row.status,
         version: row.version,
         thumbnailUrl:
@@ -1091,13 +776,6 @@ export const listingService = createListingService({
         pricePerUnit: true,
         regencyId: true,
         districtId: true,
-        foodUsage: true,
-        foodExpiresAt: true,
-        foodStorageCondition: true,
-        foodPackagingCondition: true,
-        foodHalalStatus: true,
-        foodPickupWindow: true,
-        foodSafetyConfirmedAt: true,
         status: true,
         version: true,
         closedAt: true,
@@ -1160,7 +838,6 @@ export const listingService = createListingService({
         regencyName: row.regency.name,
         districtId: row.districtId,
         districtName: row.district.name,
-        ...mapRowFoodFields(row),
         status: row.status,
         version: row.version,
         hasActiveTransactions:
@@ -1195,13 +872,6 @@ export const listingService = createListingService({
             params.pricePerUnit === null ? null : BigInt(params.pricePerUnit),
           regencyId: params.regencyId,
           districtId: params.districtId,
-          foodUsage: params.foodUsage,
-          foodExpiresAt: params.foodExpiresAt,
-          foodStorageCondition: params.foodStorageCondition,
-          foodPackagingCondition: params.foodPackagingCondition,
-          foodHalalStatus: params.foodHalalStatus,
-          foodPickupWindow: params.foodPickupWindow,
-          foodSafetyConfirmedAt: params.foodSafetyConfirmedAt,
           status: params.nextStatus,
           version: { increment: 1 },
         },
@@ -1247,13 +917,6 @@ export const listingService = createListingService({
           pricePerUnit: true,
           regencyId: true,
           districtId: true,
-          foodUsage: true,
-          foodExpiresAt: true,
-          foodStorageCondition: true,
-          foodPackagingCondition: true,
-          foodHalalStatus: true,
-          foodPickupWindow: true,
-          foodSafetyConfirmedAt: true,
           status: true,
           version: true,
           closedAt: true,
@@ -1314,7 +977,6 @@ export const listingService = createListingService({
           regencyName: refreshed.regency.name,
           districtId: refreshed.districtId,
           districtName: refreshed.district.name,
-          ...mapRowFoodFields(refreshed),
           status: refreshed.status,
           version: refreshed.version,
           hasActiveTransactions:
@@ -1416,107 +1078,6 @@ export const listingService = createListingService({
         closedAt: now.toISOString(),
         rejectedFreeRequestCount: pendingRequests.length,
       } satisfies CloseListingOutput;
-    });
-  },
-
-  closeExpiredFoodListingsAtomically: async ({ now }) => {
-    const prisma = await loadPrisma();
-
-    return await prisma.$transaction(async (tx) => {
-      const expiredListings = await tx.listing.findMany({
-        where: {
-          category: "bahan_sisa_makanan",
-          status: { not: "closed" },
-          foodExpiresAt: { lte: now },
-        },
-        select: {
-          id: true,
-          title: true,
-        },
-      });
-
-      if (expiredListings.length === 0) {
-        return {
-          closedListingIds: [],
-          closedCount: 0,
-          rejectedFreeRequestCount: 0,
-        } satisfies CloseExpiredFoodListingsOutput;
-      }
-
-      const expiredIds = expiredListings.map((item) => item.id);
-      const titleByListingId = new Map(
-        expiredListings.map((item) => [item.id, item.title]),
-      );
-
-      await tx.listing.updateMany({
-        where: {
-          id: { in: expiredIds },
-          status: { not: "closed" },
-        },
-        data: {
-          status: "closed",
-          closedAt: now,
-          version: { increment: 1 },
-        },
-      });
-
-      const pendingRequests = await tx.freeRequest.findMany({
-        where: {
-          listingId: { in: expiredIds },
-          status: "pending",
-        },
-        select: {
-          id: true,
-          listingId: true,
-          requesterUserId: true,
-        },
-      });
-
-      if (pendingRequests.length > 0) {
-        const pendingIds = pendingRequests.map((req) => req.id);
-
-        await tx.freeRequest.updateMany({
-          where: {
-            id: { in: pendingIds },
-            status: "pending",
-          },
-          data: {
-            status: "rejected",
-            rejectionReason: SYSTEM_EXPIRED_REJECTION_REASON,
-            decidedAt: now,
-          },
-        });
-
-        await tx.freeRequestStatusHistory.createMany({
-          data: pendingRequests.map((req) => ({
-            freeRequestId: req.id,
-            actorType: "system",
-            actorUserId: null,
-            fromStatus: "pending",
-            toStatus: "rejected",
-            systemReason: "listing_expired",
-          })),
-        });
-
-        await tx.notification.createMany({
-          data: pendingRequests.map((req) => ({
-            recipientUserId: req.requesterUserId,
-            category: "free_request_rejected",
-            entityType: "free_request",
-            entityId: req.id,
-            dedupKey: `free_request:${req.id}:rejected_by_expiry`,
-            title: "Permintaan Ditolak",
-            body: `Permintaan Anda untuk "${titleByListingId.get(req.listingId) ?? "postingan"}" ditolak otomatis karena bahan makanan melewati batas waktu layak.`,
-          })),
-          skipDuplicates: true,
-        });
-      }
-
-      return {
-        closedListingIds: expiredIds,
-        closedCount: expiredIds.length,
-        rejectedFreeRequestCount: pendingRequests.length,
-      } satisfies CloseExpiredFoodListingsOutput;
     });
   },
 

@@ -57,12 +57,10 @@ const toSafePriceNumber = (value: bigint | null) => {
 };
 
 export const getPublicListingDetail = async (id: string) => {
-  const now = new Date();
   const listing = await prisma.listing.findFirst({
     where: {
       id,
       status: "active",
-      OR: [{ foodExpiresAt: null }, { foodExpiresAt: { gt: now } }],
     },
     select: {
       id: true,

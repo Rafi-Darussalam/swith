@@ -12,7 +12,13 @@ export interface RegionOption {
   districts: RegionDistrictOption[];
 }
 
-export const CATEGORY_LABELS: Record<ListingCategory, string> = {
+export type ExploreListingCategory = ListingCategory | "bahan_sisa_makanan";
+
+export type ExploreListingItem = Omit<PublicListingItem, "category"> & {
+  category: ExploreListingCategory;
+};
+
+export const CATEGORY_LABELS: Record<ExploreListingCategory, string> = {
   bahan_sisa_produksi: "Bahan Sisa Produksi",
   barang_berlebih: "Barang Berlebih",
   barang_bekas_layak_pakai: "Barang Bekas Layak Pakai",
@@ -123,7 +129,7 @@ export const DUMMY_EXPLORE_LISTINGS: PublicListingItem[] = [
   },
 ];
 
-export const DUMMY_FOOD_EXPLORE_LISTINGS: PublicListingItem[] = [
+export const DUMMY_FOOD_EXPLORE_LISTINGS: ExploreListingItem[] = [
   {
     id: "dummy-food-01",
     title: "Roti Tawar & Croissant Surplus Bakery Hari Ini",

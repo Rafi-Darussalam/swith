@@ -394,22 +394,15 @@ export const ExploreCatalog = () => {
     ],
   );
 
-  const nonFoodApiListings = useMemo(
-    () => apiListings.filter((item) => item.category !== "bahan_sisa_makanan"),
-    [apiListings],
-  );
-
   const visibleListings = useMemo(() => {
     if (page > 1) {
-      return nonFoodApiListings;
+      return apiListings;
     }
 
-    return [...nonFoodApiListings, ...matchingDummyListings];
-  }, [matchingDummyListings, nonFoodApiListings, page]);
+    return [...apiListings, ...matchingDummyListings];
+  }, [apiListings, matchingDummyListings, page]);
 
-  const removedFoodCount = apiListings.length - nonFoodApiListings.length;
-  const totalCombinedCount =
-    Math.max(0, apiTotal - removedFoodCount) + matchingDummyListings.length;
+  const totalCombinedCount = apiTotal + matchingDummyListings.length;
   const totalPages = Math.max(1, apiTotalPages);
   const hasMultipleRegencies = regions.length > 1;
 

@@ -6,13 +6,13 @@ import { ProductCardTwo } from "@/components/commercn/product-cards/product-card
 import { toast } from "@/components/ui/toast";
 import {
   CATEGORY_LABELS,
+  type ExploreListingItem,
   formatRupiah,
   formatStockNumber,
 } from "@/features/explore/dummy-listings";
-import type { PublicListingItem } from "@/features/listing/public-listings";
 
 interface ListingCardProps {
-  listing: PublicListingItem;
+  listing: ExploreListingItem;
 }
 
 export const ListingCard = ({ listing }: ListingCardProps) => {

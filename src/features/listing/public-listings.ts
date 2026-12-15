@@ -7,7 +7,6 @@ import type {
   ListingType,
 } from "@/generated/prisma/enums";
 import { prisma } from "@/lib/prisma";
-import { LISTING_CATEGORIES } from "@/shared/schemas/listing";
 
 const DEFAULT_PAGE = 1;
 const MAX_PAGE = 1000;
@@ -28,7 +27,13 @@ export const publicListingsQuerySchema = z.object({
   page: z.coerce.number().int().min(1).max(MAX_PAGE).default(DEFAULT_PAGE),
   limit: z.coerce.number().int().min(1).max(MAX_LIMIT).default(DEFAULT_LIMIT),
   type: z.enum(["paid", "free"]).optional(),
-  category: z.enum(LISTING_CATEGORIES).optional(),
+  category: z
+    .enum([
+      "bahan_sisa_produksi",
+      "barang_berlebih",
+      "barang_bekas_layak_pakai",
+    ])
+    .optional(),
   regencyId: z.string().trim().min(1).max(MAX_REGION_ID_LENGTH).optional(),
   districtId: z.string().trim().min(1).max(MAX_REGION_ID_LENGTH).optional(),
   q: z.string().trim().max(MAX_QUERY_LENGTH).optional(),
@@ -162,25 +167,14 @@ export const getPublicListings = async (query: PublicListingsQuery) => {
     where.districtId = districtId;
   }
 
-  const now = new Date();
-  const andConditions: Prisma.ListingWhereInput[] = [
-    {
-      OR: [{ foodExpiresAt: null }, { foodExpiresAt: { gt: now } }],
-    },
-  ];
-
   const trimmedQuery = q?.trim();
 
   if (trimmedQuery !== undefined && trimmedQuery !== "") {
-    andConditions.push({
-      OR: [
-        { title: { contains: trimmedQuery, mode: "insensitive" } },
-        { description: { contains: trimmedQuery, mode: "insensitive" } },
-      ],
-    });
+    where.OR = [
+      { title: { contains: trimmedQuery, mode: "insensitive" } },
+      { description: { contains: trimmedQuery, mode: "insensitive" } },
+    ];
   }
-
-  where.AND = andConditions;
 
   const [listings, total] = await Promise.all([
     prisma.listing.findMany({

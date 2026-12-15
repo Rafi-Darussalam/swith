@@ -39,13 +39,6 @@ const SAMPLE_LISTING_ITEM: SupplierListingItem = {
   regencyName: "Kota Bandung",
   districtId: "cicendo",
   districtName: "Cicendo",
-  foodUsage: null,
-  foodExpiresAt: null,
-  foodStorageCondition: null,
-  foodPackagingCondition: null,
-  foodHalalStatus: null,
-  foodPickupWindow: null,
-  foodSafetyConfirmedAt: null,
   status: "active",
   version: 1,
   thumbnailUrl:
@@ -129,19 +122,6 @@ const createDeps = (overrides: Partial<ListingServiceDependencies> = {}) => {
         pricePerUnit: params.pricePerUnit,
         regencyId: params.regencyId,
         districtId: params.districtId,
-        foodUsage: params.foodUsage,
-        foodExpiresAt:
-          params.foodExpiresAt === null
-            ? null
-            : params.foodExpiresAt.toISOString(),
-        foodStorageCondition: params.foodStorageCondition,
-        foodPackagingCondition: params.foodPackagingCondition,
-        foodHalalStatus: params.foodHalalStatus,
-        foodPickupWindow: params.foodPickupWindow,
-        foodSafetyConfirmedAt:
-          params.foodSafetyConfirmedAt === null
-            ? null
-            : params.foodSafetyConfirmedAt.toISOString(),
         status: "active" as const,
         version: 1,
         createdAt: "2026-12-13T00:00:00.000Z",
@@ -188,12 +168,6 @@ const createDeps = (overrides: Partial<ListingServiceDependencies> = {}) => {
         id: listingId,
         status: "closed" as const,
         closedAt: "2026-12-13T12:00:00.000Z",
-        rejectedFreeRequestCount: 0,
-      }),
-    closeExpiredFoodListingsAtomically: async () =>
-      await Promise.resolve({
-        closedListingIds: [],
-        closedCount: 0,
         rejectedFreeRequestCount: 0,
       }),
     logSecurityEvent: (entry) => {
@@ -600,30 +574,10 @@ describe("createListingService", () => {
     });
   });
 
-  it("blocks closed, out-of-stock, and expired food listings from accepting orders/requests (SR-061)", () => {
-    const now = new Date("2026-12-15T10:00:00.000Z");
-
+  it("blocks closed and out-of-stock listings from accepting orders/requests (SR-061)", () => {
     expect(() => {
-      assertListingAcceptsTransactions(
-        {
-          status: "active",
-          stockQuantity: 5,
-          foodExpiresAt: "2026-12-15T12:00:00.000Z",
-        },
-        now,
-      );
+      assertListingAcceptsTransactions({ status: "active", stockQuantity: 5 });
     }).not.toThrow();
-
-    expect(() => {
-      assertListingAcceptsTransactions(
-        {
-          status: "active",
-          stockQuantity: 5,
-          foodExpiresAt: "2026-12-15T09:59:59.000Z",
-        },
-        now,
-      );
-    }).toThrow(DomainError);
 
     expect(() => {
       assertListingAcceptsTransactions({ status: "closed", stockQuantity: 5 });
@@ -635,109 +589,5 @@ describe("createListingService", () => {
         stockQuantity: 0,
       });
     }).toThrow(DomainError);
-  });
-
-  it("creates a bahan_sisa_makanan listing and records foodSafetyConfirmedAt for human consumption", async () => {
-    const { deps, state } = createDeps();
-    const service = createListingService(deps);
-    const expiresAt = new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString();
-
-    const created = await service.createListing(SUPPLIER_ACTOR, {
-      ...VALID_INPUT,
-      category: "bahan_sisa_makanan",
-      title: "Roti Tawar Surplus Produksi",
-      description:
-        "Roti tawar berlebih dari batch pagi, disimpan rapi dan masih layak konsumsi.",
-      foodUsage: "konsumsi_manusia",
-      foodExpiresAt: expiresAt,
-      foodStorageCondition: "suhu_ruang",
-      foodPackagingCondition: "tersegel",
-      foodHalalStatus: "halal",
-      foodPickupWindow: "Hari ini 17.00-21.00",
-      foodSafetyConfirmed: true,
-    });
-
-    expect(created.category).toBe("bahan_sisa_makanan");
-    expect(created.foodUsage).toBe("konsumsi_manusia");
-    expect(created.foodExpiresAt).toBe(expiresAt);
-    expect(created.foodSafetyConfirmedAt).not.toBeNull();
-    expect(state.insertCalls[0]?.foodSafetyConfirmedAt).toBeInstanceOf(Date);
-  });
-
-  it("locks food condition fields on update when listing has active transactions", async () => {
-    const futureExpiresAt = new Date(
-      Date.now() + 4 * 60 * 60 * 1000,
-    ).toISOString();
-    const existingFoodListing: SupplierListingDetail = {
-      ...SAMPLE_LISTING_DETAIL,
-      category: "bahan_sisa_makanan",
-      foodUsage: "konsumsi_manusia",
-      foodExpiresAt: futureExpiresAt,
-      foodStorageCondition: "chiller",
-      foodPackagingCondition: "tersegel",
-      foodHalalStatus: "halal",
-      foodPickupWindow: "Hari ini 17.00-20.00",
-      foodSafetyConfirmedAt: "2026-12-15T06:00:00.000Z",
-      hasActiveTransactions: true,
-    };
-
-    const { deps } = createDeps({
-      findListingByIdForOwnership: async () =>
-        await Promise.resolve({
-          supplierUserId: SUPPLIER_ACTOR.userId,
-          listing: existingFoodListing,
-        }),
-    });
-
-    const service = createListingService(deps);
-
-    const payload: UpdateListingInput = {
-      listingId: SAMPLE_LISTING_ID,
-      expectedVersion: 1,
-      ...VALID_INPUT,
-      category: "bahan_sisa_makanan",
-      foodUsage: "konsumsi_manusia",
-      foodExpiresAt: futureExpiresAt,
-      foodStorageCondition: "freezer",
-      foodPackagingCondition: "tersegel",
-      foodHalalStatus: "halal",
-      foodPickupWindow: "Hari ini 17.00-20.00",
-      foodSafetyConfirmed: true,
-    };
-
-    await expect(
-      service.updateListing(SUPPLIER_ACTOR, payload),
-    ).rejects.toMatchObject({
-      code: "FIELD_LOCKED",
-      httpStatus: 422,
-    });
-  });
-
-  it("closes expired food listings atomically and logs a security event", async () => {
-    const { deps, state } = createDeps({
-      closeExpiredFoodListingsAtomically: async () =>
-        await Promise.resolve({
-          closedListingIds: [SAMPLE_LISTING_ID],
-          closedCount: 1,
-          rejectedFreeRequestCount: 2,
-        }),
-    });
-
-    const service = createListingService(deps);
-    const result = await service.closeExpiredFoodListings(
-      new Date("2026-12-15T12:00:00.000Z"),
-    );
-
-    expect(result).toEqual({
-      closedListingIds: [SAMPLE_LISTING_ID],
-      closedCount: 1,
-      rejectedFreeRequestCount: 2,
-    });
-    expect(state.securityEvents).toContainEqual(
-      expect.objectContaining({
-        event: "listing.expire_food.succeeded",
-        outcome: "success",
-      }),
-    );
   });
 });

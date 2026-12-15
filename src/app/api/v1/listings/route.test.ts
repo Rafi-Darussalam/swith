@@ -2,14 +2,16 @@ import { NextRequest } from "next/server";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
-import { LISTING_CATEGORIES } from "@/shared/schemas/listing";
-
 import { GET } from "./route";
 
 const publicListingItemSchema = z.strictObject({
   id: z.uuid(),
   title: z.string(),
-  category: z.enum(LISTING_CATEGORIES),
+  category: z.enum([
+    "bahan_sisa_produksi",
+    "barang_berlebih",
+    "barang_bekas_layak_pakai",
+  ]),
   listingType: z.enum(["paid", "free"]),
   stockQuantity: z.number().int(),
   unit: z.string(),

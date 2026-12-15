@@ -1,6 +1,9 @@
 import { z } from "zod";
 
-import type { PublicListingItem } from "@/features/listing/public-listings";
+import type {
+  ExploreListingCategory,
+  ExploreListingItem,
+} from "@/features/explore/dummy-listings";
 import type { ListingCategory, ListingType } from "@/generated/prisma/enums";
 
 export type TypeFilterValue = "all" | ListingType;
@@ -18,7 +21,6 @@ export const publicListingsResponseSchema = z.object({
         "bahan_sisa_produksi",
         "barang_berlebih",
         "barang_bekas_layak_pakai",
-        "bahan_sisa_makanan",
       ]),
       listingType: z.enum(["paid", "free"]),
       stockQuantity: z.number(),
@@ -77,15 +79,15 @@ export const buildPaginationItems = (
 const normalizeName = (value: string) => value.trim().toLowerCase();
 
 export const filterDummyListings = (
-  items: PublicListingItem[],
+  items: ExploreListingItem[],
   query: string,
   typeFilter: TypeFilterValue,
-  categoryFilter: CategoryFilterValue,
+  categoryFilter: "all" | ExploreListingCategory,
   selectedRegencyName: string | null,
   selectedDistrictName: string | null,
 ) => {
   const normalizedQuery = query.trim().toLowerCase();
-  const matched: PublicListingItem[] = [];
+  const matched: ExploreListingItem[] = [];
 
   for (const item of items) {
     if (typeFilter !== ALL_VALUE && item.listingType !== typeFilter) {
