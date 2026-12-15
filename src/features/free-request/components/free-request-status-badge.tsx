@@ -1,5 +1,5 @@
 import { Badge } from "@/components/ui/badge";
-import type { FreeRequestStatus } from "@/features/free-request/dummy-free-requests";
+import type { FreeRequestStatus } from "@/features/free-request/free-request-utils";
 import { cn } from "@/lib/utils";
 
 const STATUS_STYLE: Record<

@@ -18,13 +18,13 @@ import {
   buildWhatsappUrl,
   formatRequestDateTime,
   type FreeRequestItem,
-} from "@/features/free-request/dummy-free-requests";
+} from "@/features/free-request/free-request-utils";
 import { cn } from "@/lib/utils";
 
 interface FreeRequestDetailSheetProps {
   request: FreeRequestItem | null;
   onOpenChange: (open: boolean) => void;
-  onCancelRequest: (request: FreeRequestItem) => void;
+  onCancelRequest?: (request: FreeRequestItem) => void;
 }
 
 export const FreeRequestDetailSheet = ({
@@ -81,7 +81,7 @@ export const FreeRequestDetailSheet = ({
                   {formatRequestDateTime(request.expiresAt)}
                 </dd>
 
-                {request.decidedAt ? (
+                {request.decidedAt && request.status !== "expired" ? (
                   <>
                     <dt className="text-muted-foreground">Diputuskan</dt>
                     <dd className="text-foreground">
@@ -153,17 +153,31 @@ export const FreeRequestDetailSheet = ({
               ) : null}
 
               {request.status === "pending" ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive h-10"
-                  onClick={() => {
-                    onCancelRequest(request);
-                    onOpenChange(false);
-                  }}
-                >
-                  Batalkan permintaan
-                </Button>
+                <div className="flex flex-col gap-1.5">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={onCancelRequest === undefined}
+                    title={
+                      onCancelRequest === undefined
+                        ? "Pembatalan permintaan segera tersedia"
+                        : undefined
+                    }
+                    className="border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive h-10"
+                    onClick={() => {
+                      onCancelRequest?.(request);
+                      onOpenChange(false);
+                    }}
+                  >
+                    Batalkan permintaan
+                  </Button>
+                  {onCancelRequest === undefined ? (
+                    <p className="text-muted-foreground text-center text-xs">
+                      Fitur pembatalan permintaan akan tersedia pada tahap
+                      berikutnya.
+                    </p>
+                  ) : null}
+                </div>
               ) : null}
             </SheetFooter>
           </>

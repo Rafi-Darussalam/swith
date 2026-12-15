@@ -6,7 +6,6 @@ import { useMemo, useState } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { toast } from "@/components/ui/toast";
 import { FreeRequestCard } from "@/features/free-request/components/free-request-card";
 import { FreeRequestDetailSheet } from "@/features/free-request/components/free-request-detail-sheet";
 import {
@@ -14,8 +13,7 @@ import {
   type FreeRequestItem,
   type FreeRequestStatus,
   MAX_PENDING_FREE_REQUESTS,
-  REAPPLY_COOLDOWN_MINUTES,
-} from "@/features/free-request/dummy-free-requests";
+} from "@/features/free-request/free-request-utils";
 import { cn } from "@/lib/utils";
 
 type StatusFilter = "all" | FreeRequestStatus;
@@ -40,13 +38,12 @@ export const FreeRequestsPageClient = ({
 }: {
   initialRequests: FreeRequestItem[];
 }) => {
-  const [requests, setRequests] = useState(initialRequests);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [detailRequestId, setDetailRequestId] = useState<string | null>(null);
 
   const counts = useMemo(() => {
     const result: Record<StatusFilter, number> = {
-      all: requests.length,
+      all: initialRequests.length,
       pending: 0,
       approved: 0,
       rejected: 0,
@@ -55,51 +52,24 @@ export const FreeRequestsPageClient = ({
       cancelled_by_supplier: 0,
     };
 
-    for (const item of requests) {
+    for (const item of initialRequests) {
       result[item.status] += 1;
     }
 
     return result;
-  }, [requests]);
+  }, [initialRequests]);
 
   const visibleRequests = useMemo(
     () =>
       statusFilter === "all"
-        ? requests
-        : requests.filter((item) => item.status === statusFilter),
-    [requests, statusFilter],
+        ? initialRequests
+        : initialRequests.filter((item) => item.status === statusFilter),
+    [initialRequests, statusFilter],
   );
 
   const pendingCount = counts.pending;
   const detailRequest =
-    requests.find((item) => item.id === detailRequestId) ?? null;
-
-  const handleCancelRequest = (target: FreeRequestItem) => {
-    if (target.status !== "pending") {
-      return;
-    }
-
-    const now = new Date().toISOString();
-
-    setRequests((prev) =>
-      prev.map((item) =>
-        item.id === target.id
-          ? {
-              ...item,
-              status: "cancelled",
-              cancelledAt: now,
-              supplierWhatsapp: undefined,
-            }
-          : item,
-      ),
-    );
-
-    toast.add({
-      title: "Permintaan dibatalkan",
-      description: `Jatah permintaan dikembalikan. Pengajuan ulang untuk ${target.listingTitle} tersedia setelah ${REAPPLY_COOLDOWN_MINUTES} menit.`,
-      type: "info",
-    });
-  };
+    initialRequests.find((item) => item.id === detailRequestId) ?? null;
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pt-4 pb-28 md:px-6 md:pt-8 md:pb-12">
@@ -197,7 +167,7 @@ export const FreeRequestsPageClient = ({
               </div>
               <div className="space-y-1">
                 <p className="text-foreground text-sm font-medium">
-                  {requests.length === 0
+                  {initialRequests.length === 0
                     ? "Anda belum mengajukan permintaan"
                     : "Belum ada permintaan pada status ini"}
                 </p>
@@ -223,7 +193,6 @@ export const FreeRequestsPageClient = ({
                 onViewDetail={(target) => {
                   setDetailRequestId(target.id);
                 }}
-                onCancel={handleCancelRequest}
               />
             ))}
           </div>
@@ -237,7 +206,6 @@ export const FreeRequestsPageClient = ({
             setDetailRequestId(null);
           }
         }}
-        onCancelRequest={handleCancelRequest}
       />
     </div>
   );

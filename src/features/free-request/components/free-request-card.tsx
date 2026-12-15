@@ -11,13 +11,13 @@ import {
   buildWhatsappUrl,
   formatRequestDate,
   type FreeRequestItem,
-} from "@/features/free-request/dummy-free-requests";
+} from "@/features/free-request/free-request-utils";
 import { cn } from "@/lib/utils";
 
 interface FreeRequestCardProps {
   request: FreeRequestItem;
   onViewDetail: (request: FreeRequestItem) => void;
-  onCancel: (request: FreeRequestItem) => void;
+  onCancel?: (request: FreeRequestItem) => void;
 }
 
 const getStatusHelperText = (request: FreeRequestItem): string | null => {
@@ -204,9 +204,15 @@ export const FreeRequestCard = ({
               <Button
                 type="button"
                 variant="outline"
+                disabled={onCancel === undefined}
+                title={
+                  onCancel === undefined
+                    ? "Pembatalan permintaan segera tersedia"
+                    : undefined
+                }
                 className="border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive h-10 sm:h-9"
                 onClick={() => {
-                  onCancel(request);
+                  onCancel?.(request);
                 }}
               >
                 Batalkan permintaan
