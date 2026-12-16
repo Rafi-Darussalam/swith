@@ -259,6 +259,7 @@ type ActionResult<T> =
       "type": "order_paid",
       "title": "Pembayaran Diterima",
       "message": "Pesanan SW-20261206-84K2 telah dibayar dan siap dikoordinasikan.",
+      "aggregatedCount": 1,
       "targetPath": "/supplier/orders",
       "isRead": false,
       "createdAt": "2026-12-06T04:15:31Z"
@@ -273,6 +274,9 @@ type ActionResult<T> =
   }
 }
 ```
+
+- `aggregatedCount` menyatakan jumlah permintaan yang tergabung pada notifikasi `free_request_incoming`; untuk notifikasi status dan kategori lain nilainya `1`.
+- Field penerima, kontak, dan field internal database tidak dikembalikan.
 
 ### 2.10 Webhook Pembayaran iPaymu (`POST /api/v1/webhooks/payment` — `ADR-004`, `SR-402-03`–`05`)
 

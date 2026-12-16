@@ -67,6 +67,7 @@ describe("notification service (US504)", () => {
       category: "free_request_approved",
       title: "Permintaan Disetujui",
       body: "Permintaan telah disetujui.",
+      aggregatedCount: 3,
       isRead: false,
       createdAt: new Date("2026-12-16T03:00:00.000Z"),
     });
@@ -76,6 +77,7 @@ describe("notification service (US504)", () => {
       type: "free_request_approved",
       title: "Permintaan Disetujui",
       message: "Permintaan telah disetujui.",
+      aggregatedCount: 3,
       targetPath: "/",
       isRead: false,
       createdAt: "2026-12-16T03:00:00.000Z",

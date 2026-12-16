@@ -19,7 +19,8 @@
 ## 2. Batasan Konten & Akses
 
 - Seluruh isi notifikasi ditampilkan sebagai teks biasa (`SR-029`), **tidak pernah memuat nomor WhatsApp** (`SR-051`), dan **tidak memuat token/detail instrumen pembayaran** (`SR-404-01`).
-- Daftar notifikasi dibaca melalui `GET /api/v1/notifications` (TanStack Query, `Cache-Control: no-store, private`), sedangkan aksi tandai dibaca menggunakan Server Actions (`markNotificationReadAction` / `markAllNotificationsReadAction`, dengan _optimistic update_ terbatas per `ADR-012`) yang hanya dapat diakses pemiliknya dan dilindungi Origin check (`SR-035`, `SR-402-01`).
+- Daftar notifikasi dibaca melalui `GET /api/v1/notifications` (`Cache-Control: no-store, private`), sedangkan aksi tandai dibaca menggunakan Server Actions (`markNotificationReadAction` / `markAllNotificationsReadAction`) yang hanya dapat diakses pemiliknya dan dilindungi Origin check (`SR-035`, `SR-402-01`). Penggunaan TanStack Query dan optimistic update merupakan integrasi frontend di luar scope backend US504.
+- Response GET memuat `aggregatedCount`: jumlah permintaan yang digabung untuk `free_request_incoming`, dan bernilai `1` untuk notifikasi status. Field ini tidak menggantikan `unreadCount` pada metadata pagination.
 
 ## 3. Batas Implementasi US504
 

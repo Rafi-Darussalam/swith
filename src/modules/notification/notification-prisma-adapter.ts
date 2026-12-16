@@ -118,6 +118,7 @@ export const listNotificationsForRecipient = async (params: {
         category: true,
         title: true,
         body: true,
+        aggregatedCount: true,
         isRead: true,
         createdAt: true,
       },

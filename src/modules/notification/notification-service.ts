@@ -17,6 +17,7 @@ export interface NotificationListItem {
   type: string;
   title: string;
   message: string;
+  aggregatedCount: number;
   targetPath: string;
   isRead: boolean;
   createdAt: string;
@@ -124,6 +125,7 @@ export const toNotificationListItem = (notification: {
   category: string;
   title: string;
   body: string;
+  aggregatedCount: number;
   isRead: boolean;
   createdAt: Date;
 }): NotificationListItem => ({
@@ -131,6 +133,7 @@ export const toNotificationListItem = (notification: {
   type: mapNotificationCategoryToType(notification.category),
   title: notification.title,
   message: notification.body,
+  aggregatedCount: notification.aggregatedCount,
   targetPath: getSafeNotificationTargetPath(notification.category),
   isRead: notification.isRead,
   createdAt: notification.createdAt.toISOString(),
