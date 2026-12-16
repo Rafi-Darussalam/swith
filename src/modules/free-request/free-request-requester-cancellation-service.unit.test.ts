@@ -157,7 +157,6 @@ describe("createFreeRequestService.cancelFreeRequest (US505)", () => {
     "approved",
     "rejected",
     "cancelled",
-    "expired",
     "cancelled_by_supplier",
   ] as const)("rejects an already decided %s request", async (status) => {
     const { service, state } = createHarness({
@@ -172,6 +171,20 @@ describe("createFreeRequestService.cancelFreeRequest (US505)", () => {
       message: "Permintaan ini sudah diputuskan.",
     });
 
+    expect(state.cancelCalls).toHaveLength(0);
+    expect(state.historyCalls).toHaveLength(0);
+  });
+
+  it("returns EXPIRED when runtime reconciliation has already persisted expiry", async () => {
+    const { service, state } = createHarness({
+      request: { ...REQUEST, status: "expired" },
+    });
+
+    await expect(
+      service.cancelFreeRequest(REQUESTER, REQUEST.id, "cancel-persisted-expired"),
+    ).rejects.toMatchObject({ code: "EXPIRED", httpStatus: 409 });
+
+    expect(state.expiryCalls).toHaveLength(0);
     expect(state.cancelCalls).toHaveLength(0);
     expect(state.historyCalls).toHaveLength(0);
   });
