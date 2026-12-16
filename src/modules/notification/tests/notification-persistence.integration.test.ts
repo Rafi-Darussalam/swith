@@ -109,13 +109,15 @@ describe("Notification persistence (PostgreSQL, US504)", () => {
     const prisma = getTestPrisma();
     const listingId = randomUUID();
 
+    const originalCreatedAt = new Date("2026-12-16T03:00:00.000Z");
+    const aggregatedAt = new Date("2026-12-16T03:05:00.000Z");
     await prisma.$transaction(
       async (tx) =>
         await createFreeRequestIncomingNotification(tx, {
           recipientUserId: RECIPIENT_USER_ID,
           listingId,
           listingTitleSnapshot: "Read notification fixture",
-          createdAt: new Date(),
+          createdAt: originalCreatedAt,
         }),
     );
     await prisma.notification.updateMany({
@@ -132,7 +134,7 @@ describe("Notification persistence (PostgreSQL, US504)", () => {
           recipientUserId: RECIPIENT_USER_ID,
           listingId,
           listingTitleSnapshot: "Read notification fixture",
-          createdAt: new Date(),
+          createdAt: aggregatedAt,
         }),
     );
 
@@ -149,6 +151,8 @@ describe("Notification persistence (PostgreSQL, US504)", () => {
     expect(rows[0]?.isRead).toBe(true);
     expect(rows[1]?.isRead).toBe(false);
     expect(rows[1]?.aggregatedCount).toBe(1);
+    expect(rows[0]?.createdAt).toEqual(originalCreatedAt);
+    expect(rows[0]?.updatedAt).toEqual(aggregatedAt);
   });
 
   it("keeps unread aggregation independent between listings", async () => {

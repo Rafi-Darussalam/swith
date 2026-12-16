@@ -446,6 +446,18 @@ describe("Free Request creation (integration, US501)", () => {
       aggregatedCount: 1,
     });
     expect(expiryNotifications[0]?.body).not.toContain("6281234567890");
+    const secondExpiryNotifications = await prisma.notification.findMany({
+      where: {
+        recipientUserId: secondRequesterUserId,
+        entityType: "free_request",
+        entityId: secondOldRequest.id,
+      },
+    });
+    expect(secondExpiryNotifications).toHaveLength(1);
+    expect(secondExpiryNotifications[0]).toMatchObject({
+      category: "free_request_expired",
+      dedupKey: `free_request:${secondOldRequest.id}:expired`,
+    });
   });
 
   it("does not apply cancellation cooldown to rejected, expired, or supplier-cancelled requests", async () => {
@@ -538,6 +550,42 @@ describe("Free Request creation (integration, US501)", () => {
         freeRequestId: oldRequest.id,
         actorType: "requester",
         actorUserId: requesterUserId,
+        fromStatus: null,
+        toStatus: "pending",
+        createdAt: oldCreatedAt,
+      },
+    });
+
+
+    const secondRequesterUserId = REQUESTER_USER_IDS[1];
+    if (secondRequesterUserId === undefined) {
+      throw new Error("Second requester fixture is missing");
+    }
+    const secondOldRequest = await prisma.freeRequest.create({
+      data: {
+        listingId: EXPIRY_LISTING_ID,
+        supplierUserId: SUPPLIER_USER_ID,
+        requesterUserId: secondRequesterUserId,
+        quantity: 1,
+        note: null,
+        listingTitleSnapshot: "Free request expiry",
+        listingUnitSnapshot: "pcs",
+        requesterNameSnapshot: "UMKM Requester 2",
+        requesterTypeSnapshot: "umkm",
+        requesterRegencyNameSnapshot: `Free Request Regency ${RUN_TAG}`,
+        requesterDistrictNameSnapshot: `Free Request District ${RUN_TAG}`,
+        requesterWhatsappSnapshot: "6281234567891",
+        status: "pending",
+        expiresAt: oldCreatedAt,
+        createdAt: oldCreatedAt,
+        updatedAt: oldCreatedAt,
+      },
+    });
+    await prisma.freeRequestStatusHistory.create({
+      data: {
+        freeRequestId: secondOldRequest.id,
+        actorType: "requester",
+        actorUserId: secondRequesterUserId,
         fromStatus: null,
         toStatus: "pending",
         createdAt: oldCreatedAt,

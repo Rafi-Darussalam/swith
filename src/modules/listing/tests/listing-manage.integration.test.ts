@@ -7,6 +7,7 @@ import {
   getTestPrisma,
 } from "../../../../test/helpers/db";
 import { transitionFreeRequests } from "@/modules/free-request/free-request-transition";
+import { createFreeRequestStatusNotification } from "@/modules/notification/notification-prisma-adapter";
 
 import {
   assertListingAcceptsTransactions,
@@ -460,6 +461,15 @@ describe("Edit & Close Listing (integration)", () => {
             systemReason: "request_expired",
           })),
         });
+        for (const request of expiredRows) {
+          await createFreeRequestStatusNotification(tx, {
+            freeRequestId: request.id,
+            recipientUserId: request.requesterUserId,
+            listingTitleSnapshot: "Closing race listing",
+            status: "expired",
+            createdAt: expiredAt,
+          });
+        }
       }
 
       return expiredRows.length;
@@ -492,9 +502,21 @@ describe("Edit & Close Listing (integration)", () => {
           orderBy: { createdAt: "asc" },
         }),
       ]);
+      const raceNotifications = await prisma.notification.findMany({
+        where: {
+          recipientUserId: REQUESTER_ID,
+          entityType: "free_request",
+          entityId: requestId,
+        },
+      });
 
       expect(request.status).toBe("expired");
       expect(histories).toHaveLength(1);
+      expect(raceNotifications).toHaveLength(1);
+      expect(raceNotifications[0]).toMatchObject({
+        category: "free_request_expired",
+        dedupKey: `free_request:${requestId}:expired`,
+      });
       expect(histories[0]).toMatchObject({
         actorType: "system",
         fromStatus: "pending",
@@ -513,6 +535,9 @@ describe("Edit & Close Listing (integration)", () => {
       await expiryTransaction.catch(() => undefined);
       await prisma.freeRequestStatusHistory.deleteMany({
         where: { freeRequestId: requestId },
+      });
+      await prisma.notification.deleteMany({
+        where: { recipientUserId: REQUESTER_ID, entityId: requestId },
       });
       await prisma.freeRequest.deleteMany({ where: { id: requestId } });
       await prisma.listing.deleteMany({
