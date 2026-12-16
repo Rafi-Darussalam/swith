@@ -1079,6 +1079,17 @@ export const createFreeRequestService = (
             };
           }
 
+          if (freeRequest.status === "expired") {
+            return {
+              ok: false as const,
+              error: new DomainError({
+                code: "EXPIRED",
+                httpStatus: HTTP_CONFLICT,
+                safeMessage: "Masa berlaku permintaan ini sudah habis.",
+              }),
+            };
+          }
+
           if (freeRequest.status !== "pending") {
             return {
               ok: false as const,
