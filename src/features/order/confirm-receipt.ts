@@ -35,6 +35,7 @@ export const confirmOrderReceipt = async (params: {
         escrowSettlement: {
           select: {
             id: true,
+            settlementType: true,
             status: true,
             idempotencyKey: true,
           },
@@ -63,6 +64,14 @@ export const confirmOrderReceipt = async (params: {
     }
 
     if (order.escrowSettlement !== null) {
+      if (order.escrowSettlement.settlementType !== "payout") {
+        throw new OrderDomainError(
+          "INVALID_STATE_TRANSITION",
+          409,
+          "Pesanan memiliki proses refund dan tidak dapat dikonfirmasi untuk payout.",
+        );
+      }
+
       return {
         orderId: order.id,
         orderCode: order.orderCode,
