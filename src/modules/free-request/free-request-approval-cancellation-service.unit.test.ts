@@ -24,6 +24,7 @@ const REQUEST: FreeRequestApprovalUnitOfWork["freeRequest"] = {
   id: "0193d8b4-7c2a-7b10-9e4f-1a2b3c4d5e70",
   listingId: LISTING.id,
   supplierUserId: SUPPLIER.userId,
+  requesterUserId: "requester-1",
   quantity: 3,
   status: "approved",
   expiresAt: new Date("2026-12-20T10:00:00.000Z"),
@@ -67,6 +68,7 @@ const createHarness = (
       return options.restoreUpdateSucceeded ?? true;
     },
     expirePendingRequest: async () => false,
+    cancelPendingRequest: async () => false,
     createStatusHistory: async (params) => {
       state.historyCalls.push(params);
     },
