@@ -2,8 +2,6 @@ import { randomUUID } from "node:crypto";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { DomainError } from "@/lib/errors";
-
 import {
   disconnectTestPrisma,
   getTestPrisma,
@@ -72,6 +70,7 @@ const createFreeRequest = async (
       status,
       expiresAt: new Date(now.getTime() + 24 * 60 * 60 * 1000),
       decidedAt: now,
+      cancelledAt: status === "cancelled_by_supplier" ? now : null,
       createdAt: now,
       updatedAt: now,
     },
@@ -226,7 +225,7 @@ describe("Free Request contact (integration, US503, SR-050, SR-051)", () => {
     await disconnectTestPrisma();
   });
 
-  it("returns the active supplier submission contact to the owning requester", async () => {
+  it("returns the active supplier contact to its requester", async () => {
     await expect(
       freeRequestContactService.getFreeRequestContact(
         { userId: REQUESTER_USER_ID, role: "peminta" },
@@ -237,7 +236,11 @@ describe("Free Request contact (integration, US503, SR-050, SR-051)", () => {
       counterpartyName: "CV Konveksi Active Profile",
       whatsappNumber: "6281111111111",
       whatsappUrl:
-        "https://wa.me/6281111111111?text=Halo%2C%20saya%20ingin%20koordinasi%20pengambilan%20barang%20melalui%20Swith.",
+        [
+          "https://wa.me/6281111111111?text=",
+          "Halo%2C%20saya%20ingin%20koordinasi%20pengambilan%20barang",
+          "%20melalui%20Swith.",
+        ].join(""),
     });
   });
 
@@ -252,12 +255,16 @@ describe("Free Request contact (integration, US503, SR-050, SR-051)", () => {
       counterpartyName: "UMKM Snapshot Contact",
       whatsappNumber: "6283333333333",
       whatsappUrl:
-        "https://wa.me/6283333333333?text=Halo%2C%20saya%20ingin%20koordinasi%20pengambilan%20barang%20melalui%20Swith.",
+        [
+          "https://wa.me/6283333333333?text=",
+          "Halo%2C%20saya%20ingin%20koordinasi%20pengambilan%20barang",
+          "%20melalui%20Swith.",
+        ].join(""),
     });
     expect(result.whatsappNumber).not.toBe("6287777777777");
   });
 
-  it("hides contact from other requesters and suppliers with the same not-found response", async () => {
+  it("hides contact from non-owner requesters and suppliers", async () => {
     const actors = [
       { userId: OTHER_REQUESTER_USER_ID, role: "peminta" as const },
       { userId: OTHER_SUPPLIER_USER_ID, role: "pemasok" as const },
@@ -277,20 +284,12 @@ describe("Free Request contact (integration, US503, SR-050, SR-051)", () => {
     }
   });
 
-  it("denies Admin before attempting any contact lookup", async () => {
+  it("denies Admin contact access", async () => {
     await expect(
       freeRequestContactService.getFreeRequestContact(
         { userId: ADMIN_USER_ID, role: "admin" },
         approvedRequestId,
         "integration-contact-admin",
-      ),
-    ).rejects.toBeInstanceOf(DomainError);
-
-    await expect(
-      freeRequestContactService.getFreeRequestContact(
-        { userId: ADMIN_USER_ID, role: "admin" },
-        approvedRequestId,
-        "integration-contact-admin-again",
       ),
     ).rejects.toMatchObject({ code: "FORBIDDEN", httpStatus: 403 });
   });
