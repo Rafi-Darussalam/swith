@@ -187,7 +187,6 @@ describe("Notification persistence (PostgreSQL, US504)", () => {
     expect(rows.every((row) => row.aggregatedCount === 1)).toBe(true);
   });
 
-
   it("lists only the current recipient's fields and counts unread rows across pagination", async () => {
     const prisma = getTestPrisma();
     await prisma.notification.deleteMany({
@@ -350,7 +349,7 @@ describe("Notification persistence (PostgreSQL, US504)", () => {
         ...Array.from({ length: 2 }, (_, index) => ({
           recipientUserId: RECIPIENT_USER_ID,
           category: "free_request_approved",
-          entityType: "free_request",
+          entityType: "free_request" as const,
           entityId: randomUUID(),
           dedupKey: "notification-mark-all-" + RUN_TAG + "-" + index,
           title: "Permintaan Disetujui",
@@ -361,7 +360,7 @@ describe("Notification persistence (PostgreSQL, US504)", () => {
         {
           recipientUserId: OTHER_RECIPIENT_USER_ID,
           category: "free_request_approved",
-          entityType: "free_request",
+          entityType: "free_request" as const,
           entityId: randomUUID(),
           dedupKey: "notification-mark-all-other-" + RUN_TAG,
           title: "Permintaan Disetujui",
@@ -393,9 +392,9 @@ describe("Notification persistence (PostgreSQL, US504)", () => {
       where: { recipientUserId: RECIPIENT_USER_ID },
     });
     expect(ownRows).toHaveLength(2);
-    expect(ownRows.every((row) => row.isRead && row.readAt instanceof Date)).toBe(
-      true,
-    );
+    expect(
+      ownRows.every((row) => row.isRead && row.readAt instanceof Date),
+    ).toBe(true);
   });
 
   it("rolls back notification writes with the surrounding transaction", async () => {

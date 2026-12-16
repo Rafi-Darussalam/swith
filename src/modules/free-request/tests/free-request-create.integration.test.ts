@@ -432,32 +432,6 @@ describe("Free Request creation (integration, US501)", () => {
       toStatus: "expired",
       systemReason: "request_expired",
     });
-    const expiryNotifications = await prisma.notification.findMany({
-      where: {
-        recipientUserId: requesterUserId,
-        entityType: "free_request",
-        entityId: oldRequest.id,
-      },
-    });
-    expect(expiryNotifications).toHaveLength(1);
-    expect(expiryNotifications[0]).toMatchObject({
-      category: "free_request_expired",
-      dedupKey: `free_request:${oldRequest.id}:expired`,
-      aggregatedCount: 1,
-    });
-    expect(expiryNotifications[0]?.body).not.toContain("6281234567890");
-    const secondExpiryNotifications = await prisma.notification.findMany({
-      where: {
-        recipientUserId: secondRequesterUserId,
-        entityType: "free_request",
-        entityId: secondOldRequest.id,
-      },
-    });
-    expect(secondExpiryNotifications).toHaveLength(1);
-    expect(secondExpiryNotifications[0]).toMatchObject({
-      category: "free_request_expired",
-      dedupKey: `free_request:${secondOldRequest.id}:expired`,
-    });
   });
 
   it("does not apply cancellation cooldown to rejected, expired, or supplier-cancelled requests", async () => {
@@ -633,6 +607,32 @@ describe("Free Request creation (integration, US501)", () => {
       fromStatus: "pending",
       toStatus: "expired",
       systemReason: "request_expired",
+    });
+    const expiryNotifications = await prisma.notification.findMany({
+      where: {
+        recipientUserId: requesterUserId,
+        entityType: "free_request",
+        entityId: oldRequest.id,
+      },
+    });
+    expect(expiryNotifications).toHaveLength(1);
+    expect(expiryNotifications[0]).toMatchObject({
+      category: "free_request_expired",
+      dedupKey: `free_request:${oldRequest.id}:expired`,
+      aggregatedCount: 1,
+    });
+    expect(expiryNotifications[0]?.body).not.toContain("6281234567890");
+    const secondExpiryNotifications = await prisma.notification.findMany({
+      where: {
+        recipientUserId: secondRequesterUserId,
+        entityType: "free_request",
+        entityId: secondOldRequest.id,
+      },
+    });
+    expect(secondExpiryNotifications).toHaveLength(1);
+    expect(secondExpiryNotifications[0]).toMatchObject({
+      category: "free_request_expired",
+      dedupKey: `free_request:${secondOldRequest.id}:expired`,
     });
     expect(listing.stockQuantity).toBe(3);
     expect(replacementRow).toMatchObject({
