@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { DomainError } from "@/lib/errors";
 import type { LockedFreeRequestListing } from "@/modules/listing";
 
 import { createFreeRequestService } from "./free-request-service";
