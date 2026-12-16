@@ -22,7 +22,7 @@
 | `free_requests` | `(listing_id, status, created_at ASC)` | Daftar permintaan per barang (`US-502`) & hitung kuota per barang (`SR-044`). |
 | `free_requests` | `(requester_user_id, created_at DESC)` | Permintaan saya (`US-505`) & hitung kuota per Peminta (`SR-044`). |
 | `free_requests` | `(requester_user_id, listing_id, cancelled_at DESC) WHERE status = 'cancelled'` | Cek jeda 10 menit pasca batal (`SR-044`). |
-| `notifications` | `(recipient_user_id, is_read, created_at DESC)` | Daftar notifikasi & badge unread (`US-408`, `US-504`). |
+| `notifications` | `(recipient_user_id, updated_at DESC, id DESC)` | Urutan inbox per penerima berdasarkan pembaruan terakhir, termasuk agregasi, dengan tie-breaker deterministik (`US-504`). |
 
 ## 2. Praktik Kinerja Query
 

@@ -276,6 +276,7 @@ type ActionResult<T> =
 ```
 
 - `aggregatedCount` menyatakan jumlah permintaan yang tergabung pada notifikasi `free_request_incoming`; untuk notifikasi status dan kategori lain nilainya `1`.
+- `targetPath` dibentuk server dari allowlist rute internal. Pada branch ini `free_request_incoming` diarahkan ke `/supplier/listings`; notifikasi status Peminta memakai `/` sebagai fallback aman karena halaman `/free-requests` belum terdaftar. Deep link ke halaman permintaan memerlukan route frontend yang terdaftar dan berada di luar scope backend US504.
 - Field penerima, kontak, dan field internal database tidak dikembalikan.
 
 ### 2.10 Webhook Pembayaran iPaymu (`POST /api/v1/webhooks/payment` — `ADR-004`, `SR-402-03`–`05`)

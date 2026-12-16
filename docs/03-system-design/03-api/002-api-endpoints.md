@@ -78,7 +78,7 @@ Route Handlers hanya dipertahankan untuk kebutuhan autentikasi, integrasi ekster
 | `GET /api/v1/listings/{id}/my-request-status` | Peminta | `US-302`, `SR-054` | Status permintaan gratis Peminta aktif pada halaman detail barang publik (dipisah total dari SSR publik). |
 | `GET /api/v1/orders/{id}` | Peminta, Pemasok terkait, Admin | `US-402`, `US-404`, `US-407`, `SR-404-02` | Polling status pesanan pasca-redirect checkout (`pending_payment → paid`) hingga webhook selesai; WhatsApp hanya saat `paid`..final. |
 | `GET /api/v1/free-requests/{id}/contact` | Pemasok / Peminta terkait | `US-503`, `SR-050`, `SR-051` | Ambil tautan WhatsApp (`wa.me`) secara _on-demand_ hanya saat `status === 'approved'` (`staleTime: 0`, `gcTime: 0`). |
-| `GET /api/v1/notifications` | Authenticated | `US-408`, `US-504`, `SR-402-01` | Polling & refetch berkala notifikasi in-app di navbar/panel (bebas WhatsApp & data pembayaran sensitif). |
+| `GET /api/v1/notifications` | Authenticated | `US-408`, `US-504`, `SR-402-01` | Baca inbox milik session server dengan pagination, `unreadCount` seluruh inbox, proyeksi field eksplisit, dan `Cache-Control: no-store, private`; tanpa identitas penerima dari klien. |
 
 ---
 
