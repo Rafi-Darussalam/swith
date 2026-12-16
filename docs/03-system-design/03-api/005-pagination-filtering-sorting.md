@@ -28,6 +28,6 @@ Parameter yang diizinkan pada `GET /api/v1/listings` (parameter lain diabaikan/d
 | --- | --- | --- | --- |
 | Katalog publik | RSC `/listings` & `GET /api/v1/listings` (TanStack Query) | `created_at DESC` (terbaru) | `US-301` |
 | Riwayat pesanan Peminta | RSC `/orders` (Domain Service) | `created_at DESC` (terbaru) | `US-407` |
-| Permintaan saya | RSC `/free-requests` (Domain Service) | `created_at DESC` (terbaru) | `US-505` |
+| Permintaan saya | RSC `/free-requests` (Domain Service) | `created_at DESC, id DESC` (terbaru, tie-breaker deterministik) | `US-505` |
 | Antrean verifikasi Admin | RSC `/admin/verifications` (Domain Service) | `created_at ASC` (terlama dulu) | `US-104` |
 | Permintaan gratis masuk Pemasok | RSC `/supplier/listings/[id]/requests` (Domain Service) | `created_at ASC` (terlama dulu) | `US-502` |
