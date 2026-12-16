@@ -48,3 +48,12 @@ sequenceDiagram
 
 
 > **Catatan implementasi US502:** Semua mutation status Free Request yang sudah tersedia melewati `transitionFreeRequests`. History dan efek samping massal dibuat berdasarkan baris yang benar-benar berhasil berpindah status. Read model daftar permintaan Pemasok dipanggil langsung oleh Server Components dan hanya mengembalikan snapshot whitelist; WhatsApp requester tidak termasuk response.
+
+## 3. Read Model dan Pembatalan Peminta (US-505)
+
+- Server Component memanggil `getRequesterFreeRequests(actor)`. Identitas Peminta berasal dari sesi server; hanya role `peminta` yang diizinkan. Admin/Pemasok ditolak, dan ID milik pengguna lain tidak dapat digunakan untuk membaca daftar.
+- Query membatasi `requester_user_id = actor.userId`, menggunakan snapshot listing, proyeksi `select` eksplisit, serta urutan `created_at DESC, id DESC`. Respons hanya berisi ID permintaan, judul snapshot, kuantitas, unit snapshot, catatan, status, waktu pengajuan, dan alasan penolakan. WhatsApp dan identitas akun internal tidak dikembalikan.
+- Sebelum read model dikembalikan, permintaan `pending` dengan `expires_at <= server_now` direkonsiliasi menjadi `expired`. Setiap listing dikunci sebelum baris permintaan (`listing → free_request`), sama dengan US502/US204. Transisi bersyarat, system history (`system_reason='request_expired'`), dan notifikasi expiry terjadi dalam transaksi yang sama. Hanya baris yang benar-benar berubah yang menghasilkan history/notifikasi.
+- `cancelFreeRequestAction` memvalidasi UUID strict, memperoleh actor dari sesi server, lalu memanggil Domain Service. Pembatalan hanya diizinkan untuk permintaan milik actor yang masih `pending` dan belum kedaluwarsa. Status transition `pending → cancelled`, `cancelled_at` / `updated_at`, dan requester history ditulis atomik dengan urutan lock yang sama.
+- Jika `expires_at <= server_now` saat pembatalan, service mentransisikan `pending → expired`, menyimpan system history + notifikasi, commit transaksi, kemudian mengembalikan error `EXPIRED`. Status yang sudah final tidak dapat ditransisikan ulang.
+- Pembatalan Peminta tidak mengubah stok dan tidak membuat notifikasi status baru. Waktu `cancelled_at` dipakai ulang oleh pemeriksaan cooldown US501 selama 10 menit untuk pasangan Peminta/barang. Kontak untuk permintaan `approved` tetap memakai satu-satunya endpoint US503 `GET /api/v1/free-requests/{id}/contact`; WhatsApp tidak menjadi bagian read model.
