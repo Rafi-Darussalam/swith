@@ -173,6 +173,9 @@ describe("Free Request rejection (integration, US502 Stage 3)", () => {
     await prisma.freeRequestStatusHistory.deleteMany({
       where: { freeRequest: { supplierUserId: SUPPLIER_USER_ID } },
     });
+    await prisma.notification.deleteMany({
+      where: { recipientUserId: { in: REQUESTER_USER_IDS } },
+    });
     await prisma.freeRequest.deleteMany({
       where: { supplierUserId: SUPPLIER_USER_ID },
     });
@@ -226,6 +229,20 @@ describe("Free Request rejection (integration, US502 Stage 3)", () => {
       fromStatus: "pending",
       toStatus: "rejected",
     });
+    const notifications = await prisma.notification.findMany({
+      where: {
+        recipientUserId: REQUESTER_USER_IDS[0]!,
+        entityType: "free_request",
+        entityId: request.id,
+      },
+    });
+    expect(notifications).toHaveLength(1);
+    expect(notifications[0]).toMatchObject({
+      category: "free_request_rejected",
+      dedupKey: `free_request:${request.id}:rejected`,
+      aggregatedCount: 1,
+    });
+    expect(notifications[0]?.body).not.toContain("6281234567890");
   });
 
   it("trims and persists a valid reason as plain text", async () => {
@@ -295,6 +312,15 @@ describe("Free Request rejection (integration, US502 Stage 3)", () => {
     expect(historyCount).toBe(1);
     expect(updatedListing.stockQuantity).toBe(listing.stockQuantity);
     expect(updatedListing.version).toBe(listing.version);
+    const notificationCount = await prisma.notification.count({
+      where: {
+        recipientUserId: REQUESTER_USER_IDS[0]!,
+        entityType: "free_request",
+        entityId: request.id,
+        category: "free_request_rejected",
+      },
+    });
+    expect(notificationCount).toBe(1);
   });
 
   it("serializes rejection against approval", async () => {
@@ -346,6 +372,19 @@ describe("Free Request rejection (integration, US502 Stage 3)", () => {
       listing.stockQuantity - (updatedRequest.status === "approved" ? 2 : 0),
     );
     expect(decisionHistoryCount).toBe(1);
+    const decisionNotifications = await prisma.notification.findMany({
+      where: {
+        recipientUserId: updatedRequest.requesterUserId,
+        entityType: "free_request",
+        entityId: request.id,
+      },
+    });
+    expect(decisionNotifications).toHaveLength(1);
+    expect(decisionNotifications[0]?.category).toBe(
+      updatedRequest.status === "approved"
+        ? "free_request_approved"
+        : "free_request_rejected",
+    );
   });
 
   it("serializes rejection against requester cancellation", async () => {
@@ -398,5 +437,20 @@ describe("Free Request rejection (integration, US502 Stage 3)", () => {
     expect(decisionHistoryCount).toBe(1);
     expect(updatedListing.stockQuantity).toBe(listing.stockQuantity);
     expect(updatedListing.version).toBe(listing.version);
+    const cancellationRaceNotifications = await prisma.notification.findMany({
+      where: {
+        recipientUserId: requesterUserId,
+        entityType: "free_request",
+        entityId: request.id,
+      },
+    });
+    expect(cancellationRaceNotifications).toHaveLength(
+      updatedRequest.status === "rejected" ? 1 : 0,
+    );
+    if (updatedRequest.status === "rejected") {
+      expect(cancellationRaceNotifications[0]?.category).toBe(
+        "free_request_rejected",
+      );
+    }
   });
 });

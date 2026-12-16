@@ -259,6 +259,20 @@ describe("Free Request supplier approval cancellation (integration, US502 Stage 
       fromStatus: "approved",
       toStatus: "cancelled_by_supplier",
     });
+    const notifications = await prisma.notification.findMany({
+      where: {
+        recipientUserId: REQUESTER_USER_IDS[0]!,
+        entityType: "free_request",
+        entityId: request.id,
+      },
+    });
+    expect(notifications).toHaveLength(1);
+    expect(notifications[0]).toMatchObject({
+      category: "free_request_cancelled_by_supplier",
+      dedupKey: `free_request:${request.id}:cancelled_by_supplier`,
+      aggregatedCount: 1,
+    });
+    expect(notifications[0]?.body).not.toContain("6281234567890");
   });
 
   it("reactivates an out-of-stock listing after restoring stock", async () => {
@@ -364,6 +378,15 @@ describe("Free Request supplier approval cancellation (integration, US502 Stage 
     expect(updatedListing.version).toBe(listing.version + 1);
     expect(updatedRequest.status).toBe("cancelled_by_supplier");
     expect(historyCount).toBe(1);
+    const notificationCount = await prisma.notification.count({
+      where: {
+        recipientUserId: REQUESTER_USER_IDS[0]!,
+        entityType: "free_request",
+        entityId: request.id,
+        category: "free_request_cancelled_by_supplier",
+      },
+    });
+    expect(notificationCount).toBe(1);
   });
 
   it("serializes cancellation with listing closure and preserves closed status", async () => {

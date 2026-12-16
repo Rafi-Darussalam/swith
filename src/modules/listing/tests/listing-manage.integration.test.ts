@@ -333,6 +333,19 @@ describe("Edit & Close Listing (integration)", () => {
     expect(reloadedPending.status).toBe("rejected");
     expect(reloadedApproved.status).toBe("approved");
     expect(historyCount).toBe(1);
+    const closureNotifications = await prisma.notification.findMany({
+      where: {
+        entityType: "free_request",
+        entityId: { in: [pendingReq.id, approvedReq.id] },
+      },
+    });
+    expect(closureNotifications).toHaveLength(1);
+    expect(closureNotifications[0]).toMatchObject({
+      recipientUserId: REQUESTER_ID,
+      entityId: pendingReq.id,
+      category: "free_request_rejected",
+      dedupKey: `free_request:${pendingReq.id}:rejected`,
+    });
 
     expect(() => {
       assertListingAcceptsTransactions({

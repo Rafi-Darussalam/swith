@@ -125,6 +125,9 @@ describe("Free Request approval (integration, US502)", () => {
     await prisma.freeRequestStatusHistory.deleteMany({
       where: { freeRequest: { supplierUserId: SUPPLIER_USER_ID } },
     });
+    await prisma.notification.deleteMany({
+      where: { recipientUserId: { in: REQUESTER_USER_IDS } },
+    });
     await prisma.freeRequest.deleteMany({
       where: { supplierUserId: SUPPLIER_USER_ID },
     });
@@ -173,6 +176,20 @@ describe("Free Request approval (integration, US502)", () => {
       fromStatus: "pending",
       toStatus: "approved",
     });
+    const notifications = await prisma.notification.findMany({
+      where: {
+        recipientUserId: REQUESTER_A,
+        entityType: "free_request",
+        entityId: request.id,
+      },
+    });
+    expect(notifications).toHaveLength(1);
+    expect(notifications[0]).toMatchObject({
+      category: "free_request_approved",
+      dedupKey: `free_request:${request.id}:approved`,
+      aggregatedCount: 1,
+    });
+    expect(notifications[0]?.body).not.toContain("6281234567890");
   });
 
   it("serializes duplicate approvals and writes one history row", async () => {
@@ -212,6 +229,15 @@ describe("Free Request approval (integration, US502)", () => {
 
     expect(updatedListing.stockQuantity).toBe(6);
     expect(histories).toBe(1);
+    const notificationCount = await prisma.notification.count({
+      where: {
+        recipientUserId: REQUESTER_A,
+        entityType: "free_request",
+        entityId: request.id,
+        category: "free_request_approved",
+      },
+    });
+    expect(notificationCount).toBe(1);
   });
 
   it("prevents concurrent approvals from overselling stock", async () => {
@@ -302,6 +328,18 @@ describe("Free Request approval (integration, US502)", () => {
       fromStatus: "pending",
       toStatus: "expired",
       systemReason: "request_expired",
+    });
+    const notifications = await prisma.notification.findMany({
+      where: {
+        recipientUserId: REQUESTER_C,
+        entityType: "free_request",
+        entityId: request.id,
+      },
+    });
+    expect(notifications).toHaveLength(1);
+    expect(notifications[0]).toMatchObject({
+      category: "free_request_expired",
+      dedupKey: `free_request:${request.id}:expired`,
     });
   });
 });

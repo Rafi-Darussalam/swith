@@ -432,6 +432,20 @@ describe("Free Request creation (integration, US501)", () => {
       toStatus: "expired",
       systemReason: "request_expired",
     });
+    const expiryNotifications = await prisma.notification.findMany({
+      where: {
+        recipientUserId: requesterUserId,
+        entityType: "free_request",
+        entityId: oldRequest.id,
+      },
+    });
+    expect(expiryNotifications).toHaveLength(1);
+    expect(expiryNotifications[0]).toMatchObject({
+      category: "free_request_expired",
+      dedupKey: `free_request:${oldRequest.id}:expired`,
+      aggregatedCount: 1,
+    });
+    expect(expiryNotifications[0]?.body).not.toContain("6281234567890");
   });
 
   it("does not apply cancellation cooldown to rejected, expired, or supplier-cancelled requests", async () => {
