@@ -65,8 +65,7 @@ const createInvalidStateError = () =>
   new DomainError({
     code: "INVALID_STATE_TRANSITION",
     httpStatus: HTTP_CONFLICT,
-    safeMessage:
-      "Kontak hanya tersedia selama permintaan berstatus Disetujui.",
+    safeMessage: "Kontak hanya tersedia selama permintaan berstatus Disetujui.",
   });
 
 export const createFreeRequestContactService = (
@@ -134,12 +133,7 @@ export const createFreeRequestContactService = (
       const request = await deps.findContactAuthorization(parsedId.data);
 
       if (request === null) {
-        logDeniedAccess(
-          actor,
-          requestId,
-          parsedId.data,
-          "not_found",
-        );
+        logDeniedAccess(actor, requestId, parsedId.data, "not_found");
 
         throw createNotFoundError();
       }
@@ -150,12 +144,7 @@ export const createFreeRequestContactService = (
           : request.supplierUserId === actor.userId;
 
       if (!isOwner) {
-        logDeniedAccess(
-          actor,
-          requestId,
-          parsedId.data,
-          "forbidden_owner",
-        );
+        logDeniedAccess(actor, requestId, parsedId.data, "forbidden_owner");
 
         throw createNotFoundError();
       }
@@ -182,12 +171,7 @@ export const createFreeRequestContactService = (
       });
 
       if (contact === null) {
-        logDeniedAccess(
-          actor,
-          requestId,
-          parsedId.data,
-          "invalid_state",
-        );
+        logDeniedAccess(actor, requestId, parsedId.data, "invalid_state");
 
         throw createInvalidStateError();
       }

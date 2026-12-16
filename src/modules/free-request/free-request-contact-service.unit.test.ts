@@ -39,10 +39,8 @@ const createHarness = (
   options: {
     request?: FreeRequestContactAuthorizationRecord | null;
     contact?: FreeRequestContactRecord | null;
-    findContactAuthorization?:
-      FreeRequestContactServiceDependencies["findContactAuthorization"];
-    findApprovedContact?:
-      FreeRequestContactServiceDependencies["findApprovedContact"];
+    findContactAuthorization?: FreeRequestContactServiceDependencies["findContactAuthorization"];
+    findApprovedContact?: FreeRequestContactServiceDependencies["findApprovedContact"];
   } = {},
 ) => {
   const state = {
@@ -63,9 +61,7 @@ const createHarness = (
         return await options.findContactAuthorization(freeRequestId);
       }
 
-      return options.request === undefined
-        ? APPROVED_REQUEST
-        : options.request;
+      return options.request === undefined ? APPROVED_REQUEST : options.request;
     },
     findApprovedContact: async (params) => {
       state.contactCalls.push(params);
@@ -231,7 +227,9 @@ describe("createFreeRequestContactService.getFreeRequestContact (US503)", () => 
 
     expect(state.contactCalls).toHaveLength(0);
     expect(state.events).toHaveLength(2);
-    expect(state.events.every((event) => event.outcome === "denied")).toBe(true);
+    expect(state.events.every((event) => event.outcome === "denied")).toBe(
+      true,
+    );
   });
 
   it.each([
@@ -327,7 +325,9 @@ describe("createFreeRequestContactService.getFreeRequestContact (US503)", () => 
       ),
     ).rejects.toMatchObject({ code: "INTERNAL_ERROR", httpStatus: 500 });
 
-    expect(JSON.stringify(state.events)).not.toContain("Sensitive Business Name");
+    expect(JSON.stringify(state.events)).not.toContain(
+      "Sensitive Business Name",
+    );
     expect(JSON.stringify(state.events)).not.toContain("https://evil.example");
   });
 

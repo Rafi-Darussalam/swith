@@ -36,13 +36,14 @@ describe("Notification persistence (PostgreSQL, US504)", () => {
     const prisma = getTestPrisma();
     const listingId = randomUUID();
 
-    await prisma.$transaction(async (tx) =>
-      await createFreeRequestIncomingNotification(tx, {
-        recipientUserId: RECIPIENT_USER_ID,
-        listingId,
-        listingTitleSnapshot: "Initial count fixture",
-        createdAt: new Date(),
-      }),
+    await prisma.$transaction(
+      async (tx) =>
+        await createFreeRequestIncomingNotification(tx, {
+          recipientUserId: RECIPIENT_USER_ID,
+          listingId,
+          listingTitleSnapshot: "Initial count fixture",
+          createdAt: new Date(),
+        }),
     );
 
     const row = await prisma.notification.findFirstOrThrow({
@@ -58,15 +59,18 @@ describe("Notification persistence (PostgreSQL, US504)", () => {
     const totalRequests = 12;
 
     await Promise.all(
-      Array.from({ length: totalRequests }, async (_, index) =>
-        await prisma.$transaction(async (tx) =>
-          await createFreeRequestIncomingNotification(tx, {
-            recipientUserId: RECIPIENT_USER_ID,
-            listingId,
-            listingTitleSnapshot: "Notification concurrency fixture",
-            createdAt: new Date(Date.now() + index),
-          }),
-        ),
+      Array.from(
+        { length: totalRequests },
+        async (_, index) =>
+          await prisma.$transaction(
+            async (tx) =>
+              await createFreeRequestIncomingNotification(tx, {
+                recipientUserId: RECIPIENT_USER_ID,
+                listingId,
+                listingTitleSnapshot: "Notification concurrency fixture",
+                createdAt: new Date(Date.now() + index),
+              }),
+          ),
       ),
     );
 
@@ -87,13 +91,14 @@ describe("Notification persistence (PostgreSQL, US504)", () => {
     const prisma = getTestPrisma();
     const listingId = randomUUID();
 
-    await prisma.$transaction(async (tx) =>
-      await createFreeRequestIncomingNotification(tx, {
-        recipientUserId: RECIPIENT_USER_ID,
-        listingId,
-        listingTitleSnapshot: "Read notification fixture",
-        createdAt: new Date(),
-      }),
+    await prisma.$transaction(
+      async (tx) =>
+        await createFreeRequestIncomingNotification(tx, {
+          recipientUserId: RECIPIENT_USER_ID,
+          listingId,
+          listingTitleSnapshot: "Read notification fixture",
+          createdAt: new Date(),
+        }),
     );
     await prisma.notification.updateMany({
       where: {
@@ -103,13 +108,14 @@ describe("Notification persistence (PostgreSQL, US504)", () => {
       },
       data: { isRead: true, readAt: new Date() },
     });
-    await prisma.$transaction(async (tx) =>
-      await createFreeRequestIncomingNotification(tx, {
-        recipientUserId: RECIPIENT_USER_ID,
-        listingId,
-        listingTitleSnapshot: "Read notification fixture",
-        createdAt: new Date(),
-      }),
+    await prisma.$transaction(
+      async (tx) =>
+        await createFreeRequestIncomingNotification(tx, {
+          recipientUserId: RECIPIENT_USER_ID,
+          listingId,
+          listingTitleSnapshot: "Read notification fixture",
+          createdAt: new Date(),
+        }),
     );
 
     const rows = await prisma.notification.findMany({
@@ -132,15 +138,17 @@ describe("Notification persistence (PostgreSQL, US504)", () => {
     const listingIds = [randomUUID(), randomUUID()];
 
     await Promise.all(
-      listingIds.map(async (listingId) =>
-        await prisma.$transaction(async (tx) =>
-          await createFreeRequestIncomingNotification(tx, {
-            recipientUserId: RECIPIENT_USER_ID,
-            listingId,
-            listingTitleSnapshot: "Independent listing fixture",
-            createdAt: new Date(),
-          }),
-        ),
+      listingIds.map(
+        async (listingId) =>
+          await prisma.$transaction(
+            async (tx) =>
+              await createFreeRequestIncomingNotification(tx, {
+                recipientUserId: RECIPIENT_USER_ID,
+                listingId,
+                listingTitleSnapshot: "Independent listing fixture",
+                createdAt: new Date(),
+              }),
+          ),
       ),
     );
 

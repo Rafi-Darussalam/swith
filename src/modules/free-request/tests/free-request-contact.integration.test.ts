@@ -181,10 +181,7 @@ describe("Free Request contact (integration, US503, SR-050, SR-051)", () => {
       },
     });
 
-    const approved = await createFreeRequest(
-      REQUESTER_USER_ID,
-      "approved",
-    );
+    const approved = await createFreeRequest(REQUESTER_USER_ID, "approved");
     approvedRequestId = approved.id;
 
     const cancelled = await createFreeRequest(
@@ -235,12 +232,11 @@ describe("Free Request contact (integration, US503, SR-050, SR-051)", () => {
     ).resolves.toEqual({
       counterpartyName: "CV Konveksi Active Profile",
       whatsappNumber: "6281111111111",
-      whatsappUrl:
-        [
-          "https://wa.me/6281111111111?text=",
-          "Halo%2C%20saya%20ingin%20koordinasi%20pengambilan%20barang",
-          "%20melalui%20Swith.",
-        ].join(""),
+      whatsappUrl: [
+        "https://wa.me/6281111111111?text=",
+        "Halo%2C%20saya%20ingin%20koordinasi%20pengambilan%20barang",
+        "%20melalui%20Swith.",
+      ].join(""),
     });
   });
 
@@ -254,12 +250,11 @@ describe("Free Request contact (integration, US503, SR-050, SR-051)", () => {
     expect(result).toEqual({
       counterpartyName: "UMKM Snapshot Contact",
       whatsappNumber: "6283333333333",
-      whatsappUrl:
-        [
-          "https://wa.me/6283333333333?text=",
-          "Halo%2C%20saya%20ingin%20koordinasi%20pengambilan%20barang",
-          "%20melalui%20Swith.",
-        ].join(""),
+      whatsappUrl: [
+        "https://wa.me/6283333333333?text=",
+        "Halo%2C%20saya%20ingin%20koordinasi%20pengambilan%20barang",
+        "%20melalui%20Swith.",
+      ].join(""),
     });
     expect(result.whatsappNumber).not.toBe("6287777777777");
   });

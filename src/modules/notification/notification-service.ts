@@ -1,8 +1,5 @@
 export type FreeRequestNotificationStatus =
-  | "approved"
-  | "rejected"
-  | "expired"
-  | "cancelled_by_supplier";
+  "approved" | "rejected" | "expired" | "cancelled_by_supplier";
 
 export interface FreeRequestStatusNotificationContent {
   category:

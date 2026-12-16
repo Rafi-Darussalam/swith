@@ -58,9 +58,7 @@ describe("notification service (US504)", () => {
       "/supplier/listings",
     );
     expect(getSafeNotificationTargetPath("free_request_approved")).toBe("/");
-    expect(getSafeNotificationTargetPath("https://attacker.example")).toBe(
-      "/",
-    );
+    expect(getSafeNotificationTargetPath("https://attacker.example")).toBe("/");
   });
 
   it("maps database body to the API message field explicitly", () => {

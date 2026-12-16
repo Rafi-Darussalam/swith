@@ -91,11 +91,7 @@ export const createFreeRequestContactHandler = (
         role: actorRecord.role,
       };
 
-      const contact = await deps.getContact(
-        actor,
-        freeRequestId,
-        requestId,
-      );
+      const contact = await deps.getContact(actor, freeRequestId, requestId);
 
       return NextResponse.json(
         { data: contact },
