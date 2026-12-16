@@ -13,9 +13,10 @@ import {
 
 interface ListingCardProps {
   listing: ExploreListingItem;
+  onNavigate?: () => void;
 }
 
-export const ListingCard = ({ listing }: ListingCardProps) => {
+export const ListingCard = ({ listing, onNavigate }: ListingCardProps) => {
   const categoryLabel = CATEGORY_LABELS[listing.category];
   const formattedStock = formatStockNumber(listing.stockQuantity);
   const isFree =
@@ -49,6 +50,7 @@ export const ListingCard = ({ listing }: ListingCardProps) => {
         href={`/listings/${listing.id}`}
         ctaLabel={ctaLabel}
         onCartToggle={handleCartToggle}
+        onNavigate={onNavigate}
         badge={
           isFree ? (
             <span className="bg-success text-success-foreground inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold shadow-xs">

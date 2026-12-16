@@ -1,17 +1,16 @@
 "use client";
 
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import {
   AlertCircle,
-  ChevronLeft,
-  ChevronRight,
+  Loader2,
   RotateCcw,
   Search,
   SlidersHorizontal,
   X,
 } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
-import { z } from "zod";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -43,39 +42,38 @@ import {
   type RegionOption,
 } from "@/features/explore/dummy-listings";
 import {
+  buildExploreLocationKey,
+  clearExploreScrollState,
+  consumeExploreScrollState,
+  saveExploreScrollState,
+} from "@/features/explore/explore-scroll";
+import {
   ALL_VALUE,
   type CategoryFilterValue,
-  PAGE_LIMIT,
   type TypeFilterValue,
-  buildPaginationItems,
   filterDummyListings,
-  publicListingsResponseSchema,
 } from "@/features/explore/explore-utils";
+import {
+  REGIONS_GC_TIME_MS,
+  fetchPublicListingsPage,
+  fetchRegions,
+  getNextListingsPageParam,
+} from "@/features/explore/queries/fetchers";
+import {
+  type ExploreListingsFilterParams,
+  exploreQueryKeys,
+} from "@/features/explore/queries/keys";
 import type { PublicListingItem } from "@/features/listing/public-listings";
 import { cn } from "@/lib/utils";
 
 const MAX_SEARCH_LENGTH = 100;
+const INTERSECTION_ROOT_MARGIN = "300px 0px";
 
 const TYPE_OPTIONS: { value: TypeFilterValue; label: string }[] = [
   { value: "all", label: "Semua" },
   { value: "paid", label: "Berbayar" },
   { value: "free", label: "Gratis" },
 ];
-
-const regionsResponseSchema = z.object({
-  data: z.array(
-    z.object({
-      id: z.string(),
-      name: z.string(),
-      districts: z.array(
-        z.object({
-          id: z.string(),
-          name: z.string(),
-        }),
-      ),
-    }),
-  ),
-});
 
 interface FlatDistrictOption {
   id: string;
@@ -162,26 +160,90 @@ export const ExploreCatalog = () => {
   const categoryFilter = parseCategoryParam(searchParams.get("category"));
   const regencyId = searchParams.get("regencyId") ?? ALL_VALUE;
   const districtId = searchParams.get("districtId") ?? ALL_VALUE;
-  const page = parsePageParam(searchParams.get("page"));
   const foodPage = parsePageParam(searchParams.get("foodPage"));
+  const currentLocationKey = buildExploreLocationKey(
+    pathname,
+    searchParams.toString(),
+  );
 
   const [searchInput, setSearchInput] = useState<string | null>(null);
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
 
+  const loadMoreSentinelRef = useRef<HTMLDivElement | null>(null);
+  const isRequestingNextPageRef = useRef(false);
+
   const searchDraft = searchInput ?? appliedQuery;
 
-  const [regions, setRegions] = useState<RegionOption[]>([]);
-  const [isLoadingRegions, setIsLoadingRegions] = useState(true);
+  const listingFilters = useMemo<ExploreListingsFilterParams>(
+    () => ({
+      q: appliedQuery.trim(),
+      type: typeFilter,
+      category: categoryFilter,
+      regencyId,
+      districtId,
+    }),
+    [appliedQuery, categoryFilter, districtId, regencyId, typeFilter],
+  );
 
-  const [apiListings, setApiListings] = useState<PublicListingItem[]>([]);
-  const [apiTotal, setApiTotal] = useState(0);
-  const [apiTotalPages, setApiTotalPages] = useState(1);
-  const [isLoadingListings, setIsLoadingListings] = useState(true);
-  const [listingsError, setListingsError] = useState<string | null>(null);
-  const [reloadNonce, setReloadNonce] = useState(0);
+  const regionsQuery = useQuery({
+    queryKey: exploreQueryKeys.regions(),
+    queryFn: ({ signal }) => fetchRegions(signal),
+    staleTime: Infinity,
+    gcTime: REGIONS_GC_TIME_MS,
+  });
+
+  const listingsQuery = useInfiniteQuery({
+    queryKey: exploreQueryKeys.listings.infinite(listingFilters),
+    queryFn: ({ pageParam, signal }) =>
+      fetchPublicListingsPage(listingFilters, pageParam, signal),
+    initialPageParam: 1,
+    getNextPageParam: getNextListingsPageParam,
+  });
+
+  const regions = useMemo(() => regionsQuery.data ?? [], [regionsQuery.data]);
+  const isLoadingRegions = regionsQuery.isPending;
+
+  const {
+    data: listingsPagesData,
+    error: listingsQueryError,
+    fetchNextPage,
+    hasNextPage,
+    isError: isListingsError,
+    isFetchNextPageError,
+    isFetchingNextPage,
+    isPending: isLoadingListings,
+    refetch: refetchListings,
+  } = listingsQuery;
+
+  const apiListings = useMemo(() => {
+    const seenIds = new Set<string>();
+    const items: PublicListingItem[] = [];
+
+    for (const pageData of listingsPagesData?.pages ?? []) {
+      for (const item of pageData.data) {
+        if (!seenIds.has(item.id)) {
+          seenIds.add(item.id);
+          items.push(item);
+        }
+      }
+    }
+
+    return items;
+  }, [listingsPagesData]);
+
+  const apiTotal = listingsPagesData?.pages[0]?.meta.total ?? 0;
+  const loadedPageCount = listingsPagesData?.pages.length ?? 0;
+  const isInitialLoadError = isListingsError && apiListings.length === 0;
+  const listingsErrorMessage =
+    listingsQueryError instanceof Error
+      ? listingsQueryError.message
+      : "Tidak dapat terhubung ke layanan katalog. Periksa koneksi atau coba lagi.";
 
   const updateQueryParams = (updates: Record<string, string | null>) => {
+    clearExploreScrollState();
+
     const nextParams = new URLSearchParams(searchParams.toString());
+    nextParams.delete("page");
 
     for (const [key, value] of Object.entries(updates)) {
       if (value === null || value === "" || value === ALL_VALUE) {
@@ -199,146 +261,84 @@ export const ExploreCatalog = () => {
   };
 
   useEffect(() => {
-    const controller = new AbortController();
-
-    const loadRegions = async () => {
-      try {
-        const response = await fetch("/api/v1/regions", {
-          signal: controller.signal,
-        });
-
-        if (!response.ok) {
-          setIsLoadingRegions(false);
-
-          return;
-        }
-
-        const payload: unknown = await response.json();
-        const parsed = regionsResponseSchema.safeParse(payload);
-
-        if (controller.signal.aborted) {
-          return;
-        }
-
-        if (parsed.success) {
-          setRegions(parsed.data.data);
-        }
-
-        setIsLoadingRegions(false);
-      } catch {
-        if (!controller.signal.aborted) {
-          setIsLoadingRegions(false);
-        }
-      }
-    };
-
-    void loadRegions();
-
-    return () => {
-      controller.abort();
-    };
-  }, []);
+    if (!isFetchingNextPage) {
+      isRequestingNextPageRef.current = false;
+    }
+  }, [isFetchingNextPage]);
 
   useEffect(() => {
-    const controller = new AbortController();
+    if (
+      !hasNextPage ||
+      isLoadingListings ||
+      isFetchNextPageError ||
+      typeof IntersectionObserver === "undefined"
+    ) {
+      return;
+    }
 
-    const loadListings = async () => {
-      setIsLoadingListings(true);
-      setListingsError(null);
+    const sentinelElement = loadMoreSentinelRef.current;
 
-      try {
-        const params = new URLSearchParams();
-        params.set("page", String(page));
-        params.set("limit", String(PAGE_LIMIT));
-        params.set("sort", "newest");
+    if (sentinelElement === null) {
+      return;
+    }
 
-        if (typeFilter !== ALL_VALUE) {
-          params.set("type", typeFilter);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const [entry] = entries;
+
+        if (!entry?.isIntersecting) {
+          return;
         }
 
-        if (categoryFilter !== ALL_VALUE) {
-          params.set("category", categoryFilter);
+        if (
+          isRequestingNextPageRef.current ||
+          !hasNextPage ||
+          isFetchingNextPage ||
+          isFetchNextPageError
+        ) {
+          return;
         }
 
-        if (regencyId !== ALL_VALUE) {
-          params.set("regencyId", regencyId);
-        }
-
-        if (districtId !== ALL_VALUE) {
-          params.set("districtId", districtId);
-        }
-
-        const trimmedQuery = appliedQuery.trim();
-
-        if (trimmedQuery !== "") {
-          params.set("q", trimmedQuery);
-        }
-
-        const response = await fetch(`/api/v1/listings?${params.toString()}`, {
-          cache: "no-store",
-          signal: controller.signal,
+        isRequestingNextPageRef.current = true;
+        void fetchNextPage().finally(() => {
+          isRequestingNextPageRef.current = false;
         });
+      },
+      { rootMargin: INTERSECTION_ROOT_MARGIN },
+    );
 
-        if (!response.ok) {
-          setListingsError(
-            "Gagal memuat daftar material terbaru dari server. Data contoh tetap ditampilkan.",
-          );
-          setApiListings([]);
-          setApiTotal(0);
-          setApiTotalPages(1);
-          setIsLoadingListings(false);
-
-          return;
-        }
-
-        const payload: unknown = await response.json();
-        const parsed = publicListingsResponseSchema.safeParse(payload);
-
-        if (controller.signal.aborted) {
-          return;
-        }
-
-        if (!parsed.success) {
-          setListingsError("Format data katalog dari server tidak sesuai.");
-          setApiListings([]);
-          setApiTotal(0);
-          setApiTotalPages(1);
-          setIsLoadingListings(false);
-
-          return;
-        }
-
-        setApiListings(parsed.data.data);
-        setApiTotal(parsed.data.meta.total);
-        setApiTotalPages(Math.max(1, parsed.data.meta.totalPages));
-        setIsLoadingListings(false);
-      } catch {
-        if (!controller.signal.aborted) {
-          setListingsError(
-            "Tidak dapat terhubung ke layanan katalog. Periksa koneksi atau coba lagi.",
-          );
-          setApiListings([]);
-          setApiTotal(0);
-          setApiTotalPages(1);
-          setIsLoadingListings(false);
-        }
-      }
-    };
-
-    void loadListings();
+    observer.observe(sentinelElement);
 
     return () => {
-      controller.abort();
+      observer.disconnect();
     };
   }, [
-    appliedQuery,
-    categoryFilter,
-    districtId,
-    page,
-    regencyId,
-    reloadNonce,
-    typeFilter,
+    fetchNextPage,
+    hasNextPage,
+    isFetchNextPageError,
+    isFetchingNextPage,
+    isLoadingListings,
   ]);
+
+  useEffect(() => {
+    if (isLoadingListings) {
+      return;
+    }
+
+    const savedScrollY = consumeExploreScrollState(currentLocationKey);
+
+    if (savedScrollY === null) {
+      return;
+    }
+
+    const frameId = window.requestAnimationFrame(() => {
+      window.scrollTo({ top: savedScrollY, behavior: "instant" });
+    });
+
+    return () => {
+      window.cancelAnimationFrame(frameId);
+    };
+  }, [currentLocationKey, isLoadingListings]);
 
   const allDistricts = useMemo(() => {
     const items: FlatDistrictOption[] = [];
@@ -394,16 +394,12 @@ export const ExploreCatalog = () => {
     ],
   );
 
-  const visibleListings = useMemo(() => {
-    if (page > 1) {
-      return apiListings;
-    }
-
-    return [...apiListings, ...matchingDummyListings];
-  }, [apiListings, matchingDummyListings, page]);
+  const visibleListings = useMemo(
+    () => [...apiListings, ...matchingDummyListings],
+    [apiListings, matchingDummyListings],
+  );
 
   const totalCombinedCount = apiTotal + matchingDummyListings.length;
-  const totalPages = Math.max(1, apiTotalPages);
   const hasMultipleRegencies = regions.length > 1;
 
   const activeFilterCount =
@@ -414,32 +410,35 @@ export const ExploreCatalog = () => {
 
   const hasAnyFilter = activeFilterCount > 0 || appliedQuery !== "";
 
+  const handleSaveExplorePosition = () => {
+    saveExploreScrollState(currentLocationKey, window.scrollY);
+  };
+
   const handleSearchSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const trimmed = searchDraft.trim();
 
     setSearchInput(null);
-    updateQueryParams({ q: trimmed, page: null, foodPage: null });
+    updateQueryParams({ q: trimmed, foodPage: null });
   };
 
   const handleClearSearch = () => {
     setSearchInput(null);
-    updateQueryParams({ q: null, page: null, foodPage: null });
+    updateQueryParams({ q: null, foodPage: null });
   };
 
   const handleSelectType = (nextType: TypeFilterValue) => {
-    updateQueryParams({ type: nextType, page: null, foodPage: null });
+    updateQueryParams({ type: nextType, foodPage: null });
   };
 
   const handleSelectCategory = (nextCategory: string | null) => {
-    updateQueryParams({ category: nextCategory, page: null });
+    updateQueryParams({ category: nextCategory });
   };
 
   const handleSelectRegency = (nextRegency: string | null) => {
     updateQueryParams({
       regencyId: nextRegency,
       districtId: null,
-      page: null,
       foodPage: null,
     });
   };
@@ -460,24 +459,25 @@ export const ExploreCatalog = () => {
     updateQueryParams({
       regencyId: resolvedRegency,
       districtId: resolved,
-      page: null,
       foodPage: null,
     });
   };
 
   const handleResetFilters = () => {
+    clearExploreScrollState();
     setSearchInput(null);
     router.replace(pathname, { scroll: false });
   };
 
-  const handlePageChange = (nextPage: number) => {
-    const clampedPage = Math.max(1, Math.min(totalPages, nextPage));
+  const handleLoadMoreClick = () => {
+    if (isRequestingNextPageRef.current || !hasNextPage || isFetchingNextPage) {
+      return;
+    }
 
-    updateQueryParams({ page: clampedPage <= 1 ? null : String(clampedPage) });
-
-    const sectionElement = document.querySelector("#katalog-material");
-
-    sectionElement?.scrollIntoView({ behavior: "smooth", block: "start" });
+    isRequestingNextPageRef.current = true;
+    void fetchNextPage().finally(() => {
+      isRequestingNextPageRef.current = false;
+    });
   };
 
   const handleFoodPageChange = (nextPage: number, foodTotalPages: number) => {
@@ -493,8 +493,6 @@ export const ExploreCatalog = () => {
 
     sectionElement?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
-
-  const paginationItems = buildPaginationItems(page, totalPages);
 
   let catalogContent: React.ReactNode;
 
@@ -530,10 +528,73 @@ export const ExploreCatalog = () => {
     catalogContent = (
       <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
         {visibleListings.map((listing) => (
-          <ListingCard key={listing.id} listing={listing} />
+          <ListingCard
+            key={listing.id}
+            listing={listing}
+            onNavigate={handleSaveExplorePosition}
+          />
         ))}
       </div>
     );
+  }
+
+  let infiniteScrollFooter: React.ReactNode = null;
+
+  if (!isLoadingListings && visibleListings.length > 0) {
+    if (isFetchingNextPage) {
+      infiniteScrollFooter = (
+        <div
+          role="status"
+          aria-live="polite"
+          className="text-muted-foreground mt-2 flex items-center justify-center gap-2 py-4 text-sm"
+        >
+          <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+          <span>Memuat material lainnya...</span>
+        </div>
+      );
+    } else if (isFetchNextPageError) {
+      infiniteScrollFooter = (
+        <Alert variant="destructive" className="mt-2">
+          <AlertCircle className="size-4" aria-hidden="true" />
+          <AlertTitle>Gagal memuat halaman berikutnya</AlertTitle>
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+            <span>{listingsErrorMessage}</span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleLoadMoreClick}
+            >
+              Coba muat lagi
+            </Button>
+          </AlertDescription>
+        </Alert>
+      );
+    } else if (hasNextPage) {
+      infiniteScrollFooter = (
+        <div className="mt-2 flex flex-col items-center gap-3 pt-2">
+          <div
+            ref={loadMoreSentinelRef}
+            aria-hidden="true"
+            className="h-1 w-full"
+          />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleLoadMoreClick}
+          >
+            Muat lebih banyak
+          </Button>
+        </div>
+      );
+    } else if (loadedPageCount > 1) {
+      infiniteScrollFooter = (
+        <p className="text-muted-foreground mt-2 pt-2 text-center text-xs sm:text-[13px]">
+          Semua material telah ditampilkan
+        </p>
+      );
+    }
   }
 
   return (
@@ -895,18 +956,18 @@ export const ExploreCatalog = () => {
         </div>
       </div>
 
-      {listingsError !== null ? (
+      {isInitialLoadError ? (
         <Alert variant="destructive">
           <AlertCircle className="size-4" aria-hidden="true" />
           <AlertTitle>Gagal memuat data terbaru</AlertTitle>
           <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
-            <span>{listingsError}</span>
+            <span>{listingsErrorMessage}</span>
             <Button
               type="button"
               variant="outline"
               size="sm"
               onClick={() => {
-                setReloadNonce((prev) => prev + 1);
+                void refetchListings();
               }}
             >
               Coba lagi
@@ -917,76 +978,7 @@ export const ExploreCatalog = () => {
 
       {catalogContent}
 
-      {!isLoadingListings && visibleListings.length > 0 ? (
-        <nav
-          aria-label="Navigasi halaman katalog"
-          className="border-border mt-2 flex flex-col items-center justify-between gap-3 border-t pt-5 sm:flex-row"
-        >
-          <p className="numeric text-muted-foreground text-xs sm:text-[13px]">
-            Halaman {Math.min(page, totalPages)} dari {totalPages}
-          </p>
-
-          <div className="flex items-center gap-1.5">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={page <= 1}
-              onClick={() => {
-                handlePageChange(page - 1);
-              }}
-            >
-              <ChevronLeft className="size-4" aria-hidden="true" />
-              <span>Sebelumnya</span>
-            </Button>
-
-            {paginationItems.map((item, index) => {
-              if (item === "ellipsis") {
-                return (
-                  <span
-                    key={`ellipsis-${index}`}
-                    aria-hidden="true"
-                    className="text-muted-foreground px-1.5 text-sm"
-                  >
-                    ...
-                  </span>
-                );
-              }
-
-              const isCurrent = item === page;
-
-              return (
-                <Button
-                  key={item}
-                  type="button"
-                  variant={isCurrent ? "default" : "outline"}
-                  size="icon-sm"
-                  aria-current={isCurrent ? "page" : undefined}
-                  onClick={() => {
-                    handlePageChange(item);
-                  }}
-                  className="numeric"
-                >
-                  {item}
-                </Button>
-              );
-            })}
-
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={page >= totalPages}
-              onClick={() => {
-                handlePageChange(page + 1);
-              }}
-            >
-              <span>Berikutnya</span>
-              <ChevronRight className="size-4" aria-hidden="true" />
-            </Button>
-          </div>
-        </nav>
-      ) : null}
+      {infiniteScrollFooter}
 
       <FoodSurplusSection
         appliedQuery={appliedQuery}
@@ -998,6 +990,7 @@ export const ExploreCatalog = () => {
         page={foodPage}
         onPageChange={handleFoodPageChange}
         onResetFilters={handleResetFilters}
+        onListingNavigate={handleSaveExplorePosition}
       />
     </section>
   );
