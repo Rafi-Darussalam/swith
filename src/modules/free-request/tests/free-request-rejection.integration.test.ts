@@ -245,6 +245,61 @@ describe("Free Request rejection (integration, US502 Stage 3)", () => {
     expect(notifications[0]?.body).not.toContain("6281234567890");
   });
 
+
+  it("expires an overdue request and notifies its requester before returning EXPIRED", async () => {
+    const prisma = getTestPrisma();
+    const listing = await createFreeListing(4);
+    const request = await createPendingRequest(
+      listing.id,
+      REQUESTER_USER_IDS[2]!,
+      1,
+    );
+    const expiredAt = new Date(Date.now() - 1_000);
+
+    await prisma.freeRequest.update({
+      where: { id: request.id },
+      data: { expiresAt: expiredAt },
+    });
+
+    await expect(
+      freeRequestService.rejectFreeRequest(
+        { userId: SUPPLIER_USER_ID, role: "pemasok" },
+        request.id,
+        "integration-reject-expired",
+      ),
+    ).rejects.toMatchObject({ code: "EXPIRED", httpStatus: 409 });
+
+    const [updatedRequest, history, notifications] = await Promise.all([
+      prisma.freeRequest.findUniqueOrThrow({ where: { id: request.id } }),
+      prisma.freeRequestStatusHistory.findMany({
+        where: { freeRequestId: request.id, toStatus: "expired" },
+      }),
+      prisma.notification.findMany({
+        where: {
+          recipientUserId: REQUESTER_USER_IDS[2]!,
+          entityType: "free_request",
+          entityId: request.id,
+        },
+      }),
+    ]);
+
+    expect(updatedRequest.status).toBe("expired");
+    expect(history).toHaveLength(1);
+    expect(history[0]).toMatchObject({
+      actorType: "system",
+      actorUserId: null,
+      fromStatus: "pending",
+      toStatus: "expired",
+      systemReason: "request_expired",
+    });
+    expect(notifications).toHaveLength(1);
+    expect(notifications[0]).toMatchObject({
+      category: "free_request_expired",
+      dedupKey: `free_request:${request.id}:expired`,
+    });
+    expect(notifications[0]?.body).not.toContain("6281234567890");
+  });
+
   it("trims and persists a valid reason as plain text", async () => {
     const prisma = getTestPrisma();
     const listing = await createFreeListing(4);

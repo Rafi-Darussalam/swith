@@ -15,6 +15,7 @@ const RUN_TAG = randomUUID().slice(0, 8);
 const REGENCY_ID = `fr-${RUN_TAG}`;
 const DISTRICT_ID = `fd-${RUN_TAG}`;
 const SUPPLIER_USER_ID = `fr-sup-${RUN_TAG}`;
+const OTHER_SUPPLIER_USER_ID = `fr-other-sup-${RUN_TAG}`;
 const REQUESTER_USER_IDS = Array.from(
   { length: 23 },
   (_, index) => `fr-req-${RUN_TAG}-${index}`,
@@ -80,6 +81,12 @@ describe("Free Request creation (integration, US501)", () => {
           id: SUPPLIER_USER_ID,
           name: "Free Request Supplier",
           email: `fr-supplier-${RUN_TAG}@example.test`,
+          role: "pemasok",
+        },
+        {
+          id: OTHER_SUPPLIER_USER_ID,
+          name: "Unrelated Free Request Supplier",
+          email: `fr-other-supplier-${RUN_TAG}@example.test`,
           role: "pemasok",
         },
         ...REQUESTER_USER_IDS.map((id, index) => ({
@@ -165,6 +172,14 @@ describe("Free Request creation (integration, US501)", () => {
       ...ACCOUNT_QUOTA_LISTING_IDS,
     ];
 
+    await prisma.notification.deleteMany({
+      where: {
+        recipientUserId: {
+          in: [SUPPLIER_USER_ID, OTHER_SUPPLIER_USER_ID, ...REQUESTER_USER_IDS],
+        },
+      },
+    });
+
     await prisma.freeRequestStatusHistory.deleteMany({
       where: {
         freeRequest: {
@@ -192,7 +207,9 @@ describe("Free Request creation (integration, US501)", () => {
 
     await prisma.user.deleteMany({
       where: {
-        id: { in: [SUPPLIER_USER_ID, ...REQUESTER_USER_IDS] },
+        id: {
+          in: [SUPPLIER_USER_ID, OTHER_SUPPLIER_USER_ID, ...REQUESTER_USER_IDS],
+        },
       },
     });
 
@@ -250,6 +267,14 @@ describe("Free Request creation (integration, US501)", () => {
     expect(incomingNotifications).toHaveLength(1);
     expect(incomingNotifications[0]?.aggregatedCount).toBe(20);
     expect(incomingNotifications[0]?.body).not.toContain("6281234567890");
+    const unrelatedSupplierNotificationCount = await prisma.notification.count({
+      where: {
+        recipientUserId: OTHER_SUPPLIER_USER_ID,
+        category: "free_request_incoming",
+        entityId: LISTING_ID,
+      },
+    });
+    expect(unrelatedSupplierNotificationCount).toBe(0);
   }, 90_000);
 
   it("allows one pending request for a requester/listing pair under concurrent submissions", async () => {
@@ -654,6 +679,35 @@ describe("Free Request creation (integration, US501)", () => {
       category: "free_request_expired",
       dedupKey: `free_request:${secondOldRequest.id}:expired`,
     });
+    await expect(
+      freeRequestService.createFreeRequest(
+        { userId: requesterUserId, role: "peminta" },
+        { listingId: EXPIRY_LISTING_ID, quantity: 1 },
+        "fr-expiry-reprocessing",
+      ),
+    ).rejects.toMatchObject({ code: "QUOTA_EXCEEDED" });
+
+    const [firstExpiryNotificationCount, secondExpiryNotificationCount] =
+      await Promise.all([
+        prisma.notification.count({
+          where: {
+            recipientUserId: requesterUserId,
+            entityType: "free_request",
+            entityId: oldRequest.id,
+            category: "free_request_expired",
+          },
+        }),
+        prisma.notification.count({
+          where: {
+            recipientUserId: secondRequesterUserId,
+            entityType: "free_request",
+            entityId: secondOldRequest.id,
+            category: "free_request_expired",
+          },
+        }),
+      ]);
+    expect(firstExpiryNotificationCount).toBe(1);
+    expect(secondExpiryNotificationCount).toBe(1);
     expect(listing.stockQuantity).toBe(3);
     expect(replacementRow).toMatchObject({
       listingTitleSnapshot: "Free request expiry",
