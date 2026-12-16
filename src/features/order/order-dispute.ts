@@ -8,23 +8,39 @@ import {
 import { prisma } from "@/lib/prisma";
 
 const MIN_DISPUTE_REASON_LENGTH = 10;
-const MAX_DISPUTE_REASON_LENGTH = 1000;
+const MAX_DISPUTE_REASON_LENGTH = 500;
 const MAX_DECISION_NOTE_LENGTH = 500;
+const DEFAULT_PAGE = 1;
+const MAX_PAGE = 1000;
+const DEFAULT_LIMIT = 20;
+const MAX_LIMIT = 30;
 
-export const createOrderDisputeInputSchema = z.object({
-  orderId: z.uuid(),
-  reason: z
-    .string()
-    .trim()
-    .min(MIN_DISPUTE_REASON_LENGTH)
-    .max(MAX_DISPUTE_REASON_LENGTH),
-});
+export const createOrderDisputeInputSchema = z
+  .object({
+    orderId: z.uuid(),
+    reason: z
+      .string()
+      .trim()
+      .min(MIN_DISPUTE_REASON_LENGTH)
+      .max(MAX_DISPUTE_REASON_LENGTH),
+  })
+  .strict();
 
-export const decideOrderDisputeInputSchema = z.object({
-  orderId: z.uuid(),
-  decision: z.enum(["release_to_supplier", "refund_to_requester"]),
-  decisionNote: z.string().trim().max(MAX_DECISION_NOTE_LENGTH).optional(),
-});
+export const decideOrderDisputeInputSchema = z
+  .object({
+    orderId: z.uuid(),
+    decision: z.enum(["release_to_supplier", "refund_to_requester"]),
+    decisionNote: z.string().trim().max(MAX_DECISION_NOTE_LENGTH).optional(),
+  })
+  .strict();
+
+export const listAdminDisputesQuerySchema = z
+  .object({
+    page: z.coerce.number().int().min(1).max(MAX_PAGE).default(DEFAULT_PAGE),
+    limit: z.coerce.number().int().min(1).max(MAX_LIMIT).default(DEFAULT_LIMIT),
+    pendingOnly: z.boolean().default(false),
+  })
+  .strict();
 
 export const createOrderDispute = async (params: {
   requesterUserId: string;
@@ -34,6 +50,8 @@ export const createOrderDispute = async (params: {
   const { requesterUserId, orderId, reason } = params;
 
   return await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM orders WHERE id = ${orderId}::uuid FOR UPDATE`;
+
     const order = await tx.order.findUnique({
       where: { id: orderId },
       select: {
@@ -155,6 +173,74 @@ export const getOrderDispute = async (params: {
   };
 };
 
+export const listAdminDisputes = async (params: {
+  role: string | undefined;
+  query?: z.input<typeof listAdminDisputesQuerySchema>;
+}) => {
+  if (params.role !== "admin") {
+    throw new OrderDomainError(
+      "FORBIDDEN",
+      403,
+      "Hanya Admin yang dapat mengakses daftar sengketa.",
+    );
+  }
+
+  const parsed = listAdminDisputesQuerySchema.parse(params.query ?? {});
+  const skip = (parsed.page - 1) * parsed.limit;
+  const where = parsed.pendingOnly ? { decision: null } : {};
+
+  const [disputes, total] = await Promise.all([
+    prisma.orderDispute.findMany({
+      where,
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      skip,
+      take: parsed.limit,
+      select: {
+        id: true,
+        orderId: true,
+        reason: true,
+        decision: true,
+        decisionNote: true,
+        decidedAt: true,
+        createdAt: true,
+        order: {
+          select: {
+            orderCode: true,
+            status: true,
+            totalAmount: true,
+            listingTitleSnapshot: true,
+          },
+        },
+      },
+    }),
+    prisma.orderDispute.count({ where }),
+  ]);
+
+  const totalPages = total === 0 ? 0 : Math.ceil(total / parsed.limit);
+
+  return {
+    data: disputes.map((item) => ({
+      id: item.id,
+      orderId: item.orderId,
+      orderCode: item.order.orderCode,
+      orderStatus: item.order.status,
+      totalAmount: Number(item.order.totalAmount),
+      listingTitle: item.order.listingTitleSnapshot,
+      reason: item.reason,
+      decision: item.decision,
+      decisionNote: item.decisionNote,
+      decidedAt: item.decidedAt === null ? null : item.decidedAt.toISOString(),
+      createdAt: item.createdAt.toISOString(),
+    })),
+    meta: {
+      page: parsed.page,
+      limit: parsed.limit,
+      total,
+      totalPages,
+    },
+  };
+};
+
 export const decideOrderDispute = async (params: {
   adminUserId: string;
   role: string | undefined;
@@ -175,6 +261,8 @@ export const decideOrderDispute = async (params: {
   const now = new Date();
 
   const settlement = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM orders WHERE id = ${orderId}::uuid FOR UPDATE`;
+
     const order = await tx.order.findUnique({
       where: { id: orderId },
       select: {
@@ -189,7 +277,11 @@ export const decideOrderDispute = async (params: {
           },
         },
         escrowSettlement: {
-          select: { id: true },
+          select: {
+            id: true,
+            status: true,
+            idempotencyKey: true,
+          },
         },
       },
     });
@@ -202,19 +294,43 @@ export const decideOrderDispute = async (params: {
       );
     }
 
-    if (order.dispute.decision !== null || order.escrowSettlement !== null) {
-      throw new OrderDomainError(
-        "ALREADY_DECIDED",
-        409,
-        "Sengketa pesanan sudah diputuskan sebelumnya.",
-      );
-    }
-
     if (order.status !== "disputed") {
       throw new OrderDomainError(
         "INVALID_STATE_TRANSITION",
         409,
         "Pesanan tidak dalam status sengketa.",
+      );
+    }
+
+    if (order.dispute.decision !== null) {
+      const existingSettlement = order.escrowSettlement;
+      const canRetrySettlement =
+        existingSettlement !== null &&
+        existingSettlement.status !== "succeeded" &&
+        order.dispute.decision === decision;
+
+      if (!canRetrySettlement) {
+        throw new OrderDomainError(
+          "ALREADY_DECIDED",
+          409,
+          "Sengketa pesanan sudah diputuskan sebelumnya.",
+        );
+      }
+
+      return {
+        orderId: order.id,
+        orderCode: order.orderCode,
+        amount: Number(order.totalAmount),
+        settlementId: existingSettlement.id,
+        idempotencyKey: existingSettlement.idempotencyKey,
+      };
+    }
+
+    if (order.escrowSettlement !== null) {
+      throw new OrderDomainError(
+        "ALREADY_DECIDED",
+        409,
+        "Proses settlement untuk pesanan ini sudah ada.",
       );
     }
 
@@ -309,6 +425,7 @@ export const decideOrderDispute = async (params: {
       status: gatewayResult.status,
       providerReferenceId: gatewayResult.providerReferenceId,
       lastErrorCode: gatewayResult.errorCode ?? null,
+      retryCount: { increment: 1 },
     },
   });
 
