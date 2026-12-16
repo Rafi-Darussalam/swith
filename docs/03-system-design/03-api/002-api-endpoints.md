@@ -42,7 +42,7 @@ Seluruh mutasi internal dari UI menggunakan Server Actions dengan guard wrapper 
 | Server Action | Akses | Story / SR | Ringkasan & Invalidasi Cache |
 | --- | --- | --- | --- |
 | `createFreeRequestAction` | Peminta (profil lengkap) | `US-501`, `SR-044`, `SR-049`, `SR-053` | Ajukan permintaan gratis + cek kuota, jeda 10m, & expiry runtime. Revalidate `/free-requests`, `/listings/[id]`; invalidate `['listings', listingId, 'my-request-status']`. |
-| `cancelFreeRequestAction` | Peminta pemilik | `US-505`, `SR-046`, `SR-044` | Batalkan permintaan `pending` + aktifkan jeda 10m. Revalidate `/free-requests`; invalidate `['listings', listingId, 'my-request-status']`. |
+| `cancelFreeRequestAction` | Peminta pemilik | `US-505`, `SR-046`, `SR-044` | Batalkan permintaan `pending` secara atomik; expiry runtime didahulukan, stok tidak berubah, dan cooldown 10m US501 memakai `cancelledAt`. Revalidate `/free-requests`; invalidasi query status barang tetap dilakukan oleh frontend. |
 | `approveFreeRequestAction` | Pemasok pemilik barang | `US-502`, `SR-046`, `SR-047`, `SR-053` | Setujui permintaan `pending` + kurangi stok atomik. Revalidate `/supplier/listings/[id]/requests`, `/listings/[id]`; invalidate `['listings']`, `['notifications']`. |
 | `rejectFreeRequestAction` | Pemasok pemilik barang | `US-502`, `SR-046` | Tolak permintaan `pending` (`reason` opsional 2–300 char). Revalidate `/supplier/listings/[id]/requests`; invalidate `['notifications']`. |
 | `cancelFreeRequestApprovalAction` | Pemasok pemilik barang | `US-502`, `SR-046`, `SR-047`, `SR-051` | Batalkan persetujuan + pulihkan stok sekali + tutup akses kontak WA. Revalidate `/supplier/listings/[id]/requests`; invalidate `['free-requests', id, 'contact']`, `['notifications']`. |
@@ -92,4 +92,4 @@ Operasi baca awal berikut dilakukan langsung di Next.js Server Components dengan
 - Daftar postingan milik Pemasok (`/supplier/listings` — `US-202`).
 - Riwayat pesanan Peminta (`/orders` — `US-407`, `limit <= 30`) dan pesanan masuk Pemasok (`/supplier/orders` — `US-404`).
 - Daftar sengketa E4 untuk Admin (`/admin/disputes` — `US-405`).
-- Daftar permintaan barang gratis milik Peminta (`/free-requests` — `US-505`) dan permintaan masuk per barang Pemasok (`/supplier/listings/[id]/requests` — `US-502`).
+- Daftar permintaan barang gratis milik Peminta (`/free-requests` — `US-505`, `getRequesterFreeRequests(actor)` melakukan runtime expiry reconciliation dan hanya mengembalikan snapshot allowlist) dan permintaan masuk per barang Pemasok (`/supplier/listings/[id]/requests` — `US-502`).
