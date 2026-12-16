@@ -6,6 +6,7 @@ export type {
   ApprovedFreeRequestOutput,
   CancelledFreeRequestApprovalOutput,
   RejectedFreeRequestOutput,
+  RequesterCancelledFreeRequestOutput,
   CreatePendingFreeRequestParams,
   FreeRequestApprovalUnitOfWork,
   FreeRequestForApproval,
@@ -23,5 +24,9 @@ export type {
   FindApprovedFreeRequestContactParams,
 } from "./free-request-contact-service";
 
-export { getSupplierFreeRequestsForListing } from "./free-request-read-service";
-export type { SupplierFreeRequestListItem } from "./free-request-read-service";
+export { getRequesterFreeRequests, getSupplierFreeRequestsForListing } from "./free-request-read-service";
+export type {
+  RequesterFreeRequestListItem,
+  SupplierFreeRequestListItem,
+} from "./free-request-read-service";
+export { reconcileRequesterFreeRequestExpiry } from "./free-request-prisma-adapter";
