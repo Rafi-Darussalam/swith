@@ -29,13 +29,13 @@ export interface SafeActionDependencies {
   logSecurityEvent: (entry: SecurityLogEntry) => void;
 }
 
-export interface SafeActionConfig<TInput, TOutput> {
+export interface SafeActionConfig<TInput, TParsedInput, TOutput> {
   actionName: string;
   roles: readonly AppUserRole[];
-  schema: ZodType<TInput>;
+  schema: ZodType<TParsedInput, TInput>;
   handler: (params: {
     actor: AuthenticatedActor;
-    input: TInput;
+    input: TParsedInput;
     requestId: string;
   }) => Promise<TOutput>;
 }
@@ -143,8 +143,8 @@ const getFirstValidationMessage = (
 };
 
 export const createSafeActionRunner = (deps: SafeActionDependencies) => {
-  const executeSafeAction = async <TInput, TOutput>(
-    config: SafeActionConfig<TInput, TOutput>,
+  const executeSafeAction = async <TInput, TParsedInput, TOutput>(
+    config: SafeActionConfig<TInput, TParsedInput, TOutput>,
     rawInput: TInput,
   ) => {
     const requestId = randomUUID();
