@@ -25,6 +25,7 @@ interface FoodSurplusSectionProps {
   page: number;
   onPageChange: (nextPage: number, totalPages: number) => void;
   onResetFilters: () => void;
+  onListingNavigate?: () => void;
 }
 
 export const FoodSurplusSection = ({
@@ -35,6 +36,7 @@ export const FoodSurplusSection = ({
   page,
   onPageChange,
   onResetFilters,
+  onListingNavigate,
 }: FoodSurplusSectionProps) => {
   const matchingDummyFoodListings = useMemo(
     () =>
@@ -77,7 +79,11 @@ export const FoodSurplusSection = ({
     ) : (
       <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
         {visibleListings.map((listing) => (
-          <ListingCard key={listing.id} listing={listing} />
+          <ListingCard
+            key={listing.id}
+            listing={listing}
+            onNavigate={onListingNavigate}
+          />
         ))}
       </div>
     );

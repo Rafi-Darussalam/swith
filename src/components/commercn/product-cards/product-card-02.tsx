@@ -3,7 +3,7 @@
 import { Package, ShoppingCart } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { useState } from "react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -26,6 +26,7 @@ export interface ProductCardTwoProps {
   badge?: ReactNode;
   meta?: ReactNode;
   onCartToggle?: (nextInCart: boolean) => void;
+  onNavigate?: () => void;
   className?: string;
 }
 
@@ -40,9 +41,24 @@ export const ProductCardTwo = ({
   badge,
   meta,
   onCartToggle,
+  onNavigate,
   className,
 }: ProductCardTwoProps) => {
   const [isInCart, setIsInCart] = useState(false);
+
+  const handleLinkClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
+      return;
+    }
+
+    onNavigate?.();
+  };
 
   const handleToggleCart = () => {
     const nextState = !isInCart;
@@ -61,6 +77,7 @@ export const ProductCardTwo = ({
       <CardContent className="flex flex-1 flex-col gap-0 overflow-hidden p-0">
         <Link
           href={href}
+          onClick={handleLinkClick}
           className="bg-muted focus-visible:ring-ring/50 relative block aspect-3/2 w-full overflow-hidden outline-none focus-visible:ring-3 focus-visible:ring-inset"
         >
           {imageUrl ? (
@@ -90,6 +107,7 @@ export const ProductCardTwo = ({
               <CardTitle className="line-clamp-2 text-sm leading-snug font-semibold sm:text-base">
                 <Link
                   href={href}
+                  onClick={handleLinkClick}
                   className="hover:text-primary focus-visible:text-primary outline-none transition-colors"
                 >
                   {name}
@@ -116,6 +134,7 @@ export const ProductCardTwo = ({
           <div className="mt-auto flex items-center justify-between gap-2">
             <Link
               href={href}
+              onClick={handleLinkClick}
               className={cn(
                 buttonVariants({ size: "sm" }),
                 "flex-1 sm:h-9 sm:px-3",
