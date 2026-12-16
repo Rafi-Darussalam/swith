@@ -71,7 +71,6 @@ describe("Notification persistence (PostgreSQL, US504)", () => {
     expect(row.aggregatedCount).toBe(1);
   });
 
-
   it("enforces one unread incoming notification per recipient and listing", async () => {
     const prisma = getTestPrisma();
     const listingId = randomUUID();

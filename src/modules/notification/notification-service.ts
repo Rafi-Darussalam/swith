@@ -1,8 +1,5 @@
 export type FreeRequestNotificationStatus =
-  | "approved"
-  | "rejected"
-  | "expired"
-  | "cancelled_by_supplier";
+  "approved" | "rejected" | "expired" | "cancelled_by_supplier";
 
 export interface FreeRequestIncomingNotificationContent {
   category: "free_request_incoming";
@@ -69,9 +66,7 @@ export const buildFreeRequestStatusNotification = (params: {
         category: "free_request_rejected",
         title: "Permintaan Ditolak",
         body:
-          "Permintaan Anda untuk barang " +
-          listingLabel +
-          " telah ditolak.",
+          "Permintaan Anda untuk barang " + listingLabel + " telah ditolak.",
         dedupKey: "free_request:" + freeRequestId + ":rejected",
       };
       break;
