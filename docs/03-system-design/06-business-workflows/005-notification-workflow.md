@@ -16,6 +16,8 @@
 | Permintaan barang gratis baru masuk (`US-504`) | Pemasok | **Diagregasi per barang:** jika sudah ada notifikasi `free_request_incoming` belum dibaca untuk `listing_id` yang sama, naikkan `aggregated_count` dan perbarui `updated_at` agar Pemasok tidak dibanjiri notifikasi. |
 | Status permintaan gratis berubah (`approved`, `rejected`, `expired`, `cancelled_by_supplier`) | Peminta | Satu notifikasi per transisi (termasuk penolakan otomatis saat postingan ditutup). |
 
+- Untuk US505, pembatalan oleh Peminta (`pending → cancelled`) sengaja tidak menghasilkan notifikasi status; notifikasi expiry tetap dibuat hanya setelah transisi `pending → expired` berhasil dan berada dalam transaksi yang sama dengan history.
+
 ## 2. Batasan Konten & Akses
 
 - Seluruh isi notifikasi ditampilkan sebagai teks biasa (`SR-029`), **tidak pernah memuat nomor WhatsApp** (`SR-051`), dan **tidak memuat token/detail instrumen pembayaran** (`SR-404-01`).
