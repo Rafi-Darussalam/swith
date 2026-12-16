@@ -7,13 +7,19 @@ import { prisma } from "@/lib/prisma";
 const AUTO_CONFIRM_DAYS = 7;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
-export const paymentWebhookPayloadSchema = z.object({
-  eventId: z.string().trim().min(1).max(128),
-  eventType: z.enum(["payment.succeeded", "payment.failed", "payment.expired"]),
-  orderId: z.uuid(),
-  providerReferenceId: z.string().trim().min(1).max(128).optional(),
-  amount: z.number().int().min(0),
-});
+export const paymentWebhookPayloadSchema = z
+  .object({
+    eventId: z.string().trim().min(1).max(128),
+    eventType: z.enum([
+      "payment.succeeded",
+      "payment.failed",
+      "payment.expired",
+    ]),
+    orderId: z.uuid(),
+    providerReferenceId: z.string().trim().min(1).max(128),
+    amount: z.number().int().min(0),
+  })
+  .strict();
 
 export type PaymentWebhookPayload = z.infer<typeof paymentWebhookPayloadSchema>;
 
@@ -68,6 +74,22 @@ export const processPaymentWebhook = async (params: {
         "VALIDATION_ERROR",
         400,
         "Nominal pembayaran tidak sesuai dengan total pesanan.",
+      );
+    }
+
+    const matchingTx = await tx.paymentTransaction.findFirst({
+      where: {
+        orderId: order.id,
+        providerReferenceId: payload.providerReferenceId,
+      },
+      select: { id: true },
+    });
+
+    if (matchingTx === null) {
+      throw new OrderDomainError(
+        "VALIDATION_ERROR",
+        400,
+        "Referensi transaksi provider tidak cocok dengan pesanan.",
       );
     }
 

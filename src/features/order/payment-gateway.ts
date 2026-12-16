@@ -78,3 +78,10 @@ export const triggerSandboxPayout = (
   status: "succeeded",
   providerReferenceId: `sbx_payout_${input.orderCode}_${input.orderId.slice(0, 8)}`,
 });
+
+export const triggerSandboxRefund = (
+  input: TriggerPayoutInput,
+): TriggerPayoutOutput => ({
+  status: "succeeded",
+  providerReferenceId: `sbx_refund_${input.orderCode}_${input.orderId.slice(0, 8)}`,
+});

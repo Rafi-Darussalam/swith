@@ -1,150 +1,162 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
 
 import {
-  type ConfirmOrderReceiptOutput,
   confirmOrderReceipt,
   confirmOrderReceiptInputSchema,
 } from "@/features/order/confirm-receipt";
 import {
-  type InitiatePaymentOutput,
+  createOrder,
+  createOrderInputSchema,
+} from "@/features/order/create-order";
+import {
   initiateOrderPayment,
   initiatePaymentInputSchema,
 } from "@/features/order/initiate-payment";
-import { OrderDomainError } from "@/features/order/order-error";
-import { auth } from "@/lib/auth";
+import {
+  createOrderDispute,
+  createOrderDisputeInputSchema,
+  decideOrderDispute,
+  decideOrderDisputeInputSchema,
+} from "@/features/order/order-dispute";
+import { executeSafeAction } from "@/lib/safe-action";
 
-export type ActionResult<T> =
-  | { ok: true; data: T }
-  | {
-      ok: false;
-      error: {
-        code: string;
-        message: string;
-        fieldErrors?: Record<string, string[]>;
-        details?: Record<string, unknown>;
-      };
-    };
+export const createOrderAction = async (rawInput: unknown) =>
+  await executeSafeAction(
+    {
+      actionName: "createOrderAction",
+      roles: ["peminta"],
+      schema: createOrderInputSchema,
+      handler: async ({
+        actor,
+        input,
+      }: {
+        actor: { userId: string; role: string };
+        input: ReturnType<typeof createOrderInputSchema.parse>;
+      }) => {
+        const data = await createOrder({
+          requesterUserId: actor.userId,
+          role: actor.role,
+          input,
+        });
 
-export const initiateOrderPaymentAction = async (
-  rawInput: unknown,
-): Promise<ActionResult<InitiatePaymentOutput>> => {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+        revalidatePath("/orders");
+        revalidatePath(`/listings/${input.listingId}`);
 
-  if (session === null) {
-    return {
-      ok: false,
-      error: {
-        code: "UNAUTHENTICATED",
-        message: "Silakan login terlebih dahulu.",
+        return data;
       },
-    };
-  }
+    },
+    rawInput as never,
+  );
 
-  const parsed = initiatePaymentInputSchema.safeParse(rawInput);
+export const initiateOrderPaymentAction = async (rawInput: unknown) =>
+  await executeSafeAction(
+    {
+      actionName: "initiateOrderPaymentAction",
+      roles: ["peminta"],
+      schema: initiatePaymentInputSchema,
+      handler: async ({
+        actor,
+        input,
+      }: {
+        actor: { userId: string; role: string };
+        input: ReturnType<typeof initiatePaymentInputSchema.parse>;
+      }) => {
+        const data = await initiateOrderPayment({
+          requesterUserId: actor.userId,
+          orderId: input.orderId,
+        });
 
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: {
-        code: "VALIDATION_ERROR",
-        message: "ID pesanan tidak valid.",
+        revalidatePath(`/orders/${input.orderId}`);
+
+        return data;
       },
-    };
-  }
+    },
+    rawInput as never,
+  );
 
-  try {
-    const data = await initiateOrderPayment({
-      requesterUserId: session.user.id,
-      orderId: parsed.data.orderId,
-    });
+export const confirmOrderReceiptAction = async (rawInput: unknown) =>
+  await executeSafeAction(
+    {
+      actionName: "confirmOrderReceiptAction",
+      roles: ["peminta"],
+      schema: confirmOrderReceiptInputSchema,
+      handler: async ({
+        actor,
+        input,
+      }: {
+        actor: { userId: string; role: string };
+        input: ReturnType<typeof confirmOrderReceiptInputSchema.parse>;
+      }) => {
+        const data = await confirmOrderReceipt({
+          requesterUserId: actor.userId,
+          orderId: input.orderId,
+        });
 
-    revalidatePath(`/orders/${parsed.data.orderId}`);
+        revalidatePath(`/orders/${input.orderId}`);
+        revalidatePath("/supplier/orders");
 
-    return { ok: true, data };
-  } catch (error) {
-    if (error instanceof OrderDomainError) {
-      return {
-        ok: false,
-        error: {
-          code: error.code,
-          message: error.message,
-          details: error.details,
-        },
-      };
-    }
-
-    return {
-      ok: false,
-      error: {
-        code: "INTERNAL_ERROR",
-        message: "Terjadi kesalahan pada server.",
+        return data;
       },
-    };
-  }
-};
+    },
+    rawInput as never,
+  );
 
-export const confirmOrderReceiptAction = async (
-  rawInput: unknown,
-): Promise<ActionResult<ConfirmOrderReceiptOutput>> => {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+export const createOrderDisputeAction = async (rawInput: unknown) =>
+  await executeSafeAction(
+    {
+      actionName: "createOrderDisputeAction",
+      roles: ["peminta"],
+      schema: createOrderDisputeInputSchema,
+      handler: async ({
+        actor,
+        input,
+      }: {
+        actor: { userId: string; role: string };
+        input: ReturnType<typeof createOrderDisputeInputSchema.parse>;
+      }) => {
+        const data = await createOrderDispute({
+          requesterUserId: actor.userId,
+          orderId: input.orderId,
+          reason: input.reason,
+        });
 
-  if (session === null) {
-    return {
-      ok: false,
-      error: {
-        code: "UNAUTHENTICATED",
-        message: "Silakan login terlebih dahulu.",
+        revalidatePath(`/orders/${input.orderId}`);
+        revalidatePath("/admin/disputes");
+
+        return data;
       },
-    };
-  }
+    },
+    rawInput as never,
+  );
 
-  const parsed = confirmOrderReceiptInputSchema.safeParse(rawInput);
+export const decideOrderDisputeAction = async (rawInput: unknown) =>
+  await executeSafeAction(
+    {
+      actionName: "decideOrderDisputeAction",
+      roles: ["admin"],
+      schema: decideOrderDisputeInputSchema,
+      handler: async ({
+        actor,
+        input,
+      }: {
+        actor: { userId: string; role: string };
+        input: ReturnType<typeof decideOrderDisputeInputSchema.parse>;
+      }) => {
+        const data = await decideOrderDispute({
+          adminUserId: actor.userId,
+          role: actor.role,
+          orderId: input.orderId,
+          decision: input.decision,
+          decisionNote: input.decisionNote,
+        });
 
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: {
-        code: "VALIDATION_ERROR",
-        message: "ID pesanan tidak valid.",
+        revalidatePath("/admin/disputes");
+        revalidatePath(`/orders/${input.orderId}`);
+
+        return data;
       },
-    };
-  }
-
-  try {
-    const data = await confirmOrderReceipt({
-      requesterUserId: session.user.id,
-      orderId: parsed.data.orderId,
-    });
-
-    revalidatePath(`/orders/${parsed.data.orderId}`);
-    revalidatePath("/supplier/orders");
-
-    return { ok: true, data };
-  } catch (error) {
-    if (error instanceof OrderDomainError) {
-      return {
-        ok: false,
-        error: {
-          code: error.code,
-          message: error.message,
-          details: error.details,
-        },
-      };
-    }
-
-    return {
-      ok: false,
-      error: {
-        code: "INTERNAL_ERROR",
-        message: "Terjadi kesalahan pada server.",
-      },
-    };
-  }
-};
+    },
+    rawInput as never,
+  );
