@@ -30,3 +30,23 @@
 - Route GET membatasi penerima ke sesi server, menggunakan pagination `page`/ `limit`, mengurutkan `updated_at DESC, id DESC`, dan menghitung semua notifikasi belum dibaca milik penerima di luar halaman aktif.
 - Kontak WhatsApp, snapshot kontak, dan alasan penolakan bebas tidak disalin ke konten maupun respons notifikasi. Peminta tetap dapat melihat alasan penolakan pada data permintaannya melalui alur terpisah.
 - US408 (event notifikasi transaksi berbayar) tidak diimplementasikan dalam pekerjaan US504.
+
+## 4. Traceability Implementasi Backend US-504
+
+| Kebutuhan | Titik Implementasi | Bukti Pengujian |
+| --- | --- | --- |
+| Permintaan masuk diagregasi per Pemasok/barang | `createPendingRequest` → `createFreeRequestIncomingNotification`; PostgreSQL partial unique index + atomic upsert | `free-request-create.integration.test.ts`; `notification-persistence.integration.test.ts` |
+| Hanya Pemasok pemilik listing menerima notifikasi masuk | Penerima diambil dari listing yang dimiliki di transaksi create; tidak menerima recipient dari input klien | `free-request-create.integration.test.ts` (unrelated supplier isolation) |
+| Permintaan disetujui atau ditolak | `approvePendingRequest` / `rejectPendingRequest`; status notification dibuat setelah transisi berhasil dan dalam transaksi sama | `free-request-approval.integration.test.ts`; `free-request-rejection.integration.test.ts` |
+| Permintaan kedaluwarsa | `expirePendingRequests` dan `expirePendingRequest` membuat history + notification untuk baris yang benar-benar berubah status | create, approval, rejection integration tests; expiry/listing-close race di `listing-manage.integration.test.ts` |
+| Persetujuan dibatalkan Pemasok | `cancelApprovedRequest` membuat notification setelah transisi berhasil, dalam transaksi pemulihan stok | `free-request-approval-cancellation.integration.test.ts` |
+| Penolakan otomatis ketika postingan ditutup | `closeListingAtomically` membuat history + notification untuk permintaan yang berhasil berubah dari pending ke rejected | `listing-manage.integration.test.ts` |
+| Baca inbox terautentikasi, terpaginasikan | `GET /api/v1/notifications` → `listNotificationsForRecipient`; recipient diturunkan dari sesi server | `handler.unit.test.ts`; `notification-persistence.integration.test.ts` |
+| Tandai satu/semua notifikasi dibaca | `markNotificationReadAction` / `markAllNotificationsReadAction` → adapter dengan filter recipient dari actor | `safe-action.unit.test.ts`; ownership, repeat-read, dan mark-all assertions di `notification-persistence.integration.test.ts` |
+
+### Batas Runtime dan Deployment
+
+- Expiry notification terjadi ketika jalur backend runtime mentransisikan permintaan kedaluwarsa, termasuk pada pengajuan baru atau ketika Pemasok mencoba memutuskan permintaan. Dokumen scheduler/cron mendeskripsikan opsi background job, tetapi implementasi scheduler baru tidak termasuk scope US-504 ini.
+- UI inbox, polling/refetch frontend, dan integrasi TanStack Query bukan bagian dari implementasi backend ini. Endpoint dan Server Actions sudah tersedia untuk integrasi frontend.
+- Halaman khusus Peminta untuk daftar permintaan belum terdaftar pada branch ini. Karena itu notifikasi status Peminta menggunakan fallback internal `/`; deep link yang lebih spesifik perlu diselaraskan ketika route frontend tersedia.
+- Migration `20261216110000_us504_notification_inbox_index` menambahkan partial unique index notifikasi incoming unread dan index urutan inbox. Tidak ada tabel notifikasi baru yang dibuat ulang dalam pekerjaan ini.
