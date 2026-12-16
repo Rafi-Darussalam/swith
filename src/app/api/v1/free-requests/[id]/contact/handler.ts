@@ -4,8 +4,10 @@ import { NextResponse } from "next/server";
 
 import { DomainError } from "@/lib/errors";
 import type { SecurityLogEntry } from "@/lib/logger";
-import type { FreeRequestActor } from "@/modules/free-request/free-request-service";
-import type { FreeRequestContactOutput } from "@/modules/free-request/free-request-contact-service";
+import type {
+  FreeRequestActor,
+  FreeRequestContactOutput,
+} from "@/modules/free-request";
 import type { AppUserRole } from "@/shared/schemas/auth.schema";
 
 const NO_STORE_CACHE_CONTROL = "no-store, private";

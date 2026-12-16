@@ -2,18 +2,23 @@ import { describe, expect, it } from "vitest";
 
 import { DomainError } from "@/lib/errors";
 import type { SecurityLogEntry } from "@/lib/logger";
-import type { FreeRequestActor } from "@/modules/free-request/free-request-service";
+import type { FreeRequestActor } from "@/modules/free-request";
 
 import { createFreeRequestContactHandler } from "./handler";
 import type { FreeRequestContactHandlerDependencies } from "./handler";
 
 const FREE_REQUEST_ID = "0193d8b4-7c2a-7b10-9e4f-1a2b3c4d5e6f";
+const FORBIDDEN_MESSAGE =
+  "Hanya Peminta dan Pemasok yang terlibat dapat mengakses kontak permintaan.";
 
 const CONTACT = {
   counterpartyName: "CV Konveksi Bandung Jaya",
   whatsappNumber: "6281234567890",
-  whatsappUrl:
-    "https://wa.me/6281234567890?text=Halo%2C%20saya%20ingin%20koordinasi%20pengambilan%20barang%20melalui%20Swith.",
+  whatsappUrl: [
+    "https://wa.me/6281234567890?text=",
+    "Halo%2C%20saya%20ingin%20koordinasi%20pengambilan%20barang",
+    "%20melalui%20Swith.",
+  ].join(""),
 };
 
 const createDependencies = (
@@ -31,7 +36,9 @@ const createContext = (id = FREE_REQUEST_ID) => ({
 });
 
 const createRequest = () =>
-  new Request(`http://localhost:3000/api/v1/free-requests/${FREE_REQUEST_ID}/contact`);
+  new Request(
+    `http://localhost:3000/api/v1/free-requests/${FREE_REQUEST_ID}/contact`,
+  );
 
 describe("GET /api/v1/free-requests/[id]/contact", () => {
   it("returns the contact contract with private no-store caching", async () => {
@@ -44,7 +51,7 @@ describe("GET /api/v1/free-requests/[id]/contact", () => {
     expect(await response.json()).toEqual({ data: CONTACT });
   });
 
-  it("returns 401 and skips actor lookup when the session is missing", async () => {
+  it("returns 401 without a session and skips actor lookup", async () => {
     let actorLookupCalled = false;
 
     const { GET } = createFreeRequestContactHandler(
@@ -90,7 +97,7 @@ describe("GET /api/v1/free-requests/[id]/contact", () => {
     });
   });
 
-  it("uses the database role and session user ID as the domain actor", async () => {
+  it("builds the domain actor from the session and database", async () => {
     let receivedActor: FreeRequestActor | null = null;
     let receivedFreeRequestId: string | null = null;
 
@@ -117,7 +124,7 @@ describe("GET /api/v1/free-requests/[id]/contact", () => {
     expect(receivedFreeRequestId).toBe(FREE_REQUEST_ID);
   });
 
-  it("maps forbidden domain errors without exposing error details", async () => {
+  it("maps forbidden errors without exposing error details", async () => {
     const { GET } = createFreeRequestContactHandler(
       createDependencies({
         findActor: () => ({ role: "admin" }),
@@ -125,8 +132,7 @@ describe("GET /api/v1/free-requests/[id]/contact", () => {
           throw new DomainError({
             code: "FORBIDDEN",
             httpStatus: 403,
-            safeMessage:
-              "Hanya Peminta dan Pemasok yang terlibat dapat mengakses kontak permintaan.",
+            safeMessage: FORBIDDEN_MESSAGE,
             details: { internal: "must-not-be-exposed" },
           });
         },
@@ -140,13 +146,12 @@ describe("GET /api/v1/free-requests/[id]/contact", () => {
     expect(await response.json()).toEqual({
       error: {
         code: "FORBIDDEN",
-        message:
-          "Hanya Peminta dan Pemasok yang terlibat dapat mengakses kontak permintaan.",
+        message: FORBIDDEN_MESSAGE,
       },
     });
   });
 
-  it("maps not found and invalid state domain errors to their HTTP statuses", async () => {
+  it("maps not-found and invalid-state errors to HTTP statuses", async () => {
     const cases = [
       {
         code: "NOT_FOUND" as const,
@@ -184,7 +189,7 @@ describe("GET /api/v1/free-requests/[id]/contact", () => {
     }
   });
 
-  it("returns a generic 500 and logs unexpected route dependency errors", async () => {
+  it("returns a generic 500 and audits unexpected route errors", async () => {
     const entries: SecurityLogEntry[] = [];
     const { GET } = createFreeRequestContactHandler(
       createDependencies({
