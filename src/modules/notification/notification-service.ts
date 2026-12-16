@@ -40,10 +40,8 @@ export const buildFreeRequestStatusNotification = (params: {
   freeRequestId: string;
   listingTitleSnapshot: string;
   status: FreeRequestNotificationStatus;
-  rejectionReason?: string | null;
 }): FreeRequestStatusNotificationContent => {
-  const { freeRequestId, listingTitleSnapshot, status, rejectionReason } =
-    params;
+  const { freeRequestId, listingTitleSnapshot, status } = params;
   const listingLabel = '"' + listingTitleSnapshot + '"';
   let content: FreeRequestStatusNotificationContent;
 
@@ -61,13 +59,7 @@ export const buildFreeRequestStatusNotification = (params: {
       content = {
         category: "free_request_rejected",
         title: "Permintaan Ditolak",
-        body:
-          "Permintaan Anda untuk barang " +
-          listingLabel +
-          " telah ditolak." +
-          (rejectionReason === undefined || rejectionReason === null
-            ? ""
-            : " Alasan: " + rejectionReason),
+        body: "Permintaan Anda untuk barang " + listingLabel + " telah ditolak.",
         dedupKey: "free_request:" + freeRequestId + ":rejected",
       };
       break;

@@ -1200,7 +1200,6 @@ export const listingService = createListingService({
             listingTitleSnapshot: listingTitle,
             status: "rejected",
             createdAt: now,
-            rejectionReason: SYSTEM_CLOSE_REJECTION_REASON,
           });
         }
       }

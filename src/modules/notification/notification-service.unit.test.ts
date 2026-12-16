@@ -34,6 +34,19 @@ describe("notification service (US504)", () => {
     }
   });
 
+  it("keeps free-form rejection details out of notification content", () => {
+    const content = buildFreeRequestStatusNotification({
+      freeRequestId: "free-request-1",
+      listingTitleSnapshot: "Kain perca",
+      status: "rejected",
+    });
+
+    expect(content.body).toBe(
+      'Permintaan Anda untuk barang "Kain perca" telah ditolak.',
+    );
+    expect(content.body).not.toContain("6281234567890");
+  });
+
   it("generates plain-text content without contact snapshots", () => {
     const content = buildFreeRequestStatusNotification({
       freeRequestId: "free-request-1",

@@ -337,7 +337,6 @@ const withPrismaApprovalUnitOfWork = async <T>(
             listingTitleSnapshot: row.listing_title_snapshot,
             status: "rejected",
             createdAt: decidedAt,
-            rejectionReason,
           });
           return true;
         },

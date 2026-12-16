@@ -27,5 +27,5 @@
 - Pembuatan notifikasi permintaan masuk memakai PostgreSQL upsert terhadap partial unique index `uq_notif_unread_free_req_per_listing`; agregasi hanya mengenai notifikasi yang belum dibaca dan tidak mengubah `created_at`.
 - Notifikasi status menggunakan kunci deterministik `free_request:<id>:<status>` dan dibuat di dalam transaksi yang sama dengan status history serta mutasi stok terkait.
 - Route GET membatasi penerima ke sesi server, menggunakan pagination `page`/ `limit`, mengurutkan `updated_at DESC, id DESC`, dan menghitung semua notifikasi belum dibaca milik penerima di luar halaman aktif.
-- Kontak WhatsApp dan snapshot kontak tidak menjadi bagian dari konten maupun respons notifikasi.
+- Kontak WhatsApp, snapshot kontak, dan alasan penolakan bebas tidak disalin ke konten maupun respons notifikasi. Peminta tetap dapat melihat alasan penolakan pada data permintaannya melalui alur terpisah.
 - US408 (event notifikasi transaksi berbayar) tidak diimplementasikan dalam pekerjaan US504.

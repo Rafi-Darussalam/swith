@@ -254,7 +254,7 @@ describe("Free Request rejection (integration, US502 Stage 3)", () => {
       1,
     );
     const literalReason =
-      "<b>Perlu konfirmasi</b> https://example.test/details";
+      "<b>Perlu konfirmasi</b> 6281234567890 https://example.test/details";
 
     await freeRequestService.rejectFreeRequest(
       { userId: SUPPLIER_USER_ID, role: "pemasok" },
@@ -268,6 +268,20 @@ describe("Free Request rejection (integration, US502 Stage 3)", () => {
     });
 
     expect(updatedRequest.rejectionReason).toBe(literalReason);
+
+    const notification = await prisma.notification.findFirstOrThrow({
+      where: {
+        recipientUserId: REQUESTER_USER_IDS[1]!,
+        entityType: "free_request",
+        entityId: request.id,
+        category: "free_request_rejected",
+      },
+    });
+    expect(notification.body).toBe(
+      'Permintaan Anda untuk barang "Rejection integration fixture" telah ditolak.',
+    );
+    expect(notification.body).not.toContain(literalReason);
+    expect(notification.body).not.toContain("6281234567890");
   });
 
   it("serializes double rejection and writes one history row", async () => {

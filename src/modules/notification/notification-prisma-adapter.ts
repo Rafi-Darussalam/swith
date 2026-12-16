@@ -78,7 +78,6 @@ export const createFreeRequestStatusNotification = async (
     listingTitleSnapshot: string;
     status: FreeRequestNotificationStatus;
     createdAt: Date;
-    rejectionReason?: string | null;
   },
 ) => {
   const content = buildFreeRequestStatusNotification(params);
