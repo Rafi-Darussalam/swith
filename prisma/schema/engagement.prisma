@@ -48,7 +48,7 @@ model FreeRequest {
 
   @@index([supplierUserId, status])
   @@index([requesterUserId, status])
-  @@index([requesterUserId, createdAt(sort: Desc)], map: "idx_free_requests_requester_created_at_desc")
+  @@index([requesterUserId, createdAt(sort: Desc), id(sort: Desc)], map: "idx_free_requests_requester_created_id_desc")
   @@index([status, expiresAt])
   @@map("free_requests")
 }
