@@ -374,6 +374,56 @@ describe("US502 Free Request Server Actions", () => {
     expect(actionMocks.revalidatePath).not.toHaveBeenCalled();
   });
 
+  it.each(["pemasok", "admin"] as const)(
+    "blocks the %s role from requester cancellation",
+    async (role) => {
+      actionMocks.findUserRole.mockResolvedValue({ role });
+
+      const result = await cancelFreeRequestAction({
+        freeRequestId: FREE_REQUEST_ID,
+      });
+
+      expect(result).toMatchObject({
+        ok: false,
+        error: { code: "FORBIDDEN" },
+      });
+      expect(actionMocks.cancelFreeRequest).not.toHaveBeenCalled();
+      expect(actionMocks.revalidatePath).not.toHaveBeenCalled();
+    },
+  );
+
+  it("rejects requester cancellation without a valid session", async () => {
+    actionMocks.getSession.mockResolvedValue(null);
+
+    const result = await cancelFreeRequestAction({
+      freeRequestId: FREE_REQUEST_ID,
+    });
+
+    expect(result).toMatchObject({
+      ok: false,
+      error: { code: "UNAUTHENTICATED" },
+    });
+    expect(actionMocks.findUserRole).not.toHaveBeenCalled();
+    expect(actionMocks.cancelFreeRequest).not.toHaveBeenCalled();
+  });
+
+  it("rejects requester cancellation from an untrusted Origin", async () => {
+    actionMocks.getHeaders.mockResolvedValue(
+      new Headers({ origin: "https://untrusted.example" }),
+    );
+
+    const result = await cancelFreeRequestAction({
+      freeRequestId: FREE_REQUEST_ID,
+    });
+
+    expect(result).toMatchObject({
+      ok: false,
+      error: { code: "INVALID_ORIGIN" },
+    });
+    expect(actionMocks.getSession).not.toHaveBeenCalled();
+    expect(actionMocks.cancelFreeRequest).not.toHaveBeenCalled();
+  });
+
   it("masks unexpected service errors and skips cache revalidation", async () => {
     actionMocks.approveFreeRequest.mockRejectedValue(
       new Error("SELECT * FROM private_supplier_table"),
