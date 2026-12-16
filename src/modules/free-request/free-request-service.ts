@@ -102,6 +102,7 @@ export interface FreeRequestForApproval {
   listingId: string;
   supplierUserId: string;
   quantity: number;
+  requesterUserId: string;
   status:
     | "pending"
     | "approved"
@@ -124,6 +125,13 @@ export interface RejectedFreeRequestOutput {
   listingId: string;
   status: "rejected";
   decidedAt: string;
+}
+
+export interface RequesterCancelledFreeRequestOutput {
+  id: string;
+  listingId: string;
+  status: "cancelled";
+  cancelledAt: string;
 }
 
 export interface CancelledFreeRequestApprovalOutput {
@@ -155,11 +163,17 @@ export interface FreeRequestApprovalUnitOfWork {
     currentStatus: LockedFreeRequestListing["status"];
   }) => Promise<boolean>;
   expirePendingRequest: (expiredAt: Date) => Promise<boolean>;
+  cancelPendingRequest: (cancelledAt: Date) => Promise<boolean>;
   createStatusHistory: (params: {
-    actorType: "supplier" | "system";
+    actorType: "requester" | "supplier" | "system";
     actorUserId: string | null;
     fromStatus?: "pending" | "approved";
-    toStatus: "approved" | "rejected" | "expired" | "cancelled_by_supplier";
+    toStatus:
+      | "approved"
+      | "rejected"
+      | "cancelled"
+      | "expired"
+      | "cancelled_by_supplier";
     systemReason?: string | null;
     createdAt: Date;
   }) => Promise<void>;
@@ -991,6 +1005,184 @@ export const createFreeRequestService = (
     }
   };
 
+
+  const cancelFreeRequest = async (
+    actor: FreeRequestActor,
+    freeRequestId: string,
+    requestId: string,
+  ): Promise<RequesterCancelledFreeRequestOutput> => {
+    if (actor.userId.trim().length === 0) {
+      throw new DomainError({
+        code: "UNAUTHENTICATED",
+        httpStatus: HTTP_UNAUTHORIZED,
+        safeMessage: "Silakan login terlebih dahulu.",
+      });
+    }
+
+    if (actor.role !== "peminta") {
+      deps.logSecurityEvent({
+        component: "free-request",
+        actorId: actor.userId,
+        event: "free_request.cancel.forbidden_role",
+        outcome: "denied",
+        requestId,
+        details: { role: actor.role },
+      });
+
+      throw new DomainError({
+        code: "FORBIDDEN",
+        httpStatus: HTTP_FORBIDDEN,
+        safeMessage: "Hanya Peminta yang dapat membatalkan permintaannya.",
+      });
+    }
+
+    const idResult = z.uuid().safeParse(freeRequestId);
+
+    if (!idResult.success) {
+      throw new DomainError({
+        code: "NOT_FOUND",
+        httpStatus: HTTP_NOT_FOUND,
+        safeMessage: "Permintaan tidak ditemukan.",
+      });
+    }
+
+    try {
+      const transactionResult = await deps.withApprovalUnitOfWork(
+        idResult.data,
+        async (unitOfWork) => {
+          const { listing, freeRequest } = unitOfWork;
+
+          if (
+            listing === null ||
+            freeRequest === null ||
+            freeRequest.listingId !== listing.id ||
+            freeRequest.requesterUserId !== actor.userId
+          ) {
+            return {
+              ok: false as const,
+              error: new DomainError({
+                code: "NOT_FOUND",
+                httpStatus: HTTP_NOT_FOUND,
+                safeMessage: "Permintaan tidak ditemukan.",
+              }),
+            };
+          }
+
+          if (freeRequest.status !== "pending") {
+            return {
+              ok: false as const,
+              error: new DomainError({
+                code: "ALREADY_DECIDED",
+                httpStatus: HTTP_CONFLICT,
+                safeMessage: "Permintaan ini sudah diputuskan.",
+              }),
+            };
+          }
+
+          const now = deps.now();
+
+          // Commit expiry, history, and notification before surfacing EXPIRED.
+          if (freeRequest.expiresAt.getTime() <= now.getTime()) {
+            const expired = await unitOfWork.expirePendingRequest(now);
+
+            if (!expired) {
+              throw new Error("Pending free request could not be expired");
+            }
+
+            await unitOfWork.createStatusHistory({
+              actorType: "system",
+              actorUserId: null,
+              fromStatus: "pending",
+              toStatus: "expired",
+              systemReason: "request_expired",
+              createdAt: now,
+            });
+
+            return {
+              ok: false as const,
+              error: new DomainError({
+                code: "EXPIRED",
+                httpStatus: HTTP_CONFLICT,
+                safeMessage: "Masa berlaku permintaan ini sudah habis.",
+              }),
+            };
+          }
+
+          const cancelled = await unitOfWork.cancelPendingRequest(now);
+
+          if (!cancelled) {
+            return {
+              ok: false as const,
+              error: new DomainError({
+                code: "ALREADY_DECIDED",
+                httpStatus: HTTP_CONFLICT,
+                safeMessage: "Permintaan ini sudah diputuskan.",
+              }),
+            };
+          }
+
+          await unitOfWork.createStatusHistory({
+            actorType: "requester",
+            actorUserId: actor.userId,
+            fromStatus: "pending",
+            toStatus: "cancelled",
+            createdAt: now,
+          });
+
+          return {
+            ok: true as const,
+            data: {
+              id: freeRequest.id,
+              listingId: freeRequest.listingId,
+              status: "cancelled" as const,
+              cancelledAt: now.toISOString(),
+            },
+          };
+        },
+      );
+
+      if (!transactionResult.ok) {
+        throw transactionResult.error;
+      }
+
+      deps.logSecurityEvent({
+        component: "free-request",
+        actorId: actor.userId,
+        event: "free_request.cancel.succeeded",
+        outcome: "success",
+        requestId,
+        details: {
+          freeRequestId: transactionResult.data.id,
+          listingId: transactionResult.data.listingId,
+        },
+      });
+
+      return transactionResult.data;
+    } catch (error) {
+      if (error instanceof DomainError) {
+        throw error;
+      }
+
+      deps.logSecurityEvent({
+        component: "free-request",
+        actorId: actor.userId,
+        event: "free_request.cancel.failed",
+        outcome: "error",
+        requestId,
+        details: {
+          freeRequestId: idResult.data,
+          errorName: error instanceof Error ? error.name : "UnknownError",
+        },
+      });
+
+      throw new DomainError({
+        code: "INTERNAL_ERROR",
+        httpStatus: 500,
+        safeMessage: "Permintaan belum dapat dibatalkan. Silakan coba lagi.",
+      });
+    }
+  };
+
   const cancelFreeRequestApproval = async (
     actor: FreeRequestActor,
     freeRequestId: string,
@@ -1194,6 +1386,7 @@ export const createFreeRequestService = (
     createFreeRequest,
     approveFreeRequest,
     rejectFreeRequest,
+    cancelFreeRequest,
     cancelFreeRequestApproval,
   };
 };
