@@ -238,6 +238,7 @@ const withPrismaApprovalUnitOfWork = async <T>(
       cancelApprovedRequest: async () => false,
       restoreListingStock: async () => false,
       expirePendingRequest: async () => false,
+      cancelPendingRequest: async () => false,
       createStatusHistory: async () => undefined,
     });
   }
@@ -279,6 +280,7 @@ const withPrismaApprovalUnitOfWork = async <T>(
               id: row.id,
               listingId: row.listing_id,
               supplierUserId: row.supplier_user_id,
+              requesterUserId: row.requester_user_id,
               quantity: row.quantity,
               status: row.status,
               expiresAt: row.expires_at,
@@ -398,6 +400,16 @@ const withPrismaApprovalUnitOfWork = async <T>(
           });
           return true;
         },
+        cancelPendingRequest: async (cancelledAt) => {
+          const transitioned = await transitionFreeRequests(tx, {
+            where: { id: freeRequestId, expiresAt: { gt: cancelledAt } },
+            fromStatus: "pending",
+            toStatus: "cancelled",
+            data: { cancelledAt, updatedAt: cancelledAt },
+          });
+
+          return transitioned.length === 1;
+        },
         createStatusHistory: async (params) => {
           await tx.freeRequestStatusHistory.create({
             data: {
@@ -416,6 +428,100 @@ const withPrismaApprovalUnitOfWork = async <T>(
       return await operation(unitOfWork);
     },
   );
+};
+
+
+/**
+ * Reconciles expired pending requests for one requester before their read
+ * model is returned. Each listing is locked before its request rows, matching
+ * the lock order used by approval and listing closure (listing -> free_request).
+ * History and expiry notifications are written only for successful transitions.
+ */
+export const reconcileRequesterFreeRequestExpiry = async (
+  requesterUserId: string,
+  serverNow: Date,
+): Promise<void> => {
+  const prisma = await loadPrisma();
+  const candidateRows = await prisma.freeRequest.findMany({
+    where: {
+      requesterUserId,
+      status: "pending",
+      expiresAt: { lte: serverNow },
+    },
+    distinct: ["listingId"],
+    orderBy: { listingId: "asc" },
+    select: { listingId: true },
+  });
+
+  // Process listing locks in a deterministic order. No request row is locked
+  // before its parent listing, preserving US502/US204 lock ordering.
+  for (const { listingId } of candidateRows) {
+    await withLockedListingForFreeRequest(listingId, async ({ tx }) => {
+      const staleRows = await tx.$queryRaw<
+        { id: string; listing_title_snapshot: string }[]
+      >`
+        SELECT "id", "listing_title_snapshot"
+        FROM "free_requests"
+        WHERE
+          "requester_user_id" = ${requesterUserId}
+          AND "listing_id" = ${listingId}::uuid
+          AND "status" = 'pending'
+          AND "expires_at" <= ${serverNow}
+        ORDER BY "id"
+        FOR UPDATE
+      `;
+
+      if (staleRows.length === 0) {
+        return;
+      }
+
+      const transitioned = await transitionFreeRequests(tx, {
+        where: {
+          id: { in: staleRows.map((row) => row.id) },
+          requesterUserId,
+          listingId,
+          expiresAt: { lte: serverNow },
+        },
+        fromStatus: "pending",
+        toStatus: "expired",
+        data: { decidedAt: serverNow, updatedAt: serverNow },
+      });
+
+      if (transitioned.length === 0) {
+        return;
+      }
+
+      await tx.freeRequestStatusHistory.createMany({
+        data: transitioned.map((request) => ({
+          freeRequestId: request.id,
+          actorType: "system",
+          actorUserId: null,
+          fromStatus: "pending",
+          toStatus: "expired",
+          systemReason: "request_expired",
+          createdAt: serverNow,
+        })),
+      });
+
+      const titlesByRequestId = new Map(
+        staleRows.map((row) => [row.id, row.listing_title_snapshot]),
+      );
+      for (const request of transitioned) {
+        const listingTitleSnapshot = titlesByRequestId.get(request.id);
+        if (listingTitleSnapshot === undefined) {
+          throw new Error("Expired free-request snapshot was not found");
+        }
+
+        await createFreeRequestStatusNotification(tx, {
+          freeRequestId: request.id,
+          recipientUserId: request.requesterUserId,
+          listingTitleSnapshot,
+          status: "expired",
+          createdAt: serverNow,
+        });
+      }
+    });
+  }
 };
 
 const withPrismaCreationUnitOfWork = async <T>(
