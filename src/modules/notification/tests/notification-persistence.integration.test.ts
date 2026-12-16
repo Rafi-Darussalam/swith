@@ -71,6 +71,47 @@ describe("Notification persistence (PostgreSQL, US504)", () => {
     expect(row.aggregatedCount).toBe(1);
   });
 
+
+  it("enforces one unread incoming notification per recipient and listing", async () => {
+    const prisma = getTestPrisma();
+    const listingId = randomUUID();
+    const createIncomingNotification = (isRead: boolean) =>
+      prisma.notification.create({
+        data: {
+          recipientUserId: RECIPIENT_USER_ID,
+          category: "free_request_incoming",
+          entityType: "listing",
+          entityId: listingId,
+          title: "Permintaan Baru",
+          body: "Ada permintaan baru.",
+          aggregatedCount: 1,
+          isRead,
+          readAt: isRead ? new Date() : null,
+        },
+      });
+
+    await createIncomingNotification(false);
+    await expect(createIncomingNotification(false)).rejects.toMatchObject({
+      code: "P2002",
+    });
+
+    await expect(createIncomingNotification(true)).resolves.toMatchObject({
+      isRead: true,
+      entityId: listingId,
+    });
+
+    const rows = await prisma.notification.findMany({
+      where: {
+        recipientUserId: RECIPIENT_USER_ID,
+        category: "free_request_incoming",
+        entityId: listingId,
+      },
+    });
+    expect(rows).toHaveLength(2);
+    expect(rows.filter((row) => !row.isRead)).toHaveLength(1);
+    expect(rows.filter((row) => row.isRead)).toHaveLength(1);
+  });
+
   it("increments concurrent incoming requests without losing updates", async () => {
     const prisma = getTestPrisma();
     const listingId = randomUUID();

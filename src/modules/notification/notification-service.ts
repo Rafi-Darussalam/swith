@@ -1,6 +1,12 @@
 export type FreeRequestNotificationStatus =
   "approved" | "rejected" | "expired" | "cancelled_by_supplier";
 
+export interface FreeRequestIncomingNotificationContent {
+  category: "free_request_incoming";
+  title: string;
+  body: string;
+}
+
 export interface FreeRequestStatusNotificationContent {
   category:
     | "free_request_approved"
@@ -95,7 +101,9 @@ export const buildFreeRequestStatusNotification = (params: {
   return { ...content, body: content.body.slice(0, 500) };
 };
 
-export const buildFreeRequestIncomingNotification = (listingTitle: string) => ({
+export const buildFreeRequestIncomingNotification = (
+  listingTitle: string,
+): FreeRequestIncomingNotificationContent => ({
   category: "free_request_incoming" as const,
   title: "Permintaan Baru",
   body: ('Ada permintaan baru untuk barang "' + listingTitle + '".').slice(
