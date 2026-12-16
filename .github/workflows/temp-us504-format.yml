@@ -1,0 +1,39 @@
+name: Temporary US504 formatter
+
+on:
+  push:
+    branches:
+      - feat/us504-notifications
+    paths:
+      - .github/workflows/temp-us504-format.yml
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Format notification files
+        run: pnpm exec prettier --write src/modules/notification/notification-service.ts src/modules/notification/tests/notification-persistence.integration.test.ts
+      - name: Commit formatting and remove temporary workflow
+        env:
+          BRANCH_NAME: ${GITHUB_REF_NAME}
+        run: |
+          rm .github/workflows/temp-us504-format.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/modules/notification/notification-service.ts src/modules/notification/tests/notification-persistence.integration.test.ts .github/workflows/temp-us504-format.yml
+          git diff --cached --quiet && exit 0
+          git commit -m "style(notification): format notification service and persistence tests" -m "Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>"
+          git push origin "HEAD:${BRANCH_NAME}"
