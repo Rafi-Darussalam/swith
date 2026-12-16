@@ -306,3 +306,52 @@ type ActionResult<T> =
   "ok": true
 }
 ```
+
+### 2.11 Daftar Permintaan Barang Gratis Peminta (RSC read model, `US-505`)
+
+Tidak ada REST endpoint baru. Server Component memanggil `getRequesterFreeRequests(actor)` dengan actor dari sesi server.
+
+**Response item allowlist:**
+
+```ts
+interface RequesterFreeRequestListItem {
+  id: string;
+  listingTitle: string;
+  quantity: number;
+  unit: string;
+  note: string | null;
+  status: "pending" | "approved" | "rejected" | "cancelled" | "expired" | "cancelled_by_supplier";
+  submittedAt: string;
+  rejectionReason: string | null;
+}
+```
+
+Query selalu memakai `requesterUserId = actor.userId`, snapshot barang, `select` eksplisit, dan urutan `createdAt DESC, id DESC`. Hasil kosong adalah array kosong. ID akun, WhatsApp snapshot/aktif, dan profil Pemasok tidak termasuk response. Runtime expiry direkonsiliasi sebelum query daftar.
+
+### 2.12 Pembatalan Permintaan Peminta (`cancelFreeRequestAction`, `US-505`)
+
+**Input strict:**
+
+```json
+{
+  "freeRequestId": "0193d801-1122-7a00-8899-aabbccddeeff"
+}
+```
+
+Tidak ada actor, owner, status, timestamp, maupun listing ID yang diterima dari klien; actor diambil dari sesi server.
+
+**Return sukses (`ActionResult<RequesterCancelledFreeRequestOutput>`):**
+
+```json
+{
+  "ok": true,
+  "data": {
+    "id": "0193d801-1122-7a00-8899-aabbccddeeff",
+    "listingId": "0193d8b4-7c2a-7b10-9e4f-1a2b3c4d5e6f",
+    "status": "cancelled",
+    "cancelledAt": "2026-12-16T06:00:00.000Z"
+  }
+}
+```
+
+Hanya pemilik dengan role `peminta` dapat membatalkan status `pending`. Permintaan yang sudah expired mengembalikan `EXPIRED`; permintaan yang telah diputuskan mengembalikan `ALREADY_DECIDED`; tidak ditemukan dan bukan milik actor sama-sama `NOT_FOUND`. Pembatalan tidak mengubah stok dan tidak membuat notifikasi status.
