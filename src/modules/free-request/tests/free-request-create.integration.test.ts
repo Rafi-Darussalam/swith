@@ -551,7 +551,6 @@ describe("Free Request creation (integration, US501)", () => {
       },
     });
 
-
     const secondRequesterUserId = REQUESTER_USER_IDS[1];
     if (secondRequesterUserId === undefined) {
       throw new Error("Second requester fixture is missing");

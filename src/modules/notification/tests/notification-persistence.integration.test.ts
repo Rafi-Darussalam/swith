@@ -87,7 +87,7 @@ describe("Notification persistence (PostgreSQL, US504)", () => {
           recipientUserId: RECIPIENT_USER_ID,
           listingId,
           listingTitleSnapshot: "Notification concurrency fixture",
-          createdAt: new Date(),
+          createdAt: originalCreatedAt,
         }),
     );
 
@@ -134,7 +134,7 @@ describe("Notification persistence (PostgreSQL, US504)", () => {
           recipientUserId: RECIPIENT_USER_ID,
           listingId,
           listingTitleSnapshot: "Read notification fixture",
-          createdAt: originalCreatedAt,
+          createdAt: new Date(),
         }),
     );
     await prisma.notification.updateMany({

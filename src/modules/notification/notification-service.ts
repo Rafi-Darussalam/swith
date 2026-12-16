@@ -59,7 +59,10 @@ export const buildFreeRequestStatusNotification = (params: {
       content = {
         category: "free_request_rejected",
         title: "Permintaan Ditolak",
-        body: "Permintaan Anda untuk barang " + listingLabel + " telah ditolak.",
+        body:
+          "Permintaan Anda untuk barang " +
+          listingLabel +
+          " telah ditolak.",
         dedupKey: "free_request:" + freeRequestId + ":rejected",
       };
       break;
