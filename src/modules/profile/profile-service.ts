@@ -354,6 +354,103 @@ const loadPrisma = async () => {
   return prisma;
 };
 
+export interface RequesterProfileForFreeRequest {
+  id: string;
+  name: string;
+  requesterType: RequesterType;
+  regencyId: string;
+  regencyName: string;
+  districtId: string;
+  districtName: string;
+  whatsappNumber: string;
+}
+
+export interface SupplierVerificationForFreeRequest {
+  verificationStatus: SupplierVerificationStatus;
+  hasActiveSubmission: boolean;
+}
+
+/**
+ * Locks and reads the requester's current profile inside the caller's
+ * transaction so quota serialization and snapshot reads share one DB view.
+ */
+export const lockRequesterProfileForFreeRequest = async (
+  tx: Prisma.TransactionClient,
+  userId: string,
+): Promise<RequesterProfileForFreeRequest | null> => {
+  const lockedRows = await tx.$queryRaw<{ id: string }[]>`
+    SELECT "id"
+    FROM "requester_profiles"
+    WHERE "user_id" = ${userId}
+    FOR UPDATE
+  `;
+
+  if (lockedRows.length === 0) {
+    return null;
+  }
+
+  const profile = await tx.requesterProfile.findUnique({
+    where: { userId },
+    select: {
+      id: true,
+      name: true,
+      requesterType: true,
+      regencyId: true,
+      regency: { select: { name: true } },
+      districtId: true,
+      district: { select: { name: true } },
+      whatsappNumber: true,
+    },
+  });
+
+  if (profile === null) {
+    return null;
+  }
+
+  return {
+    id: profile.id,
+    name: profile.name,
+    requesterType: profile.requesterType,
+    regencyId: profile.regencyId,
+    regencyName: profile.regency.name,
+    districtId: profile.districtId,
+    districtName: profile.district.name,
+    whatsappNumber: profile.whatsappNumber,
+  };
+};
+
+/**
+ * Reads the supplier verification state through the profile module and holds
+ * a shared lock until the request transaction commits.
+ */
+export const findSupplierVerificationForFreeRequest = async (
+  tx: Prisma.TransactionClient,
+  userId: string,
+): Promise<SupplierVerificationForFreeRequest | null> => {
+  const rows = await tx.$queryRaw<
+    {
+      verification_status: SupplierVerificationStatus;
+      active_submission_id: string | null;
+    }[]
+  >`
+    SELECT "verification_status", "active_submission_id"
+    FROM "supplier_profiles"
+    WHERE "user_id" = ${userId}
+    FOR SHARE
+  `;
+
+  const row = rows.at(0);
+
+  if (row === undefined) {
+    return null;
+  }
+
+  return {
+    verificationStatus: row.verification_status,
+    hasActiveSubmission: row.active_submission_id !== null,
+  };
+};
+
 const formatSubmission = (row: {
   id: string;
   submissionType: "initial" | "revision";
