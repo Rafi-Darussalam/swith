@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { DomainError } from "@/lib/errors";
+import { hashIdentifier } from "@/lib/logger";
 import { listingService } from "@/modules/listing/listing-service";
 
 import {
@@ -21,6 +22,7 @@ const REGENCY_ID = `u5r-${RUN_TAG}`;
 const DISTRICT_ID = `u5d-${RUN_TAG}`;
 const LISTING_IDS: string[] = [];
 const REQUESTER_IDS = [REQUESTER_A, REQUESTER_B];
+const COOLDOWN_BUCKET_KEY = `free-request:create:user:${hashIdentifier(REQUESTER_A)}`;
 
 const createFreeListing = async (stockQuantity = 8, title = "US505 test listing") => {
   const prisma = getTestPrisma();
@@ -168,6 +170,10 @@ describe("Requester Free Requests (integration, US505 / PostgreSQL)", () => {
         whatsappNumber: "6281234567891",
       })),
     });
+
+    await prisma.rateLimitBucket.deleteMany({
+      where: { bucketKey: COOLDOWN_BUCKET_KEY },
+    });
   });
 
   afterAll(async () => {
@@ -180,6 +186,9 @@ describe("Requester Free Requests (integration, US505 / PostgreSQL)", () => {
           { entityId: { in: LISTING_IDS } },
         ],
       },
+    });
+    await prisma.rateLimitBucket.deleteMany({
+      where: { bucketKey: COOLDOWN_BUCKET_KEY },
     });
     await prisma.freeRequestStatusHistory.deleteMany({
       where: { freeRequest: { supplierUserId: SUPPLIER_USER_ID } },
@@ -198,6 +207,33 @@ describe("Requester Free Requests (integration, US505 / PostgreSQL)", () => {
     await prisma.district.deleteMany({ where: { id: DISTRICT_ID } });
     await prisma.regency.deleteMany({ where: { id: REGENCY_ID } });
     await disconnectTestPrisma();
+  });
+
+  it("returns only the authenticated requester's rows and hides another owner's request on cancellation", async () => {
+    const listing = await createFreeListing();
+    const ownRequest = await createPendingRequest(listing.id, REQUESTER_A, 1);
+    const otherRequest = await createPendingRequest(listing.id, REQUESTER_B, 1);
+
+    const result = await getRequesterFreeRequests({
+      userId: REQUESTER_A,
+      role: "peminta",
+    });
+
+    expect(result.map((item) => item.id)).toContain(ownRequest.id);
+    expect(result.map((item) => item.id)).not.toContain(otherRequest.id);
+
+    await expect(
+      freeRequestService.cancelFreeRequest(
+        { userId: REQUESTER_A, role: "peminta" },
+        otherRequest.id,
+        "integration-us505-owner-mismatch",
+      ),
+    ).rejects.toMatchObject({ code: "NOT_FOUND", httpStatus: 404 });
+
+    const unchanged = await getTestPrisma().freeRequest.findUniqueOrThrow({
+      where: { id: otherRequest.id },
+    });
+    expect(unchanged.status).toBe("pending");
   });
 
   it("reconciles expiry on read and persists exactly one system history and notification", async () => {
