@@ -20,6 +20,12 @@ import {
   initiatePaymentInputSchema,
 } from "@/features/order/initiate-payment";
 import { auth } from "@/lib/auth";
+import {
+  createOrderDispute,
+  createOrderDisputeInputSchema,
+  decideOrderDispute,
+  decideOrderDisputeInputSchema,
+} from "@/features/order/order-dispute";
 
 export type ActionResult<T> =
   | { ok: true; data: T }
@@ -213,6 +219,133 @@ export const confirmOrderReceiptAction = async (
 
     return {
       ok: false,
+      error: {
+        code: "INTERNAL_ERROR",
+        message: "Terjadi kesalahan pada server.",
+      },
+    };
+  }
+};
+
+export const createOrderDisputeAction = async (rawInput: unknown) => {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
+  if (session === null) {
+    return {
+      ok: false as const,
+      error: {
+        code: "UNAUTHENTICATED",
+        message: "Silakan login terlebih dahulu.",
+      },
+    };
+  }
+
+  const parsed = createOrderDisputeInputSchema.safeParse(rawInput);
+
+  if (!parsed.success) {
+    return {
+      ok: false as const,
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Alasan laporan masalah minimal 10 karakter.",
+      },
+    };
+  }
+
+  try {
+    const data = await createOrderDispute({
+      requesterUserId: session.user.id,
+      orderId: parsed.data.orderId,
+      reason: parsed.data.reason,
+    });
+
+    revalidatePath(`/orders/${parsed.data.orderId}`);
+    revalidatePath("/admin/disputes");
+
+    return { ok: true as const, data };
+  } catch (error) {
+    if (error instanceof OrderDomainError) {
+      return {
+        ok: false as const,
+        error: {
+          code: error.code,
+          message: error.message,
+          details: error.details,
+        },
+      };
+    }
+
+    return {
+      ok: false as const,
+      error: {
+        code: "INTERNAL_ERROR",
+        message: "Terjadi kesalahan pada server.",
+      },
+    };
+  }
+};
+
+export const decideOrderDisputeAction = async (rawInput: unknown) => {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
+  if (session === null) {
+    return {
+      ok: false as const,
+      error: {
+        code: "UNAUTHENTICATED",
+        message: "Silakan login terlebih dahulu.",
+      },
+    };
+  }
+
+  const parsed = decideOrderDisputeInputSchema.safeParse(rawInput);
+
+  if (!parsed.success) {
+    return {
+      ok: false as const,
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Data keputusan sengketa tidak valid.",
+      },
+    };
+  }
+
+  try {
+    const userRole =
+      "role" in session.user && typeof session.user.role === "string"
+        ? session.user.role
+        : undefined;
+
+    const data = await decideOrderDispute({
+      adminUserId: session.user.id,
+      role: userRole,
+      orderId: parsed.data.orderId,
+      decision: parsed.data.decision,
+      decisionNote: parsed.data.decisionNote,
+    });
+
+    revalidatePath("/admin/disputes");
+    revalidatePath(`/orders/${parsed.data.orderId}`);
+
+    return { ok: true as const, data };
+  } catch (error) {
+    if (error instanceof OrderDomainError) {
+      return {
+        ok: false as const,
+        error: {
+          code: error.code,
+          message: error.message,
+          details: error.details,
+        },
+      };
+    }
+
+    return {
+      ok: false as const,
       error: {
         code: "INTERNAL_ERROR",
         message: "Terjadi kesalahan pada server.",
