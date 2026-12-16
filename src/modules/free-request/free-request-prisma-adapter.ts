@@ -12,6 +12,10 @@ import {
   findSupplierVerificationForFreeRequest,
   lockRequesterProfileForFreeRequest,
 } from "@/modules/profile";
+import {
+  createFreeRequestIncomingNotification,
+  createFreeRequestStatusNotification,
+} from "@/modules/notification/notification-prisma-adapter";
 
 import { createFreeRequestService } from "./free-request-service";
 import type {
@@ -36,8 +40,10 @@ const createPrismaUnitOfWork = (
     cutoff,
     expiredAt,
   }) => {
-    const staleRows = await tx.$queryRaw<{ id: string }[]>`
-      SELECT "id"
+    const staleRows = await tx.$queryRaw<
+      { id: string; listing_title_snapshot: string }[]
+    >`
+      SELECT "id", "listing_title_snapshot"
       FROM "free_requests"
       WHERE
         "status" = 'pending'
@@ -80,6 +86,24 @@ const createPrismaUnitOfWork = (
         createdAt: expiredAt,
       })),
     });
+
+    const listingTitlesByRequestId = new Map(
+      staleRows.map((request) => [request.id, request.listing_title_snapshot]),
+    );
+    for (const request of transitioned) {
+      const listingTitleSnapshot = listingTitlesByRequestId.get(request.id);
+      if (listingTitleSnapshot === undefined) {
+        throw new Error("Expired free-request snapshot was not found");
+      }
+
+      await createFreeRequestStatusNotification(tx, {
+        freeRequestId: request.id,
+        recipientUserId: request.requesterUserId,
+        listingTitleSnapshot,
+        status: "expired",
+        createdAt: expiredAt,
+      });
+    }
 
     return transitioned.length;
   },
@@ -167,8 +191,12 @@ const createPrismaUnitOfWork = (
       },
     });
 
-    // US504 integration point: write/aggregate the supplier incoming-request
-    // notification here, inside this transaction, after request + history.
+    await createFreeRequestIncomingNotification(tx, {
+      recipientUserId: requestListing.supplierUserId,
+      listingId: requestListing.id,
+      listingTitleSnapshot: requestListing.title,
+      createdAt,
+    });
     return {
       id: created.id,
       listingId: created.listingId,
@@ -222,6 +250,8 @@ const withPrismaApprovalUnitOfWork = async <T>(
           id: string;
           listing_id: string;
           supplier_user_id: string;
+          requester_user_id: string;
+          listing_title_snapshot: string;
           quantity: number;
           status: FreeRequestForApproval["status"];
           expires_at: Date;
@@ -231,6 +261,8 @@ const withPrismaApprovalUnitOfWork = async <T>(
           "id",
           "listing_id",
           "supplier_user_id",
+          "requester_user_id",
+          "listing_title_snapshot",
           "quantity",
           "status",
           "expires_at"
@@ -268,7 +300,21 @@ const withPrismaApprovalUnitOfWork = async <T>(
             data: { decidedAt, updatedAt: decidedAt },
           });
 
-          return transitioned.length === 1;
+          if (transitioned.length !== 1) {
+            return false;
+          }
+          if (row === undefined) {
+            throw new Error("Approved free-request snapshot was not found");
+          }
+
+          await createFreeRequestStatusNotification(tx, {
+            freeRequestId,
+            recipientUserId: row.requester_user_id,
+            listingTitleSnapshot: row.listing_title_snapshot,
+            status: "approved",
+            createdAt: decidedAt,
+          });
+          return true;
         },
         rejectPendingRequest: async (rejectionReason, decidedAt) => {
           const transitioned = await transitionFreeRequests(tx, {
@@ -278,7 +324,22 @@ const withPrismaApprovalUnitOfWork = async <T>(
             data: { rejectionReason, decidedAt, updatedAt: decidedAt },
           });
 
-          return transitioned.length === 1;
+          if (transitioned.length !== 1) {
+            return false;
+          }
+          if (row === undefined) {
+            throw new Error("Rejected free-request snapshot was not found");
+          }
+
+          await createFreeRequestStatusNotification(tx, {
+            freeRequestId,
+            recipientUserId: row.requester_user_id,
+            listingTitleSnapshot: row.listing_title_snapshot,
+            status: "rejected",
+            createdAt: decidedAt,
+            rejectionReason,
+          });
+          return true;
         },
         cancelApprovedRequest: async (cancelledAt) => {
           const transitioned = await transitionFreeRequests(tx, {
@@ -288,7 +349,21 @@ const withPrismaApprovalUnitOfWork = async <T>(
             data: { cancelledAt, updatedAt: cancelledAt },
           });
 
-          return transitioned.length === 1;
+          if (transitioned.length !== 1) {
+            return false;
+          }
+          if (row === undefined) {
+            throw new Error("Cancelled free-request snapshot was not found");
+          }
+
+          await createFreeRequestStatusNotification(tx, {
+            freeRequestId,
+            recipientUserId: row.requester_user_id,
+            listingTitleSnapshot: row.listing_title_snapshot,
+            status: "cancelled_by_supplier",
+            createdAt: cancelledAt,
+          });
+          return true;
         },
         restoreListingStock: async (params) => {
           if (listing === null) {
@@ -308,7 +383,21 @@ const withPrismaApprovalUnitOfWork = async <T>(
             data: { decidedAt: expiredAt, updatedAt: expiredAt },
           });
 
-          return transitioned.length === 1;
+          if (transitioned.length !== 1) {
+            return false;
+          }
+          if (row === undefined) {
+            throw new Error("Expired free-request snapshot was not found");
+          }
+
+          await createFreeRequestStatusNotification(tx, {
+            freeRequestId,
+            recipientUserId: row.requester_user_id,
+            listingTitleSnapshot: row.listing_title_snapshot,
+            status: "expired",
+            createdAt: expiredAt,
+          });
+          return true;
         },
         createStatusHistory: async (params) => {
           await tx.freeRequestStatusHistory.create({

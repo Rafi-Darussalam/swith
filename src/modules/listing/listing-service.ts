@@ -4,6 +4,7 @@ import type { Prisma } from "@/generated/prisma/client";
 
 import { DomainError } from "@/lib/errors";
 import { logSecurityEvent } from "@/lib/logger";
+import { createFreeRequestStatusNotification } from "@/modules/notification/notification-prisma-adapter";
 import { transitionFreeRequests } from "@/modules/free-request/free-request-transition";
 import type { SecurityLogEntry } from "@/lib/logger";
 import type {
@@ -1192,18 +1193,16 @@ export const listingService = createListingService({
           })),
         });
 
-        await tx.notification.createMany({
-          data: transitionedRequests.map((request) => ({
+        for (const request of transitionedRequests) {
+          await createFreeRequestStatusNotification(tx, {
+            freeRequestId: request.id,
             recipientUserId: request.requesterUserId,
-            category: "free_request_rejected",
-            entityType: "free_request",
-            entityId: request.id,
-            dedupKey: `free_request:${request.id}:rejected_by_close`,
-            title: "Permintaan Ditolak",
-            body: `Permintaan Anda untuk "${listingTitle}" ditolak otomatis karena postingan ditutup oleh pemasok.`,
-          })),
-          skipDuplicates: true,
-        });
+            listingTitleSnapshot: listingTitle,
+            status: "rejected",
+            createdAt: now,
+            rejectionReason: SYSTEM_CLOSE_REJECTION_REASON,
+          });
+        }
       }
 
       return {

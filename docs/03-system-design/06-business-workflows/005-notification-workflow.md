@@ -20,3 +20,11 @@
 
 - Seluruh isi notifikasi ditampilkan sebagai teks biasa (`SR-029`), **tidak pernah memuat nomor WhatsApp** (`SR-051`), dan **tidak memuat token/detail instrumen pembayaran** (`SR-404-01`).
 - Daftar notifikasi dibaca melalui `GET /api/v1/notifications` (TanStack Query, `Cache-Control: no-store, private`), sedangkan aksi tandai dibaca menggunakan Server Actions (`markNotificationReadAction` / `markAllNotificationsReadAction`, dengan _optimistic update_ terbatas per `ADR-012`) yang hanya dapat diakses pemiliknya dan dilindungi Origin check (`SR-035`, `SR-402-01`).
+
+## 3. Batas Implementasi US504
+
+- Pembuatan notifikasi permintaan masuk memakai PostgreSQL upsert terhadap partial unique index `uq_notif_unread_free_req_per_listing`; agregasi hanya mengenai notifikasi yang belum dibaca dan tidak mengubah `created_at`.
+- Notifikasi status menggunakan kunci deterministik `free_request:<id>:<status>` dan dibuat di dalam transaksi yang sama dengan status history serta mutasi stok terkait.
+- Route GET membatasi penerima ke sesi server, menggunakan pagination `page`/ `limit`, mengurutkan `updated_at DESC, id DESC`, dan menghitung semua notifikasi belum dibaca milik penerima di luar halaman aktif.
+- Kontak WhatsApp dan snapshot kontak tidak menjadi bagian dari konten maupun respons notifikasi.
+- US408 (event notifikasi transaksi berbayar) tidak diimplementasikan dalam pekerjaan US504.
