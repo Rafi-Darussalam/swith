@@ -2,7 +2,9 @@ import { prisma } from "@/lib/prisma";
 import { logSecurityEvent } from "@/lib/logger";
 
 import { createFreeRequestContactService } from "./free-request-contact-service";
-import type { FindApprovedFreeRequestContactParams } from "./free-request-contact-service";
+import type {
+  FindApprovedFreeRequestContactParams,
+} from "./free-request-contact-service";
 
 const findApprovedContact = async ({
   freeRequestId,
@@ -42,7 +44,9 @@ const findApprovedContact = async ({
       request.supplier.supplierProfile?.activeSubmission;
 
     if (activeSubmission === null || activeSubmission === undefined) {
-      throw new Error("Approved free request supplier has no active submission");
+      throw new Error(
+        "Approved free request supplier has no active submission",
+      );
     }
 
     return {

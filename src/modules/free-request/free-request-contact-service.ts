@@ -72,6 +72,27 @@ const createInvalidStateError = () =>
 export const createFreeRequestContactService = (
   deps: FreeRequestContactServiceDependencies,
 ) => {
+  const logDeniedAccess = (
+    actor: FreeRequestActor,
+    requestId: string,
+    freeRequestId: string,
+    reason: string,
+    status?: FreeRequestContactAuthorizationRecord["status"],
+  ) => {
+    deps.logSecurityEvent({
+      component: "free-request",
+      actorId: actor.userId,
+      event: `free_request.contact.${reason}`,
+      outcome: "denied",
+      requestId,
+      details: {
+        freeRequestId,
+        role: actor.role,
+        ...(status === undefined ? {} : { status }),
+      },
+    });
+  };
+
   const getFreeRequestContact = async (
     actor: FreeRequestActor,
     freeRequestId: string,
@@ -113,6 +134,13 @@ export const createFreeRequestContactService = (
       const request = await deps.findContactAuthorization(parsedId.data);
 
       if (request === null) {
+        logDeniedAccess(
+          actor,
+          requestId,
+          parsedId.data,
+          "not_found",
+        );
+
         throw createNotFoundError();
       }
 
@@ -122,22 +150,25 @@ export const createFreeRequestContactService = (
           : request.supplierUserId === actor.userId;
 
       if (!isOwner) {
-        deps.logSecurityEvent({
-          component: "free-request",
-          actorId: actor.userId,
-          event: "free_request.contact.forbidden_owner",
-          outcome: "denied",
+        logDeniedAccess(
+          actor,
           requestId,
-          details: {
-            freeRequestId: parsedId.data,
-            role: actor.role,
-          },
-        });
+          parsedId.data,
+          "forbidden_owner",
+        );
 
         throw createNotFoundError();
       }
 
       if (request.status !== "approved") {
+        logDeniedAccess(
+          actor,
+          requestId,
+          parsedId.data,
+          "invalid_state",
+          request.status,
+        );
+
         throw createInvalidStateError();
       }
 
@@ -151,6 +182,13 @@ export const createFreeRequestContactService = (
       });
 
       if (contact === null) {
+        logDeniedAccess(
+          actor,
+          requestId,
+          parsedId.data,
+          "invalid_state",
+        );
+
         throw createInvalidStateError();
       }
 

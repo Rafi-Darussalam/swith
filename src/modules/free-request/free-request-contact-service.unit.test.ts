@@ -39,8 +39,10 @@ const createHarness = (
   options: {
     request?: FreeRequestContactAuthorizationRecord | null;
     contact?: FreeRequestContactRecord | null;
-    findContactAuthorization?: FreeRequestContactServiceDependencies["findContactAuthorization"];
-    findApprovedContact?: FreeRequestContactServiceDependencies["findApprovedContact"];
+    findContactAuthorization?:
+      FreeRequestContactServiceDependencies["findContactAuthorization"];
+    findApprovedContact?:
+      FreeRequestContactServiceDependencies["findApprovedContact"];
   } = {},
 ) => {
   const state = {
@@ -84,7 +86,7 @@ const createHarness = (
 };
 
 describe("createFreeRequestContactService.getFreeRequestContact (US503)", () => {
-  it("returns the supplier active-contact projection to the owning requester", async () => {
+  it("returns supplier contact to the owning requester", async () => {
     const { service, state } = createHarness();
 
     await expect(
@@ -133,7 +135,7 @@ describe("createFreeRequestContactService.getFreeRequestContact (US503)", () => 
     expect(state.contactCalls).toHaveLength(1);
   });
 
-  it("reuses the existing WhatsApp normalizer for Indonesian local input", () => {
+  it("reuses the existing WhatsApp normalizer", () => {
     expect(normalizeWhatsappNumber("0812-3456-7890")).toBe(REQUESTER_NUMBER);
   });
 
@@ -155,7 +157,7 @@ describe("createFreeRequestContactService.getFreeRequestContact (US503)", () => 
     expect(state.contactCalls).toHaveLength(0);
   });
 
-  it("rejects Admin and records the forbidden role without querying contacts", async () => {
+  it("rejects Admin and logs the forbidden role without querying", async () => {
     const { service, state } = createHarness();
 
     await expect(
@@ -188,7 +190,7 @@ describe("createFreeRequestContactService.getFreeRequestContact (US503)", () => 
     expect(state.contactCalls).toHaveLength(0);
   });
 
-  it("returns NOT_FOUND for an unknown request", async () => {
+  it("returns NOT_FOUND for an unknown request and logs the denial", async () => {
     const { service, state } = createHarness({ request: null });
 
     await expect(
@@ -196,6 +198,10 @@ describe("createFreeRequestContactService.getFreeRequestContact (US503)", () => 
     ).rejects.toMatchObject({ code: "NOT_FOUND", httpStatus: 404 });
 
     expect(state.contactCalls).toHaveLength(0);
+    expect(state.events.at(-1)).toMatchObject({
+      event: "free_request.contact.not_found",
+      outcome: "denied",
+    });
   });
 
   it("hides requests owned by another requester or supplier", async () => {
@@ -234,26 +240,34 @@ describe("createFreeRequestContactService.getFreeRequestContact (US503)", () => 
     "cancelled",
     "expired",
     "cancelled_by_supplier",
-  ] as const)("does not return contact while request status is %s", async (status) => {
-    const { service, state } = createHarness({
-      request: { ...APPROVED_REQUEST, status },
-    });
+  ] as const)(
+    "does not return contact while request status is %s",
+    async (status) => {
+      const { service, state } = createHarness({
+        request: { ...APPROVED_REQUEST, status },
+      });
 
-    await expect(
-      service.getFreeRequestContact(
-        REQUESTER,
-        REQUEST_ID,
-        `contact-${status}`,
-      ),
-    ).rejects.toMatchObject({
-      code: "INVALID_STATE_TRANSITION",
-      httpStatus: 409,
-    });
+      await expect(
+        service.getFreeRequestContact(
+          REQUESTER,
+          REQUEST_ID,
+          `contact-${status}`,
+        ),
+      ).rejects.toMatchObject({
+        code: "INVALID_STATE_TRANSITION",
+        httpStatus: 409,
+      });
 
-    expect(state.contactCalls).toHaveLength(0);
-  });
+      expect(state.contactCalls).toHaveLength(0);
+      expect(state.events.at(-1)).toMatchObject({
+        event: "free_request.contact.invalid_state",
+        outcome: "denied",
+        details: { status },
+      });
+    },
+  );
 
-  it("rechecks approved status in the final contact lookup to handle concurrent cancellation", async () => {
+  it("rechecks approved status to handle concurrent cancellation", async () => {
     const { service, state } = createHarness({
       findApprovedContact: async () => null,
     });
@@ -270,6 +284,10 @@ describe("createFreeRequestContactService.getFreeRequestContact (US503)", () => 
     });
 
     expect(state.contactCalls).toHaveLength(1);
+    expect(state.events.at(-1)).toMatchObject({
+      event: "free_request.contact.invalid_state",
+      outcome: "denied",
+    });
   });
 
   it("maps unexpected persistence errors to a safe internal error", async () => {
@@ -294,7 +312,7 @@ describe("createFreeRequestContactService.getFreeRequestContact (US503)", () => 
     expect(JSON.stringify(state.events)).not.toContain("6289876543210");
   });
 
-  it("rejects invalid persisted WhatsApp numbers and does not log contact data", async () => {
+  it("rejects invalid persisted numbers without logging contact data", async () => {
     const invalidContact = {
       counterpartyName: "Sensitive Business Name",
       whatsappNumber: "https://evil.example",
@@ -313,7 +331,7 @@ describe("createFreeRequestContactService.getFreeRequestContact (US503)", () => 
     expect(JSON.stringify(state.events)).not.toContain("https://evil.example");
   });
 
-  it("does not include names, numbers, or WhatsApp URLs in structured logs", async () => {
+  it("does not log contact PII", async () => {
     const { service, state } = createHarness();
 
     await service.getFreeRequestContact(
