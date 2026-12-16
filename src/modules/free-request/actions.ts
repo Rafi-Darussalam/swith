@@ -8,6 +8,7 @@ import type { ActionResult } from "@/lib/errors";
 import {
   approveFreeRequestSchema,
   cancelFreeRequestApprovalSchema,
+  cancelFreeRequestSchema,
   createFreeRequestSchema,
   rejectFreeRequestSchema,
 } from "@/shared/schemas/free-request";
@@ -17,9 +18,13 @@ import type {
   ApprovedFreeRequestOutput,
   CancelledFreeRequestApprovalOutput,
   RejectedFreeRequestOutput,
+  RequesterCancelledFreeRequestOutput,
   FreeRequestOutput,
 } from "./free-request-service";
 
+type CancelFreeRequestActionInput = z.input<
+  typeof cancelFreeRequestSchema
+>;
 type CreateFreeRequestActionInput = z.input<typeof createFreeRequestSchema>;
 type ApproveFreeRequestActionInput = z.input<typeof approveFreeRequestSchema>;
 type RejectFreeRequestActionInput = z.input<typeof rejectFreeRequestSchema>;
@@ -148,3 +153,33 @@ export const cancelFreeRequestApprovalAction = async (
   // The caller should invalidate ["listings", listingId, "my-request-status"].
   return result;
 };
+
+
+export const cancelFreeRequestAction = async (
+  input: CancelFreeRequestActionInput,
+): Promise<ActionResult<RequesterCancelledFreeRequestOutput>> => {
+  const result: ActionResult<RequesterCancelledFreeRequestOutput> =
+    await executeSafeAction(
+      {
+        actionName: "cancelFreeRequest",
+        roles: ["peminta"],
+        schema: cancelFreeRequestSchema,
+        handler: async ({ actor, input: validInput, requestId }) =>
+          await freeRequestService.cancelFreeRequest(
+            actor,
+            validInput.freeRequestId,
+            requestId,
+          ),
+      },
+      input,
+    );
+
+  if (result.ok) {
+    revalidatePath("/free-requests");
+  }
+
+  // TanStack Query is browser-owned. The caller should invalidate
+  // ["listings", result.data.listingId, "my-request-status"] after success.
+  return result;
+};
+
