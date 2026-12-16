@@ -245,7 +245,6 @@ describe("Free Request rejection (integration, US502 Stage 3)", () => {
     expect(notifications[0]?.body).not.toContain("6281234567890");
   });
 
-
   it("expires an overdue request and notifies its requester before returning EXPIRED", async () => {
     const prisma = getTestPrisma();
     const listing = await createFreeListing(4);
