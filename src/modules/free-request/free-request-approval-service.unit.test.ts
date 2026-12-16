@@ -24,6 +24,7 @@ const REQUEST = {
   id: "0193d8b4-7c2a-7b10-9e4f-1a2b3c4d5e70",
   listingId: LISTING.id,
   supplierUserId: SUPPLIER.userId,
+  requesterUserId: "requester-1",
   quantity: 3,
   status: "pending" as const,
   expiresAt: new Date("2026-12-20T10:00:00.000Z"),
@@ -65,6 +66,7 @@ const createHarness = (
       state.expiredCalls.push(expiredAt);
       return true;
     },
+    cancelPendingRequest: async () => false,
     createStatusHistory: async (params) => {
       state.historyCalls.push(params);
     },
