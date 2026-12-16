@@ -238,6 +238,18 @@ describe("Free Request creation (integration, US501)", () => {
 
     expect(pendingCount).toBe(20);
     expect(listing.stockQuantity).toBe(3);
+    const incomingNotifications = await prisma.notification.findMany({
+      where: {
+        recipientUserId: SUPPLIER_USER_ID,
+        category: "free_request_incoming",
+        entityType: "listing",
+        entityId: LISTING_ID,
+        isRead: false,
+      },
+    });
+    expect(incomingNotifications).toHaveLength(1);
+    expect(incomingNotifications[0]?.aggregatedCount).toBe(20);
+    expect(incomingNotifications[0]?.body).not.toContain("6281234567890");
   }, 90_000);
 
   it("allows one pending request for a requester/listing pair under concurrent submissions", async () => {
@@ -432,6 +444,15 @@ describe("Free Request creation (integration, US501)", () => {
       toStatus: "expired",
       systemReason: "request_expired",
     });
+    const expiryNotifications = await prisma.notification.findMany({
+      where: {
+        recipientUserId: requesterUserId,
+        entityType: "free_request",
+        entityId: staleRequest.id,
+      },
+    });
+    expect(expiryNotifications).toHaveLength(1);
+    expect(expiryNotifications[0]?.category).toBe("free_request_expired");
   });
 
   it("does not apply cancellation cooldown to rejected, expired, or supplier-cancelled requests", async () => {

@@ -604,5 +604,14 @@ describe("Free Request supplier approval cancellation (integration, US502 Stage 
     expect(updatedRequest.status).toBe("approved");
     expect(updatedRequest.cancelledAt).toBeNull();
     expect(historyCount).toBe(0);
+    const notificationCount = await prisma.notification.count({
+      where: {
+        recipientUserId: REQUESTER_USER_IDS[3]!,
+        entityType: "free_request",
+        entityId: request.id,
+        category: "free_request_cancelled_by_supplier",
+      },
+    });
+    expect(notificationCount).toBe(0);
   });
 });
