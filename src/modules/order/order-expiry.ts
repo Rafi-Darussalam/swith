@@ -8,7 +8,13 @@ import type { LockedListingRecord } from "@/modules/listing/listing-stock";
 export const ORDER_PAYMENT_EXPIRED_CANCEL_REASON =
   "Batas waktu pembayaran (60 menit) telah berakhir.";
 
-export interface OverduePendingOrderRecord {
+export const ORDER_MANUAL_CANCEL_DEFAULT_REASON =
+  "Dibatalkan oleh Peminta sebelum pembayaran.";
+
+export const ORDER_PAYMENT_FAILED_CANCEL_REASON =
+  "Pembayaran gagal di penyedia pembayaran.";
+
+export interface PendingOrderCancellationRecord {
   id: string;
   orderCode: string;
   listingId: string;
@@ -18,39 +24,67 @@ export interface OverduePendingOrderRecord {
   listingTitleSnapshot: string;
 }
 
-export const expireOverduePendingOrderTx = async (
+export type OverduePendingOrderRecord = PendingOrderCancellationRecord;
+
+export const cancelPendingOrderTx = async (
   tx: Prisma.TransactionClient,
   params: {
-    order: OverduePendingOrderRecord;
+    order: PendingOrderCancellationRecord;
     now: Date;
+    cancelReason: string;
+    paymentTxNextStatus: "expired" | "failed";
+    requireExpired?: boolean;
+    notificationTitle?: string;
+    requesterNotificationBody?: string;
+    supplierNotificationBody?: string;
   },
 ) => {
-  const { order, now } = params;
+  const { order, now, cancelReason, paymentTxNextStatus } = params;
 
   const updated = await tx.order.updateMany({
     where: {
       id: order.id,
       status: "pending_payment",
-      paymentExpiresAt: { lte: now },
+      ...(params.requireExpired === true
+        ? { paymentExpiresAt: { lte: now } }
+        : {}),
     },
     data: {
       status: "cancelled",
       cancelledAt: now,
-      cancelReason: ORDER_PAYMENT_EXPIRED_CANCEL_REASON,
+      cancelReason,
     },
   });
 
   if (updated.count === 0) {
     return {
-      expired: false,
+      cancelled: false,
       updatedListing: null as LockedListingRecord | null,
     };
   }
+
+  await tx.paymentTransaction.updateMany({
+    where: {
+      orderId: order.id,
+      status: "initiated",
+    },
+    data: {
+      status: paymentTxNextStatus,
+    },
+  });
 
   const updatedListing = await restoreListingStockTx(tx, {
     listingId: order.listingId,
     quantity: order.quantity,
   });
+
+  const title = params.notificationTitle ?? "Pesanan Dibatalkan";
+  const requesterBody =
+    params.requesterNotificationBody ??
+    `Pesanan ${order.orderCode} untuk "${order.listingTitleSnapshot}" telah dibatalkan.`;
+  const supplierBody =
+    params.supplierNotificationBody ??
+    `Pesanan ${order.orderCode} untuk "${order.listingTitleSnapshot}" telah dibatalkan dan stok telah dikembalikan.`;
 
   await tx.notification.createMany({
     data: [
@@ -60,8 +94,8 @@ export const expireOverduePendingOrderTx = async (
         entityType: "order",
         entityId: order.id,
         dedupKey: `order:${order.id}:cancelled:requester`,
-        title: "Pesanan Dibatalkan Otomatis",
-        body: `Pesanan ${order.orderCode} untuk "${order.listingTitleSnapshot}" dibatalkan otomatis karena melewati batas waktu pembayaran.`,
+        title,
+        body: requesterBody,
       },
       {
         recipientUserId: order.supplierUserId,
@@ -69,16 +103,40 @@ export const expireOverduePendingOrderTx = async (
         entityType: "order",
         entityId: order.id,
         dedupKey: `order:${order.id}:cancelled:supplier`,
-        title: "Pesanan Dibatalkan Otomatis",
-        body: `Pesanan ${order.orderCode} untuk "${order.listingTitleSnapshot}" dibatalkan otomatis karena melewati batas waktu pembayaran dan stok telah dikembalikan.`,
+        title,
+        body: supplierBody,
       },
     ],
     skipDuplicates: true,
   });
 
   return {
-    expired: true,
+    cancelled: true,
     updatedListing,
+  };
+};
+
+export const expireOverduePendingOrderTx = async (
+  tx: Prisma.TransactionClient,
+  params: {
+    order: OverduePendingOrderRecord;
+    now: Date;
+  },
+) => {
+  const result = await cancelPendingOrderTx(tx, {
+    order: params.order,
+    now: params.now,
+    cancelReason: ORDER_PAYMENT_EXPIRED_CANCEL_REASON,
+    paymentTxNextStatus: "expired",
+    requireExpired: true,
+    notificationTitle: "Pesanan Dibatalkan Otomatis",
+    requesterNotificationBody: `Pesanan ${params.order.orderCode} untuk "${params.order.listingTitleSnapshot}" dibatalkan otomatis karena melewati batas waktu pembayaran.`,
+    supplierNotificationBody: `Pesanan ${params.order.orderCode} untuk "${params.order.listingTitleSnapshot}" dibatalkan otomatis karena melewati batas waktu pembayaran dan stok telah dikembalikan.`,
+  });
+
+  return {
+    expired: result.cancelled,
+    updatedListing: result.updatedListing,
   };
 };
 

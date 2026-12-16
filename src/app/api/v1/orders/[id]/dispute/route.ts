@@ -1,18 +1,26 @@
+import { randomUUID } from "node:crypto";
+
 import { headers } from "next/headers";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { getOrderDispute } from "@/features/order/order-dispute";
-import { OrderDomainError } from "@/features/order/create-order";
 import { auth } from "@/lib/auth";
+import { DomainError } from "@/lib/errors";
+import { prisma } from "@/lib/prisma";
+import { getOrderDispute } from "@/modules/order/dispute-service";
 
 const orderIdSchema = z.uuid();
+
+const PRIVATE_NO_STORE_HEADERS = {
+  "Cache-Control": "no-store, private",
+} as const;
 
 export const GET = async (
   _request: NextRequest,
   context: { params: Promise<{ id: string }> },
 ) => {
+  const requestId = randomUUID();
   const session = await auth.api.getSession({
     headers: await headers(),
   });
@@ -25,7 +33,24 @@ export const GET = async (
           message: "Silakan login terlebih dahulu.",
         },
       },
-      { status: 401 },
+      { status: 401, headers: PRIVATE_NO_STORE_HEADERS },
+    );
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: { role: true },
+  });
+
+  if (user === null) {
+    return NextResponse.json(
+      {
+        error: {
+          code: "UNAUTHENTICATED",
+          message: "Sesi tidak valid. Silakan login kembali.",
+        },
+      },
+      { status: 401, headers: PRIVATE_NO_STORE_HEADERS },
     );
   }
 
@@ -40,41 +65,31 @@ export const GET = async (
           message: "Format ID pesanan tidak valid.",
         },
       },
-      { status: 400 },
+      { status: 400, headers: PRIVATE_NO_STORE_HEADERS },
     );
   }
 
   try {
-    const userRole =
-      "role" in session.user && typeof session.user.role === "string"
-        ? session.user.role
-        : undefined;
-
-    const data = await getOrderDispute({
-      userId: session.user.id,
-      role: userRole,
-      orderId: parsedId.data,
-    });
+    const data = await getOrderDispute(
+      { userId: session.user.id, role: user.role },
+      parsedId.data,
+      { requestId },
+    );
 
     return NextResponse.json(
       { data },
-      {
-        status: 200,
-        headers: {
-          "Cache-Control": "no-store, private",
-        },
-      },
+      { status: 200, headers: PRIVATE_NO_STORE_HEADERS },
     );
   } catch (error) {
-    if (error instanceof OrderDomainError) {
+    if (error instanceof DomainError) {
       return NextResponse.json(
         {
           error: {
             code: error.code,
-            message: error.message,
+            message: error.safeMessage,
           },
         },
-        { status: error.httpStatus },
+        { status: error.httpStatus, headers: PRIVATE_NO_STORE_HEADERS },
       );
     }
 
@@ -85,7 +100,7 @@ export const GET = async (
           message: "Terjadi kesalahan pada server.",
         },
       },
-      { status: 500 },
+      { status: 500, headers: PRIVATE_NO_STORE_HEADERS },
     );
   }
 };

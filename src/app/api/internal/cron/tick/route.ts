@@ -1,15 +1,27 @@
+import { randomUUID } from "node:crypto";
+
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
+import { logSecurityEvent } from "@/lib/logger";
 import {
-  retryPendingSettlements,
+  runCronTick,
   verifyInternalCronSecret,
-} from "@/features/order/settlement-retry";
+} from "@/modules/order/cron-service";
 
 export const POST = async (request: NextRequest) => {
+  const requestId = randomUUID();
   const cronSecret = request.headers.get("x-cron-secret");
 
   if (!verifyInternalCronSecret(cronSecret)) {
+    logSecurityEvent({
+      component: "cron",
+      actorId: "anonymous",
+      event: "cron_tick.unauthorized",
+      outcome: "denied",
+      requestId,
+    });
+
     return NextResponse.json(
       {
         error: {
@@ -22,10 +34,21 @@ export const POST = async (request: NextRequest) => {
   }
 
   try {
-    const result = await retryPendingSettlements();
+    const result = await runCronTick({ requestId });
 
     return NextResponse.json({ data: result }, { status: 200 });
-  } catch {
+  } catch (error) {
+    logSecurityEvent({
+      component: "cron",
+      actorId: "system",
+      event: "cron_tick.internal_error",
+      outcome: "error",
+      requestId,
+      details: {
+        errorName: error instanceof Error ? error.name : "UnknownError",
+      },
+    });
+
     return NextResponse.json(
       {
         error: {

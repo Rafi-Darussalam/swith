@@ -154,6 +154,25 @@ const isUniquePendingOrderViolation = (error: unknown) => {
   return message.includes("uq_order_one_pending_per_requester_listing");
 };
 
+const isUniqueOrderCodeViolation = (error: unknown) => {
+  if (typeof error !== "object" || error === null) {
+    return false;
+  }
+
+  const code = "code" in error ? error.code : undefined;
+
+  if (code !== "P2002" && code !== "23505") {
+    return false;
+  }
+
+  const message =
+    error instanceof Error ? error.message : JSON.stringify(error);
+
+  return message.includes("order_code");
+};
+
+const MAX_ORDER_CODE_ATTEMPTS = 3;
+
 export const createOrderService = (deps: OrderServiceDependencies) => {
   const createOrder = async (
     actor: OrderActor,
@@ -332,52 +351,67 @@ export const createOrderService = (deps: OrderServiceDependencies) => {
         now.getTime() + ORDER_PAYMENT_WINDOW_MS,
       );
 
-      try {
-        const order = await ops.insertOrderAndNotification({
-          orderCode: deps.generateOrderCode(now),
-          listingId: listing.id,
-          supplierUserId: listing.supplierUserId,
-          requesterUserId: actor.userId,
-          quantity: input.quantity,
-          unitPriceSnapshot: listing.pricePerUnit,
-          totalAmount: totalAmountBigInt,
-          listingTitleSnapshot: listing.title,
-          listingUnitSnapshot: listing.unit,
-          requesterNameSnapshot: requesterProfile.name,
-          requesterTypeSnapshot: requesterProfile.requesterType,
-          requesterRegencyNameSnapshot: requesterProfile.regencyName,
-          requesterDistrictNameSnapshot: requesterProfile.districtName,
-          requesterWhatsappSnapshot: requesterProfile.whatsappNumber,
-          paymentExpiresAt,
-        });
-
-        return {
-          id: order.id,
-          orderCode: order.orderCode,
-          status: "pending_payment",
-          quantity: order.quantity,
-          unitPriceSnapshot: toSafeNumber(
-            order.unitPriceSnapshot,
-            "Harga satuan",
-          ),
-          totalAmount: toSafeNumber(order.totalAmount, "Total pesanan"),
-          listingTitleSnapshot: order.listingTitleSnapshot,
-          listingUnitSnapshot: order.listingUnitSnapshot,
-          paymentExpiresAt: order.paymentExpiresAt.toISOString(),
-          createdAt: order.createdAt.toISOString(),
-        } satisfies CreateOrderOutput;
-      } catch (error) {
-        if (isUniquePendingOrderViolation(error)) {
-          throw new DomainError({
-            code: "QUOTA_EXCEEDED",
-            httpStatus: HTTP_UNPROCESSABLE_ENTITY,
-            safeMessage:
-              "Anda sudah memiliki pesanan aktif yang menunggu pembayaran untuk barang ini.",
+      for (let attempt = 1; attempt <= MAX_ORDER_CODE_ATTEMPTS; attempt += 1) {
+        try {
+          const order = await ops.insertOrderAndNotification({
+            orderCode: deps.generateOrderCode(now),
+            listingId: listing.id,
+            supplierUserId: listing.supplierUserId,
+            requesterUserId: actor.userId,
+            quantity: input.quantity,
+            unitPriceSnapshot: listing.pricePerUnit,
+            totalAmount: totalAmountBigInt,
+            listingTitleSnapshot: listing.title,
+            listingUnitSnapshot: listing.unit,
+            requesterNameSnapshot: requesterProfile.name,
+            requesterTypeSnapshot: requesterProfile.requesterType,
+            requesterRegencyNameSnapshot: requesterProfile.regencyName,
+            requesterDistrictNameSnapshot: requesterProfile.districtName,
+            requesterWhatsappSnapshot: requesterProfile.whatsappNumber,
+            paymentExpiresAt,
           });
-        }
 
-        throw error;
+          return {
+            id: order.id,
+            orderCode: order.orderCode,
+            status: "pending_payment",
+            quantity: order.quantity,
+            unitPriceSnapshot: toSafeNumber(
+              order.unitPriceSnapshot,
+              "Harga satuan",
+            ),
+            totalAmount: toSafeNumber(order.totalAmount, "Total pesanan"),
+            listingTitleSnapshot: order.listingTitleSnapshot,
+            listingUnitSnapshot: order.listingUnitSnapshot,
+            paymentExpiresAt: order.paymentExpiresAt.toISOString(),
+            createdAt: order.createdAt.toISOString(),
+          } satisfies CreateOrderOutput;
+        } catch (error) {
+          if (isUniquePendingOrderViolation(error)) {
+            throw new DomainError({
+              code: "QUOTA_EXCEEDED",
+              httpStatus: HTTP_UNPROCESSABLE_ENTITY,
+              safeMessage:
+                "Anda sudah memiliki pesanan aktif yang menunggu pembayaran untuk barang ini.",
+            });
+          }
+
+          if (
+            isUniqueOrderCodeViolation(error) &&
+            attempt < MAX_ORDER_CODE_ATTEMPTS
+          ) {
+            continue;
+          }
+
+          throw error;
+        }
       }
+
+      throw new DomainError({
+        code: "INTERNAL_ERROR",
+        httpStatus: 500,
+        safeMessage: "Gagal membuat kode pesanan unik. Silakan coba lagi.",
+      });
     });
   };
 

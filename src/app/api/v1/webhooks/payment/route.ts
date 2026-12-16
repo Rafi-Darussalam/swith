@@ -1,18 +1,32 @@
+import { randomUUID } from "node:crypto";
+
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
-import { OrderDomainError } from "@/features/order/order-error";
-import { verifyPaymentWebhookSignature } from "@/features/order/payment-gateway";
+import { DomainError } from "@/lib/errors";
+import { logSecurityEvent } from "@/lib/logger";
 import {
-  paymentWebhookPayloadSchema,
-  processPaymentWebhook,
-} from "@/features/order/process-payment-webhook";
+  parsePaymentWebhookPayload,
+  verifyPaymentWebhookSignature,
+} from "@/modules/order/payment-gateway";
+import { processPaymentWebhook } from "@/modules/order/webhook-service";
 
 export const POST = async (request: NextRequest) => {
+  const requestId = randomUUID();
   const rawBody = await request.text();
-  const signature = request.headers.get("x-webhook-signature");
+  const signature =
+    request.headers.get("x-webhook-signature") ??
+    request.headers.get("signature");
 
   if (!verifyPaymentWebhookSignature({ rawBody, signature })) {
+    logSecurityEvent({
+      component: "webhook",
+      actorId: "anonymous",
+      event: "payment_webhook.invalid_signature",
+      outcome: "denied",
+      requestId,
+    });
+
     return NextResponse.json(
       {
         error: {
@@ -40,9 +54,9 @@ export const POST = async (request: NextRequest) => {
     );
   }
 
-  const parsed = paymentWebhookPayloadSchema.safeParse(parsedJson);
+  const normalizedPayload = parsePaymentWebhookPayload(parsedJson);
 
-  if (!parsed.success) {
+  if (normalizedPayload === null) {
     return NextResponse.json(
       {
         error: {
@@ -55,25 +69,39 @@ export const POST = async (request: NextRequest) => {
   }
 
   try {
-    const result = await processPaymentWebhook({
-      rawBody,
-      payload: parsed.data,
-    });
+    const result = await processPaymentWebhook(
+      {
+        rawBody,
+        payload: normalizedPayload,
+      },
+      { requestId },
+    );
 
     return NextResponse.json(result, { status: 200 });
   } catch (error) {
-    if (error instanceof OrderDomainError) {
+    if (error instanceof DomainError) {
       return NextResponse.json(
         {
           error: {
             code: error.code,
-            message: error.message,
-            details: error.details,
+            message: error.safeMessage,
+            ...(error.details !== undefined ? { details: error.details } : {}),
           },
         },
         { status: error.httpStatus },
       );
     }
+
+    logSecurityEvent({
+      component: "webhook",
+      actorId: "system",
+      event: "payment_webhook.internal_error",
+      outcome: "error",
+      requestId,
+      details: {
+        errorName: error instanceof Error ? error.name : "UnknownError",
+      },
+    });
 
     return NextResponse.json(
       {
