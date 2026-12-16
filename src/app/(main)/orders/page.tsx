@@ -1,18 +1,57 @@
+import type { Metadata } from "next";
 import { headers } from "next/headers";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { OrdersPageClient } from "@/features/order/components/orders-page-client";
 import {
-  formatRupiah,
-  OrderStatusBadge,
-  SettlementStatusBadge,
-} from "@/features/order/components/order-status-badge";
+  DUMMY_ORDERS,
+  type OrderListItem,
+} from "@/features/order/dummy-orders";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { listRequesterOrders } from "@/modules/order/order-lifecycle-service";
+import type { RequesterOrderListItem } from "@/modules/order/order-schema";
+
+export const metadata: Metadata = {
+  title: "Pesanan Saya | Swith",
+  description:
+    "Pantau pembayaran escrow, konfirmasi penerimaan barang, dan riwayat transaksi Anda di Swith.",
+};
+
+const toOrderListItem = (order: RequesterOrderListItem): OrderListItem => ({
+  id: order.id,
+  orderCode: order.orderCode,
+  listingTitle: order.listingTitleSnapshot,
+  listingUnit: order.listingUnitSnapshot,
+  quantity: order.quantity,
+  unitPrice: order.unitPriceSnapshot,
+  totalAmount: order.totalAmount,
+  supplierName: "Pemasok Swith",
+  supplierLocation: "Indonesia",
+  supplierVerified: true,
+  status: order.status,
+  createdAt: order.createdAt,
+  paymentExpiresAt: order.paymentExpiresAt,
+  autoConfirmAt: order.autoConfirmAt ?? undefined,
+  completedAt: order.completedAt ?? undefined,
+  cancelledAt: order.cancelledAt ?? undefined,
+  settlement:
+    order.settlementStatus !== null
+      ? {
+          type: order.status === "refunded" ? "refund" : "payout",
+          status: order.settlementStatus,
+        }
+      : undefined,
+  dispute:
+    order.disputeDecision !== null
+      ? {
+          reason: "Laporan masalah pesanan",
+          createdAt: order.createdAt,
+          decision: order.disputeDecision,
+        }
+      : undefined,
+});
 
 const RequesterOrdersContent = async () => {
   const session = await auth.api.getSession({ headers: await headers() });
@@ -43,88 +82,22 @@ const RequesterOrdersContent = async () => {
     { page: 1, limit: 30 },
   );
 
-  return (
-    <section className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Pesanan Saya</h1>
-        <p className="text-muted-foreground text-sm">
-          Riwayat pesanan berbayar Anda beserta status pembayaran dan escrow.
-        </p>
-      </div>
+  const initialOrders =
+    result.data.length > 0 ? result.data.map(toOrderListItem) : DUMMY_ORDERS;
 
-      {result.data.length === 0 ? (
-        <Card>
-          <CardContent className="text-muted-foreground py-10 text-center text-sm">
-            Anda belum memiliki pesanan berbayar.
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="grid gap-4">
-          {result.data.map((order) => (
-            <Card key={order.id}>
-              <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0">
-                <div>
-                  <CardTitle className="text-base">
-                    <Link
-                      href={`/orders/${order.id}`}
-                      className="hover:underline"
-                    >
-                      {order.listingTitleSnapshot}
-                    </Link>
-                  </CardTitle>
-                  <p className="text-muted-foreground text-xs">
-                    {order.orderCode} &bull; {order.quantity}{" "}
-                    {order.listingUnitSnapshot}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <OrderStatusBadge status={order.status} />
-                  {order.settlementStatus !== null ? (
-                    <SettlementStatusBadge status={order.settlementStatus} />
-                  ) : null}
-                </div>
-              </CardHeader>
-              <CardContent className="flex flex-wrap items-center justify-between gap-3 text-sm">
-                <p className="font-semibold">
-                  {formatRupiah(order.totalAmount)}
-                </p>
-                <div className="flex items-center gap-2">
-                  <Link href={`/orders/${order.id}`}>
-                    <Button size="sm" variant="outline">
-                      Lihat Detail
-                    </Button>
-                  </Link>
-                  {order.counterpartyWhatsappUrl !== null ? (
-                    <a
-                      href={order.counterpartyWhatsappUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <Button size="sm">WhatsApp Pemasok</Button>
-                    </a>
-                  ) : null}
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      )}
-    </section>
-  );
+  return <OrdersPageClient initialOrders={initialOrders} />;
 };
 
 export default function OrdersPage() {
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 pt-4 pb-28 md:px-6 md:pt-8 md:pb-12">
-      <Suspense
-        fallback={
-          <div className="text-muted-foreground text-sm">
-            Memuat daftar pesanan...
-          </div>
-        }
-      >
-        <RequesterOrdersContent />
-      </Suspense>
-    </div>
+    <Suspense
+      fallback={
+        <div className="text-muted-foreground mx-auto w-full max-w-5xl px-4 py-8 text-sm md:px-6">
+          Memuat daftar pesanan...
+        </div>
+      }
+    >
+      <RequesterOrdersContent />
+    </Suspense>
   );
 }
