@@ -54,6 +54,10 @@ const rejectionReasonSchema = z
   .nullable()
   .optional();
 
+export const cancelFreeRequestSchema = z.strictObject({
+  freeRequestId: freeRequestIdSchema,
+});
+
 export const approveFreeRequestSchema = z.strictObject({
   freeRequestId: freeRequestIdSchema,
 });
@@ -68,6 +72,9 @@ export const cancelFreeRequestApprovalSchema = z.strictObject({
 });
 
 export type CreateFreeRequestInput = z.infer<typeof createFreeRequestSchema>;
+export type CancelFreeRequestInput = z.input<
+  typeof cancelFreeRequestSchema
+>;
 export type ApproveFreeRequestInput = z.input<typeof approveFreeRequestSchema>;
 export type RejectFreeRequestInput = z.input<typeof rejectFreeRequestSchema>;
 export type CancelFreeRequestApprovalInput = z.input<
