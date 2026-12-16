@@ -1,0 +1,187 @@
+import { describe, expect, it } from "vitest";
+
+import { createFreeRequestSchema } from "./free-request";
+
+const VALID_LISTING_ID = "0193d801-1122-7a00-8899-aabbccddeeff";
+
+const createValidInput = (overrides: Record<string, unknown> = {}) => ({
+  listingId: VALID_LISTING_ID,
+  quantity: "5",
+  note: "Catatan permintaan",
+  ...overrides,
+});
+
+describe("createFreeRequestSchema (US501)", () => {
+  it("accepts valid input and transforms quantity into a number", () => {
+    const result = createFreeRequestSchema.safeParse(
+      createValidInput({ note: "  Mohon kabari sebelum dikirim  " }),
+    );
+
+    expect(result.success).toBe(true);
+
+    if (!result.success) {
+      return;
+    }
+
+    expect(result.data).toEqual({
+      listingId: VALID_LISTING_ID,
+      quantity: 5,
+      note: "Mohon kabari sebelum dikirim",
+    });
+  });
+
+  it("accepts the quantity boundaries", () => {
+    const minimum = createFreeRequestSchema.safeParse(
+      createValidInput({ quantity: "1" }),
+    );
+    const maximum = createFreeRequestSchema.safeParse(
+      createValidInput({ quantity: "1000000" }),
+    );
+
+    expect(minimum.success).toBe(true);
+    expect(maximum.success).toBe(true);
+  });
+
+  it("rejects an invalid listing ID", () => {
+    const result = createFreeRequestSchema.safeParse(
+      createValidInput({ listingId: "not-a-uuid" }),
+    );
+
+    expect(result.success).toBe(false);
+  });
+
+  it.each([
+    { label: "zero", quantity: "0" },
+    { label: "negative", quantity: "-5" },
+    { label: "decimal", quantity: "1.5" },
+    { label: "scientific notation", quantity: "1e3" },
+    { label: "hexadecimal notation", quantity: "0x10" },
+    { label: "leading plus sign", quantity: "+5" },
+    { label: "surrounding whitespace", quantity: " 5 " },
+    { label: "non-ASCII digits", quantity: "٥" },
+    { label: "above the maximum", quantity: "1000001" },
+    { label: "unsafe integer", quantity: "9007199254740992" },
+    { label: "numeric input instead of raw text", quantity: 5 },
+  ])("rejects $label quantity input", ({ quantity }) => {
+    const result = createFreeRequestSchema.safeParse(
+      createValidInput({ quantity }),
+    );
+
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects a quantity too large to convert safely", () => {
+    const result = createFreeRequestSchema.safeParse(
+      createValidInput({ quantity: "9".repeat(400) }),
+    );
+
+    expect(result.success).toBe(false);
+  });
+
+  it("accepts an omitted note", () => {
+    const input = createValidInput();
+    const { note: _note, ...inputWithoutNote } = input;
+    const result = createFreeRequestSchema.safeParse(inputWithoutNote);
+
+    expect(result.success).toBe(true);
+  });
+
+  it("accepts an explicitly undefined note", () => {
+    const result = createFreeRequestSchema.safeParse(
+      createValidInput({ note: undefined }),
+    );
+
+    expect(result.success).toBe(true);
+  });
+
+  it("accepts an empty note", () => {
+    const result = createFreeRequestSchema.safeParse(
+      createValidInput({ note: "" }),
+    );
+
+    expect(result.success).toBe(true);
+  });
+
+  it("accepts a whitespace-only note as empty after trimming", () => {
+    const result = createFreeRequestSchema.safeParse(
+      createValidInput({ note: "   " }),
+    );
+
+    expect(result.success).toBe(true);
+
+    if (!result.success) {
+      return;
+    }
+
+    expect(result.data.note).toBe("");
+  });
+
+  it("rejects a one-character note", () => {
+    const result = createFreeRequestSchema.safeParse(
+      createValidInput({ note: "A" }),
+    );
+
+    expect(result.success).toBe(false);
+  });
+
+  it("accepts a two-character note", () => {
+    const result = createFreeRequestSchema.safeParse(
+      createValidInput({ note: "OK" }),
+    );
+
+    expect(result.success).toBe(true);
+  });
+
+  it("accepts a 300-character note", () => {
+    const result = createFreeRequestSchema.safeParse(
+      createValidInput({ note: "a".repeat(300) }),
+    );
+
+    expect(result.success).toBe(true);
+  });
+
+  it("rejects a 301-character note", () => {
+    const result = createFreeRequestSchema.safeParse(
+      createValidInput({ note: "a".repeat(301) }),
+    );
+
+    expect(result.success).toBe(false);
+  });
+
+  it("keeps note content as plain text without interpreting markup or links", () => {
+    const plainText = "<b>Info</b> https://example.com";
+    const result = createFreeRequestSchema.safeParse(
+      createValidInput({ note: plainText }),
+    );
+
+    expect(result.success).toBe(true);
+
+    if (!result.success) {
+      return;
+    }
+
+    expect(result.data.note).toBe(plainText);
+  });
+
+  it("rejects arbitrary extra properties", () => {
+    const result = createFreeRequestSchema.safeParse(
+      createValidInput({ unexpectedProperty: "not allowed" }),
+    );
+
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects mass-assignment and server-controlled properties", () => {
+    const result = createFreeRequestSchema.safeParse(
+      createValidInput({
+        requesterUserId: "requester-1",
+        supplierUserId: "supplier-1",
+        status: "pending",
+        createdAt: "2026-12-15T00:00:00.000Z",
+        snapshots: { listing: { title: "Injected title" } },
+      }),
+    );
+
+    expect(result.success).toBe(false);
+  });
+});
