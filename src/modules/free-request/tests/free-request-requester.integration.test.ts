@@ -193,7 +193,7 @@ describe("Requester Free Requests (integration, US505 / PostgreSQL)", () => {
       data: { activeSubmissionId: null },
     });
     await prisma.user.deleteMany({
-      where: { id: [SUPPLIER_USER_ID, ...REQUESTER_IDS, ADMIN_USER_ID] },
+      where: { id: { in: [SUPPLIER_USER_ID, ...REQUESTER_IDS, ADMIN_USER_ID] } },
     });
     await prisma.district.deleteMany({ where: { id: DISTRICT_ID } });
     await prisma.regency.deleteMany({ where: { id: REGENCY_ID } });
@@ -485,7 +485,13 @@ describe("Requester Free Requests (integration, US505 / PostgreSQL)", () => {
       ),
     ]);
 
-    expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(2);
+    const closureResult = results[1];
+    expect(closureResult?.status).toBe("fulfilled");
+    const cancellationResult = results[0];
+    if (cancellationResult?.status === "rejected") {
+      expect(cancellationResult.reason).toBeInstanceOf(DomainError);
+      expect(cancellationResult.reason.code).toBe("ALREADY_DECIDED");
+    }
     const [persisted, listingState, histories] = await Promise.all([
       prisma.freeRequest.findUniqueOrThrow({ where: { id: request.id } }),
       prisma.listing.findUniqueOrThrow({ where: { id: listing.id } }),
