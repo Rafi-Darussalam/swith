@@ -1056,6 +1056,7 @@ export const createFreeRequestService = (
             listing === null ||
             freeRequest === null ||
             freeRequest.listingId !== listing.id ||
+            freeRequest.supplierUserId !== listing.supplierUserId ||
             freeRequest.requesterUserId !== actor.userId
           ) {
             return {
