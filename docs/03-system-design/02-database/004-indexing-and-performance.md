@@ -20,7 +20,7 @@
 | `orders` | `(status, auto_confirm_at) WHERE status = 'paid'` | Worker konfirmasi otomatis 7 hari (`US-406`). |
 | `escrow_settlements` | `(status, updated_at) WHERE status IN ('pending','processing','failed')` | Worker retry payout/refund idempoten (`US-402`, `US-403`, `US-405`). |
 | `free_requests` | `(listing_id, status, created_at ASC)` | Daftar permintaan per barang (`US-502`) & hitung kuota per barang (`SR-044`). |
-| `free_requests` | `(requester_user_id, created_at DESC)` | Permintaan saya (`US-505`) & hitung kuota per Peminta (`SR-044`). |
+| `free_requests` | `(requester_user_id, created_at DESC, id DESC)` | Permintaan saya dengan urutan deterministik (`US-505`); indeks `idx_free_requests_requester_created_id_desc`. |
 | `free_requests` | `(requester_user_id, listing_id, cancelled_at DESC) WHERE status = 'cancelled'` | Cek jeda 10 menit pasca batal (`SR-044`). |
 | `notifications` | `(recipient_user_id, updated_at DESC, id DESC)` | Urutan inbox per penerima berdasarkan pembaruan terakhir, termasuk agregasi, dengan tie-breaker deterministik (`US-504`). |
 
