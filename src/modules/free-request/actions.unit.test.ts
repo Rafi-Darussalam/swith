@@ -4,6 +4,7 @@ import { DomainError } from "@/lib/errors";
 
 import {
   approveFreeRequestAction,
+  cancelFreeRequestAction,
   cancelFreeRequestApprovalAction,
   rejectFreeRequestAction,
 } from "./actions";
@@ -15,6 +16,7 @@ const actionMocks = vi.hoisted(() => ({
   revalidatePath: vi.fn(),
   approveFreeRequest: vi.fn(),
   rejectFreeRequest: vi.fn(),
+  cancelFreeRequest: vi.fn(),
   cancelFreeRequestApproval: vi.fn(),
 }));
 
@@ -46,11 +48,13 @@ vi.mock("./free-request-prisma-adapter", () => ({
   freeRequestService: {
     approveFreeRequest: actionMocks.approveFreeRequest,
     rejectFreeRequest: actionMocks.rejectFreeRequest,
+    cancelFreeRequest: actionMocks.cancelFreeRequest,
     cancelFreeRequestApproval: actionMocks.cancelFreeRequestApproval,
   },
 }));
 
 const SUPPLIER_USER_ID = "session-supplier-1";
+const REQUESTER_USER_ID = "session-requester-1";
 const FREE_REQUEST_ID = "0193d801-1122-7a00-8899-aabbccddeeff";
 const LISTING_ID = "0193d801-1122-7a00-8899-aabbccddee00";
 const TRUSTED_ORIGIN = "http://localhost:3000";
@@ -71,6 +75,12 @@ const CANCELLED_OUTPUT = {
   id: FREE_REQUEST_ID,
   listingId: LISTING_ID,
   status: "cancelled_by_supplier" as const,
+  cancelledAt: "2026-12-15T10:00:00.000Z",
+};
+const REQUESTER_CANCELLED_OUTPUT = {
+  id: FREE_REQUEST_ID,
+  listingId: LISTING_ID,
+  status: "cancelled" as const,
   cancelledAt: "2026-12-15T10:00:00.000Z",
 };
 
@@ -296,6 +306,71 @@ describe("US502 Free Request Server Actions", () => {
         message: "Permintaan ini sudah diputuskan.",
       },
     });
+    expect(actionMocks.revalidatePath).not.toHaveBeenCalled();
+  });
+
+
+  it("cancels using the session-derived requester actor and revalidates the requester list", async () => {
+    actionMocks.getSession.mockResolvedValue({
+      user: { id: REQUESTER_USER_ID },
+    });
+    actionMocks.findUserRole.mockResolvedValue({ role: "peminta" });
+    actionMocks.cancelFreeRequest.mockResolvedValue(REQUESTER_CANCELLED_OUTPUT);
+
+    const result = await cancelFreeRequestAction({
+      freeRequestId: FREE_REQUEST_ID,
+    });
+
+    expect(result).toEqual({ ok: true, data: REQUESTER_CANCELLED_OUTPUT });
+    expect(actionMocks.cancelFreeRequest).toHaveBeenCalledWith(
+      { userId: REQUESTER_USER_ID, role: "peminta" },
+      FREE_REQUEST_ID,
+      expect.any(String),
+    );
+    expect(actionMocks.revalidatePath).toHaveBeenCalledTimes(1);
+    expect(actionMocks.revalidatePath).toHaveBeenCalledWith("/free-requests");
+  });
+
+  it("does not revalidate requester data when cancellation fails", async () => {
+    actionMocks.getSession.mockResolvedValue({
+      user: { id: REQUESTER_USER_ID },
+    });
+    actionMocks.findUserRole.mockResolvedValue({ role: "peminta" });
+    actionMocks.cancelFreeRequest.mockRejectedValue(
+      new DomainError({
+        code: "ALREADY_DECIDED",
+        httpStatus: 409,
+        safeMessage: "Permintaan ini sudah diputuskan.",
+      }),
+    );
+
+    const result = await cancelFreeRequestAction({
+      freeRequestId: FREE_REQUEST_ID,
+    });
+
+    expect(result).toMatchObject({
+      ok: false,
+      error: { code: "ALREADY_DECIDED" },
+    });
+    expect(actionMocks.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("rejects requester cancellation when the strict schema receives injected fields", async () => {
+    actionMocks.getSession.mockResolvedValue({
+      user: { id: REQUESTER_USER_ID },
+    });
+    actionMocks.findUserRole.mockResolvedValue({ role: "peminta" });
+
+    const result = await cancelFreeRequestAction({
+      freeRequestId: FREE_REQUEST_ID,
+      requesterUserId: "attacker",
+    } as never);
+
+    expect(result).toMatchObject({
+      ok: false,
+      error: { code: "VALIDATION_ERROR" },
+    });
+    expect(actionMocks.cancelFreeRequest).not.toHaveBeenCalled();
     expect(actionMocks.revalidatePath).not.toHaveBeenCalled();
   });
 
