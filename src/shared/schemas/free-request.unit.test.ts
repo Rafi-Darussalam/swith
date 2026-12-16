@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { createFreeRequestSchema } from "./free-request";
+import {
+  cancelFreeRequestSchema,
+  createFreeRequestSchema,
+} from "./free-request";
 
 const VALID_LISTING_ID = "0193d801-1122-7a00-8899-aabbccddeeff";
 
@@ -326,6 +329,48 @@ describe("US502 action input schemas", () => {
       rejectFreeRequestSchema.safeParse({
         freeRequestId: VALID_FREE_REQUEST_ID,
         extra: true,
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe("cancelFreeRequestSchema (US505)", () => {
+  it("accepts only a valid Free Request UUID", () => {
+    expect(
+      cancelFreeRequestSchema.safeParse({
+        freeRequestId: VALID_FREE_REQUEST_ID,
+      }).success,
+    ).toBe(true);
+  });
+
+  it("rejects malformed request identifiers", () => {
+    for (const freeRequestId of ["", "not-a-uuid", "123", null]) {
+      expect(
+        cancelFreeRequestSchema.safeParse({ freeRequestId }).success,
+      ).toBe(false);
+    }
+  });
+
+  it.each([
+    "requesterUserId",
+    "actorUserId",
+    "status",
+    "cancelledAt",
+    "listingId",
+  ])("rejects client-controlled %s", (property) => {
+    expect(
+      cancelFreeRequestSchema.safeParse({
+        freeRequestId: VALID_FREE_REQUEST_ID,
+        [property]: "attacker-controlled",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("rejects any extra property because the schema is strict", () => {
+    expect(
+      cancelFreeRequestSchema.safeParse({
+        freeRequestId: VALID_FREE_REQUEST_ID,
+        unexpected: true,
       }).success,
     ).toBe(false);
   });
