@@ -10,7 +10,10 @@ import {
   expireOverduePendingOrderTx,
   ORDER_MANUAL_CANCEL_DEFAULT_REASON,
 } from "./order-expiry";
-import { listOrdersQuerySchema } from "./order-schema";
+import {
+  listOrdersQuerySchema,
+  listRequesterOrdersQuerySchema,
+} from "./order-schema";
 import type {
   CancelOrderInput,
   CancelOrderOutput,
@@ -19,6 +22,7 @@ import type {
   InitiateOrderPaymentInput,
   InitiateOrderPaymentOutput,
   ListOrdersQueryInput,
+  ListRequesterOrdersQueryInput,
   OrderDetailOutput,
   PaginatedResult,
   RequesterOrderListItem,
@@ -34,6 +38,7 @@ import {
   executeSettlementById,
 } from "./settlement-service";
 
+const HTTP_BAD_REQUEST = 400;
 const HTTP_FORBIDDEN = 403;
 const HTTP_NOT_FOUND = 404;
 const HTTP_CONFLICT = 409;
@@ -990,7 +995,7 @@ export const listSupplierIncomingOrders = async (
 
 export const listRequesterOrders = async (
   actor: OrderLifecycleActor,
-  query?: ListOrdersQueryInput,
+  query?: ListRequesterOrdersQueryInput,
   options?: OrderLifecycleOptions,
 ): Promise<PaginatedResult<RequesterOrderListItem>> => {
   const logEvent = options?.logEvent ?? logSecurityEvent;
@@ -1013,7 +1018,18 @@ export const listRequesterOrders = async (
     });
   }
 
-  const parsed = listOrdersQuerySchema.parse(query ?? {});
+  const parsedResult = listRequesterOrdersQuerySchema.safeParse(query ?? {});
+
+  if (!parsedResult.success) {
+    throw new DomainError({
+      code: "VALIDATION_ERROR",
+      httpStatus: HTTP_BAD_REQUEST,
+      safeMessage:
+        "Parameter paginasi atau filter riwayat pesanan tidak valid.",
+    });
+  }
+
+  const parsed = parsedResult.data;
   const skip = (parsed.page - 1) * parsed.limit;
   const prisma = await loadPrisma();
 
@@ -1022,78 +1038,123 @@ export const listRequesterOrders = async (
     ...(parsed.status !== undefined ? { status: parsed.status } : {}),
   };
 
-  const [orders, total] = await Promise.all([
-    prisma.order.findMany({
-      where,
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      skip,
-      take: parsed.limit,
-      select: {
-        id: true,
-        orderCode: true,
-        listingId: true,
-        status: true,
-        quantity: true,
-        unitPriceSnapshot: true,
-        totalAmount: true,
-        listingTitleSnapshot: true,
-        listingUnitSnapshot: true,
-        paymentExpiresAt: true,
-        paidAt: true,
-        autoConfirmAt: true,
-        completedAt: true,
-        cancelledAt: true,
-        createdAt: true,
-        supplier: {
-          select: {
-            supplierProfile: {
-              select: {
-                activeSubmission: {
-                  select: { whatsappNumber: true },
+  const total = await prisma.order.count({ where });
+  const totalPages = total === 0 ? 0 : Math.ceil(total / parsed.limit);
+
+  if (total === 0 || parsed.page > totalPages) {
+    return {
+      data: [],
+      meta: {
+        page: parsed.page,
+        limit: parsed.limit,
+        total,
+        totalPages,
+      },
+    };
+  }
+
+  const orders = await prisma.order.findMany({
+    where,
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    skip,
+    take: parsed.limit,
+    select: {
+      id: true,
+      orderCode: true,
+      listingId: true,
+      status: true,
+      quantity: true,
+      unitPriceSnapshot: true,
+      totalAmount: true,
+      listingTitleSnapshot: true,
+      listingUnitSnapshot: true,
+      paymentExpiresAt: true,
+      paidAt: true,
+      autoConfirmAt: true,
+      completedAt: true,
+      cancelledAt: true,
+      createdAt: true,
+      supplier: {
+        select: {
+          supplierProfile: {
+            select: {
+              verificationStatus: true,
+              activeSubmission: {
+                select: {
+                  whatsappNumber: true,
+                  businessName: true,
+                  regency: { select: { name: true } },
+                  district: { select: { name: true } },
                 },
               },
             },
           },
         },
-        escrowSettlement: { select: { status: true } },
-        dispute: { select: { decision: true } },
       },
-    }),
-    prisma.order.count({ where }),
-  ]);
-
-  const totalPages = total === 0 ? 0 : Math.ceil(total / parsed.limit);
+      escrowSettlement: {
+        select: {
+          settlementType: true,
+          status: true,
+          settledAt: true,
+        },
+      },
+      dispute: { select: { decision: true } },
+    },
+  });
 
   return {
-    data: orders.map((order) => ({
-      id: order.id,
-      orderCode: order.orderCode,
-      listingId: order.listingId,
-      status: order.status,
-      quantity: order.quantity,
-      unitPriceSnapshot: Number(order.unitPriceSnapshot),
-      totalAmount: Number(order.totalAmount),
-      listingTitleSnapshot: order.listingTitleSnapshot,
-      listingUnitSnapshot: order.listingUnitSnapshot,
-      paymentExpiresAt: order.paymentExpiresAt.toISOString(),
-      paidAt: order.paidAt === null ? null : order.paidAt.toISOString(),
-      autoConfirmAt:
-        order.autoConfirmAt === null ? null : order.autoConfirmAt.toISOString(),
-      completedAt:
-        order.completedAt === null ? null : order.completedAt.toISOString(),
-      cancelledAt:
-        order.cancelledAt === null ? null : order.cancelledAt.toISOString(),
-      createdAt: order.createdAt.toISOString(),
-      counterpartyWhatsappUrl: buildCounterpartyWhatsappUrl({
-        orderStatus: order.status,
-        phoneNumber:
-          order.supplier.supplierProfile?.activeSubmission?.whatsappNumber,
+    data: orders.map((order) => {
+      const activeSubmission =
+        order.supplier.supplierProfile?.activeSubmission ?? null;
+      const verificationStatus =
+        order.supplier.supplierProfile?.verificationStatus ?? "unsubmitted";
+
+      return {
+        id: order.id,
         orderCode: order.orderCode,
-        listingTitle: order.listingTitleSnapshot,
-      }),
-      settlementStatus: order.escrowSettlement?.status ?? null,
-      disputeDecision: order.dispute?.decision ?? null,
-    })),
+        listingId: order.listingId,
+        status: order.status,
+        quantity: order.quantity,
+        unitPriceSnapshot: Number(order.unitPriceSnapshot),
+        totalAmount: Number(order.totalAmount),
+        listingTitleSnapshot: order.listingTitleSnapshot,
+        listingUnitSnapshot: order.listingUnitSnapshot,
+        supplierBusinessName: activeSubmission?.businessName ?? null,
+        supplierRegencyName: activeSubmission?.regency.name ?? null,
+        supplierDistrictName: activeSubmission?.district.name ?? null,
+        supplierVerified: verificationStatus === "verified",
+        paymentExpiresAt: order.paymentExpiresAt.toISOString(),
+        paidAt: order.paidAt === null ? null : order.paidAt.toISOString(),
+        autoConfirmAt:
+          order.autoConfirmAt === null
+            ? null
+            : order.autoConfirmAt.toISOString(),
+        completedAt:
+          order.completedAt === null ? null : order.completedAt.toISOString(),
+        cancelledAt:
+          order.cancelledAt === null ? null : order.cancelledAt.toISOString(),
+        createdAt: order.createdAt.toISOString(),
+        counterpartyWhatsappUrl: buildCounterpartyWhatsappUrl({
+          orderStatus: order.status,
+          phoneNumber: activeSubmission?.whatsappNumber,
+          orderCode: order.orderCode,
+          listingTitle: order.listingTitleSnapshot,
+        }),
+        settlementStatus: order.escrowSettlement?.status ?? null,
+        settlement:
+          order.escrowSettlement === null
+            ? null
+            : {
+                settlementType: order.escrowSettlement.settlementType,
+                status: order.escrowSettlement.status,
+                settledAt:
+                  order.escrowSettlement.settledAt === null
+                    ? null
+                    : order.escrowSettlement.settledAt.toISOString(),
+              },
+        disputeDecision: order.dispute?.decision ?? null,
+      };
+    }),
     meta: {
       page: parsed.page,
       limit: parsed.limit,

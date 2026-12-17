@@ -20,6 +20,7 @@ import {
   confirmOrderReceipt,
   getOrderDetail,
   initiateOrderPayment,
+  listRequesterOrders,
   listSupplierIncomingOrders,
 } from "../order-lifecycle-service";
 import { orderService } from "../order-service";
@@ -708,6 +709,202 @@ describe("Order Lifecycle US-402..US-406 (PostgreSQL integration)", () => {
     ).rejects.toMatchObject({ code: "NOT_FOUND", httpStatus: 404 });
   });
 
+  it("US-407: lists requester history with ownership, pagination, status filter, ordering, and safe WhatsApp/settlement mapping", async () => {
+    const prisma = getTestPrisma();
+    const listing = await createPaidListing({
+      title: "Besi Sisa US407",
+      stockQuantity: 100,
+      pricePerUnit: 5000,
+    });
+
+    const createdOrders = [];
+    for (let i = 0; i < 3; i += 1) {
+      createdOrders.push(
+        await orderService.createOrder(
+          { userId: REQUESTER_1_ID, role: "peminta" },
+          { listingId: listing.id, quantity: 1, expectedUnitPrice: 5000 },
+        ),
+      );
+    }
+
+    // Make one order a paid/completed payout and one a refunded order to verify mapping.
+    const sandbox = createSandboxPaymentGatewayAdapter();
+    const toPay = createdOrders[0];
+    const pay = await initiateOrderPayment(
+      { userId: REQUESTER_1_ID, role: "peminta" },
+      { orderId: toPay.id },
+      { gateway: sandbox },
+    );
+    await processPaymentWebhook(
+      {
+        rawBody: JSON.stringify({ eventId: `evt-407-paid-${RUN_TAG}` }),
+        payload: {
+          provider: "sandbox",
+          providerEventId: `evt-407-paid-${RUN_TAG}`,
+          eventType: "payment.succeeded",
+          orderId: toPay.id,
+          providerReferenceId: pay.providerReferenceId,
+          amount: 5000,
+        },
+      },
+      { gateway: sandbox },
+    );
+    await confirmOrderReceipt(
+      { userId: REQUESTER_1_ID, role: "peminta" },
+      { orderId: toPay.id },
+      { gateway: sandbox },
+    );
+
+    const toRefund = createdOrders[1];
+    const payRefund = await initiateOrderPayment(
+      { userId: REQUESTER_1_ID, role: "peminta" },
+      { orderId: toRefund.id },
+      { gateway: sandbox },
+    );
+    await processPaymentWebhook(
+      {
+        rawBody: JSON.stringify({ eventId: `evt-407-paid2-${RUN_TAG}` }),
+        payload: {
+          provider: "sandbox",
+          providerEventId: `evt-407-paid2-${RUN_TAG}`,
+          eventType: "payment.succeeded",
+          orderId: toRefund.id,
+          providerReferenceId: payRefund.providerReferenceId,
+          amount: 5000,
+        },
+      },
+      { gateway: sandbox },
+    );
+    await createOrderDispute(
+      { userId: REQUESTER_1_ID, role: "peminta" },
+      {
+        orderId: toRefund.id,
+        reason: "Barang tidak sesuai deskripsi dan rusak.",
+      },
+    );
+    await decideOrderDispute(
+      { userId: ADMIN_ID, role: "admin" },
+      {
+        orderId: toRefund.id,
+        decision: "refund_to_requester",
+        decisionNote: "Valid.",
+      },
+      { gateway: sandbox },
+    );
+
+    // Another requester must not see requester 1 history (SR-402-01)
+    await expect(
+      listRequesterOrders(
+        { userId: REQUESTER_2_ID, role: "peminta" },
+        { page: 1, limit: 20 },
+      ),
+    ).resolves.toMatchObject({ data: [], meta: { total: 0 } });
+
+    // Role guard
+    await expect(
+      listRequesterOrders(
+        { userId: SUPPLIER_ID, role: "pemasok" },
+        { page: 1, limit: 20 },
+      ),
+    ).rejects.toMatchObject({ code: "FORBIDDEN", httpStatus: 403 });
+
+    // Invalid pagination
+    await expect(
+      listRequesterOrders(
+        { userId: REQUESTER_1_ID, role: "peminta" },
+        { page: 0, limit: 20 },
+      ),
+    ).rejects.toMatchObject({ code: "VALIDATION_ERROR", httpStatus: 400 });
+    await expect(
+      listRequesterOrders(
+        { userId: REQUESTER_1_ID, role: "peminta" },
+        { page: 1, limit: 1000 },
+      ),
+    ).rejects.toMatchObject({ code: "VALIDATION_ERROR", httpStatus: 400 });
+
+    const page1 = await listRequesterOrders(
+      { userId: REQUESTER_1_ID, role: "peminta" },
+      { page: 1, limit: 2 },
+    );
+    expect(page1.meta.limit).toBe(2);
+    expect(page1.meta.page).toBe(1);
+    expect(page1.meta.total).toBeGreaterThanOrEqual(3);
+    expect(page1.data).toHaveLength(2);
+    // desc by createdAt
+    expect(new Date(page1.data[0].createdAt).getTime()).toBeGreaterThanOrEqual(
+      new Date(page1.data[1].createdAt).getTime(),
+    );
+
+    const page2 = await listRequesterOrders(
+      { userId: REQUESTER_1_ID, role: "peminta" },
+      { page: 2, limit: 2 },
+    );
+    expect(page2.meta.page).toBe(2);
+    expect(page2.data.length).toBeGreaterThanOrEqual(1);
+    expect(page2.data[0].id).not.toBe(page1.data[0].id);
+
+    // Out of range -> empty data, no error (per API pagination contract)
+    const outOfRange = await listRequesterOrders(
+      { userId: REQUESTER_1_ID, role: "peminta" },
+      { page: 999, limit: 2 },
+    );
+    expect(outOfRange.data).toEqual([]);
+    expect(outOfRange.meta.total).toBe(page1.meta.total);
+
+    // Status filter
+    const refundedOnly = await listRequesterOrders(
+      { userId: REQUESTER_1_ID, role: "peminta" },
+      { page: 1, limit: 30, status: "refunded" },
+    );
+    expect(refundedOnly.data.length).toBeGreaterThanOrEqual(1);
+    expect(refundedOnly.data.every((o) => o.status === "refunded")).toBe(true);
+
+    // Settlement and WhatsApp mapping
+    const completed = (
+      await listRequesterOrders(
+        { userId: REQUESTER_1_ID, role: "peminta" },
+        { page: 1, limit: 30, status: "completed" },
+      )
+    ).data.find((o) => o.id === toPay.id);
+    expect(completed).toBeDefined();
+    expect(completed?.settlement?.settlementType).toBe("payout");
+    expect(completed?.settlement?.status).toBe("succeeded");
+    expect(typeof completed?.settlement?.settledAt).toBe("string");
+    expect(completed?.counterpartyWhatsappUrl).toContain(ACTIVE_SUPPLIER_WA);
+
+    const refunded = refundedOnly.data.find((o) => o.id === toRefund.id);
+    expect(refunded?.settlement?.settlementType).toBe("refund");
+    expect(refunded?.counterpartyWhatsappUrl).toContain(ACTIVE_SUPPLIER_WA);
+
+    // Pending payment must NOT expose WhatsApp (SR-404-01/02)
+    const pending =
+      page1.data.find((o) => o.status === "pending_payment") ??
+      page2.data.find((o) => o.status === "pending_payment");
+    expect(pending).toBeDefined();
+    expect(pending?.counterpartyWhatsappUrl).toBeNull();
+
+    // Cancelled must NOT expose WhatsApp (SR-404-01/02)
+    const cancelledOrder = createdOrders[2];
+    await cancelOrder(
+      { userId: REQUESTER_1_ID, role: "peminta" },
+      { orderId: cancelledOrder.id, reason: "Batal untuk uji kontak." },
+    );
+    const cancelledList = await listRequesterOrders(
+      { userId: REQUESTER_1_ID, role: "peminta" },
+      { page: 1, limit: 30, status: "cancelled" },
+    );
+    const cancelled = cancelledList.data.find(
+      (o) => o.id === cancelledOrder.id,
+    );
+    expect(cancelled).toBeDefined();
+    expect(cancelled?.counterpartyWhatsappUrl).toBeNull();
+
+    // Ensure we only touched our own requester orders
+    const ownCount = await prisma.order.count({
+      where: { requesterUserId: REQUESTER_1_ID },
+    });
+    expect(ownCount).toBeGreaterThanOrEqual(3);
+  });
   it("US-406 & ADR-009: runCronTick expires overdue pending orders, auto-confirms 7d paid orders, and is idempotent", async () => {
     const prisma = getTestPrisma();
     const sandbox = createSandboxPaymentGatewayAdapter();
