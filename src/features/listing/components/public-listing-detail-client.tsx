@@ -6,7 +6,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { z } from "zod";
 import {
   CheckCircle2,
@@ -252,6 +252,7 @@ export const PublicListingDetailClient = ({
     priceOverride === undefined ? listing.pricePerUnit : priceOverride;
   const [contactRequested, setContactRequested] = useState(false);
   const [createdOrderCode, setCreatedOrderCode] = useState<string | null>(null);
+  const [currentTime, setCurrentTime] = useState<number | null>(null);
 
   const viewerQuery = useQuery({
     queryKey: viewerKeys.me,
@@ -488,8 +489,33 @@ export const PublicListingDetailClient = ({
         ? "Batas pesanan tercapai"
         : "Pesanan belum dapat dibuat";
   const cooldownEndsAt = requestStatusQuery.data?.data.cooldownEndsAt ?? null;
+  const cooldownEndTime =
+    cooldownEndsAt === null ? null : Date.parse(cooldownEndsAt);
+
+  useEffect(() => {
+    if (cooldownEndTime === null || !Number.isFinite(cooldownEndTime)) {
+      return;
+    }
+
+    const initializeTimeTimeout = window.setTimeout(
+      () => setCurrentTime(Date.now()),
+      0,
+    );
+    const cooldownExpiryTimeout = window.setTimeout(
+      () => setCurrentTime(Date.now()),
+      Math.max(0, cooldownEndTime - Date.now()),
+    );
+
+    return () => {
+      window.clearTimeout(initializeTimeTimeout);
+      window.clearTimeout(cooldownExpiryTimeout);
+    };
+  }, [cooldownEndTime]);
+
   const cooldownActive =
-    cooldownEndsAt !== null && new Date(cooldownEndsAt).getTime() > Date.now();
+    cooldownEndTime !== null &&
+    Number.isFinite(cooldownEndTime) &&
+    (currentTime === null || cooldownEndTime > currentTime);
   const hasActiveRequest =
     requestStatusQuery.data?.data.hasActiveRequest === true;
   const showFreeForm =

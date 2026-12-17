@@ -202,8 +202,8 @@ describe("Listing transactions (integration)", () => {
     expect(result.status).toBe("pending_payment");
     expect(result.totalAmount).toBe("24000");
     expect(result.remainingStock).toBe(3);
-    expect(order?.unitPriceSnapshot).toBe(12_000n);
-    expect(order?.totalAmount).toBe(24_000n);
+    expect(order?.unitPriceSnapshot).toBe(BigInt(12_000));
+    expect(order?.totalAmount).toBe(BigInt(24_000));
     expect(order?.requesterWhatsappSnapshot).toBe("6281234567890");
     expect(updatedListing?.stockQuantity).toBe(3);
     expect(updatedListing?.status).toBe("active");
