@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 
 type StatusFilter = "all" | OrderStatus;
 
-const PAGE_SIZE = 5;
+const LOCAL_PAGE_SIZE = 5;
 const AUTO_CONFIRM_MS = 7 * 24 * 60 * 60 * 1000;
 
 const STATUS_TABS: readonly { value: StatusFilter; label: string }[] = [
@@ -49,7 +49,7 @@ export const OrdersPageClient = ({
   const [orders, setOrders] = useState(initialOrders);
   const [statusFilter, setStatusFilter] =
     useState<StatusFilter>(initialStatusFilter);
-  const [page, setPage] = useState(pagination?.page ?? 1);
+  const [page, setPage] = useState(1);
   const [detailOrderId, setDetailOrderId] = useState<string | null>(null);
   const [disputeOrderId, setDisputeOrderId] = useState<string | null>(null);
 
@@ -68,6 +68,8 @@ export const OrdersPageClient = ({
     router.push(qs === "" ? "/orders" : `/orders?${qs}`);
   };
 
+  const isServerPaginated = pagination !== undefined;
+
   const counts = useMemo(() => {
     const result: Record<StatusFilter, number> = {
       all: orders.length,
@@ -83,8 +85,15 @@ export const OrdersPageClient = ({
       result[order.status] += 1;
     }
 
+    if (isServerPaginated) {
+      result.all = pagination.total;
+      if (statusFilter !== "all") {
+        result[statusFilter] = pagination.total;
+      }
+    }
+
     return result;
-  }, [orders]);
+  }, [orders, isServerPaginated, pagination, statusFilter]);
 
   const visibleOrders = useMemo(
     () =>
@@ -94,20 +103,25 @@ export const OrdersPageClient = ({
     [orders, statusFilter],
   );
 
-  const isServerPaginated = pagination !== undefined;
   const totalPages = isServerPaginated
     ? Math.max(1, pagination.totalPages)
-    : Math.max(1, Math.ceil(visibleOrders.length / PAGE_SIZE));
-  const safePage = isServerPaginated ? page : Math.min(page, totalPages);
+    : Math.max(1, Math.ceil(visibleOrders.length / LOCAL_PAGE_SIZE));
+  const safePage = isServerPaginated
+    ? pagination.page
+    : Math.min(page, totalPages);
   const start = isServerPaginated
     ? (pagination.page - 1) * pagination.limit
-    : (safePage - 1) * PAGE_SIZE;
+    : (safePage - 1) * LOCAL_PAGE_SIZE;
   const pageItems = isServerPaginated
     ? orders
-    : visibleOrders.slice(start, start + PAGE_SIZE);
+    : visibleOrders.slice(start, start + LOCAL_PAGE_SIZE);
   const totalItems = isServerPaginated
     ? pagination.total
     : visibleOrders.length;
+  const isOutOfRangePage =
+    isServerPaginated &&
+    pagination.total > 0 &&
+    pagination.page > pagination.totalPages;
 
   const updateOrder = (
     id: string,
@@ -222,9 +236,11 @@ export const OrdersPageClient = ({
                 )}
               >
                 {tab.label}
-                <span className="numeric text-muted-foreground ml-1.5 text-xs">
-                  ({counts[tab.value]})
-                </span>
+                {!isServerPaginated ? (
+                  <span className="numeric text-muted-foreground ml-1.5 text-xs">
+                    ({counts[tab.value]})
+                  </span>
+                ) : null}
                 {isActive ? (
                   <span
                     aria-hidden="true"
@@ -246,16 +262,33 @@ export const OrdersPageClient = ({
                 />
               </div>
               <h2 className="text-base font-medium">
-                {statusFilter === "all"
-                  ? "Belum ada riwayat pesanan"
-                  : "Tidak ada pesanan pada status ini"}
+                {isOutOfRangePage
+                  ? "Halaman pesanan tidak ditemukan"
+                  : statusFilter === "all"
+                    ? "Belum ada riwayat pesanan"
+                    : "Tidak ada pesanan pada status ini"}
               </h2>
               <p className="text-muted-foreground mt-1 max-w-sm text-sm">
-                {statusFilter === "all"
-                  ? "Pesanan berbayar yang Anda buat dari katalog material akan tampil di sini."
-                  : "Pilih tab status lain untuk melihat pesanan Anda."}
+                {isOutOfRangePage
+                  ? "Halaman yang diminta melebihi total halaman yang tersedia."
+                  : statusFilter === "all"
+                    ? "Pesanan berbayar yang Anda buat dari katalog material akan tampil di sini."
+                    : "Pilih tab status lain untuk melihat pesanan Anda."}
               </p>
-              {statusFilter === "all" ? (
+              {isOutOfRangePage ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="mt-5"
+                  onClick={() => {
+                    if (isServerPaginated) {
+                      navigateOrders(pagination.totalPages, statusFilter);
+                    }
+                  }}
+                >
+                  Ke halaman terakhir
+                </Button>
+              ) : statusFilter === "all" ? (
                 <Link
                   href="/"
                   className={buttonVariants({ className: "mt-5" })}
@@ -270,6 +303,9 @@ export const OrdersPageClient = ({
                   onClick={() => {
                     setStatusFilter("all");
                     setPage(1);
+                    if (isServerPaginated) {
+                      navigateOrders(1, "all");
+                    }
                   }}
                 >
                   Tampilkan semua pesanan
@@ -298,12 +334,12 @@ export const OrdersPageClient = ({
           </ul>
         )}
 
-        {visibleOrders.length > PAGE_SIZE ? (
+        {totalPages > 1 ? (
           <div className="border-border flex flex-col items-center justify-between gap-3 border-t pt-4 sm:flex-row">
             <p className="numeric text-muted-foreground text-sm">
-              Menampilkan {start + 1}–
-              {Math.min(start + PAGE_SIZE, visibleOrders.length)} dari{" "}
-              {visibleOrders.length} pesanan
+              Menampilkan {totalItems === 0 ? 0 : start + 1}?
+              {Math.min(start + pageItems.length, totalItems)} dari {totalItems}{" "}
+              pesanan
             </p>
             <div className="flex items-center gap-1.5">
               <Button
@@ -312,7 +348,12 @@ export const OrdersPageClient = ({
                 size="sm"
                 disabled={safePage <= 1}
                 onClick={() => {
-                  setPage((prev) => Math.max(1, prev - 1));
+                  const nextPage = Math.max(1, safePage - 1);
+                  if (isServerPaginated) {
+                    navigateOrders(nextPage, statusFilter);
+                    return;
+                  }
+                  setPage(nextPage);
                 }}
               >
                 <ChevronLeft className="size-4" aria-hidden="true" />
@@ -324,7 +365,12 @@ export const OrdersPageClient = ({
                 size="sm"
                 disabled={safePage >= totalPages}
                 onClick={() => {
-                  setPage((prev) => Math.min(totalPages, prev + 1));
+                  const nextPage = Math.min(totalPages, safePage + 1);
+                  if (isServerPaginated) {
+                    navigateOrders(nextPage, statusFilter);
+                    return;
+                  }
+                  setPage(nextPage);
                 }}
               >
                 Berikutnya

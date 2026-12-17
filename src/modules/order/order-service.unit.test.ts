@@ -692,3 +692,44 @@ describe("createOrder safe action guard contract", () => {
     });
   });
 });
+
+describe("listRequesterOrdersQuerySchema (US-407)", () => {
+  it("applies defaults and accepts valid status filter", async () => {
+    const { listRequesterOrdersQuerySchema } = await import("./order-schema");
+    const parsed = listRequesterOrdersQuerySchema.parse({});
+    expect(parsed.page).toBe(1);
+    expect(parsed.limit).toBe(20);
+
+    const filtered = listRequesterOrdersQuerySchema.parse({
+      page: "2",
+      limit: "30",
+      status: "paid",
+    });
+    expect(filtered).toEqual({ page: 2, limit: 30, status: "paid" });
+  });
+
+  it("rejects invalid page/limit (SR-407-01)", async () => {
+    const { listRequesterOrdersQuerySchema } = await import("./order-schema");
+    expect(listRequesterOrdersQuerySchema.safeParse({ page: 0 }).success).toBe(
+      false,
+    );
+    expect(listRequesterOrdersQuerySchema.safeParse({ page: -1 }).success).toBe(
+      false,
+    );
+    expect(
+      listRequesterOrdersQuerySchema.safeParse({ page: 1.2 }).success,
+    ).toBe(false);
+    expect(listRequesterOrdersQuerySchema.safeParse({ limit: 0 }).success).toBe(
+      false,
+    );
+    expect(
+      listRequesterOrdersQuerySchema.safeParse({ limit: 31 }).success,
+    ).toBe(false);
+    expect(
+      listRequesterOrdersQuerySchema.safeParse({ limit: 1000 }).success,
+    ).toBe(false);
+    expect(
+      listRequesterOrdersQuerySchema.safeParse({ status: "bogus" }).success,
+    ).toBe(false);
+  });
+});

@@ -60,6 +60,7 @@ const toOrderListItem = (order: RequesterOrderListItem): OrderListItem => ({
   supplierName: "Pemasok Swith",
   supplierLocation: "Indonesia",
   supplierVerified: true,
+  supplierWhatsappUrl: order.counterpartyWhatsappUrl ?? undefined,
   status: order.status,
   createdAt: order.createdAt,
   paymentExpiresAt: order.paymentExpiresAt,
@@ -71,6 +72,7 @@ const toOrderListItem = (order: RequesterOrderListItem): OrderListItem => ({
       ? {
           type: order.settlement.settlementType,
           status: order.settlement.status,
+          settledAt: order.settlement.settledAt ?? undefined,
         }
       : undefined,
   dispute:

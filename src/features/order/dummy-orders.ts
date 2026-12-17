@@ -30,7 +30,10 @@ export interface OrderListItem {
   supplierName: string;
   supplierLocation: string;
   supplierVerified: boolean;
+  /** Legacy phone-number field used by dummy/preview fixtures. */
   supplierWhatsapp?: string;
+  /** Server-generated WhatsApp deep link (authoritative for real orders). */
+  supplierWhatsappUrl?: string;
   status: OrderStatus;
   createdAt: string;
   paymentExpiresAt: string;

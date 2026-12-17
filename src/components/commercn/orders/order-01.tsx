@@ -99,13 +99,14 @@ export const OrderOne = ({
       ? order.cancelReason
       : ESCROW_NOTES[order.status];
   const whatsappUrl =
-    canViewSupplierContact(order.status) && order.supplierWhatsapp
+    order.supplierWhatsappUrl ??
+    (canViewSupplierContact(order.status) && order.supplierWhatsapp
       ? buildSupplierWhatsAppUrl(
           order.supplierWhatsapp,
           order.orderCode,
           order.listingTitle,
         )
-      : null;
+      : null);
   const isPaidLocked = order.status === "paid" && Boolean(order.settlement);
 
   return (
