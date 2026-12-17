@@ -18,7 +18,7 @@
 ```mermaid
 flowchart TB
     Pages["App Router Pages & Layouts<br/>(RSC: src/app/**, termasuk route group (main))"] --> Features["Feature Components<br/>(src/features/{domain}/components/)<br/>Form, Tabel, Kartu Domain, Dialog Aksi"]
-    Features --> Shared["Shared UI Patterns<br/>(src/components/shared/)<br/>StatusBadge, ConfirmDialog, EmptyState, PaginationBar, FileUploadField"]
+    Features --> Shared["Shared UI Patterns<br/>(src/components/shared/)<br/>StatusBadge, ConfirmDialog, EmptyState, InfiniteScrollSentinel, LoadMoreButton, FileUploadField"]
     Features --> Motion["Motion / Interaction Layer<br/>(src/components/motion/)<br/>Dock, transisi & animasi reusable"]
     Features --> UI["UI Primitives (shadcn/ui — Copy-and-Own)<br/>(src/components/ui/)<br/>Button, Input, Dialog, Sheet, Select, Form, Table, Badge, Toast"]
     Shared --> UI
@@ -29,7 +29,7 @@ flowchart TB
 | Lapisan | Lokasi | Kepemilikan & Aturan |
 | --- | --- | --- |
 | **UI Primitives (`shadcn/ui`)** | `src/components/ui/` | **Bebas logika bisnis & domain.** Hanya berisi primitif tampilan, varian `cva`, dan aksesibilitas Base UI. Kustomisasi dilakukan melalui token CSS atau varian eksplisit, bukan _hardcode_ logika fitur. |
-| **Shared UI Patterns** | `src/components/shared/` | Komposisi lintas epic yang dapat dipakai ulang: `SiteHeader` (navbar atas: logo + tautan di desktop, logo saja di mobile), `MobileDock` (navigasi bawah khusus mobile), `StatusBadge` (status pesanan/permintaan/verifikasi), `ConfirmDialog` (konfirmasi aksi destruktif seperti tutup postingan `US-204` atau batal persetujuan `US-502`), `EmptyState`, `ErrorAlert`, `PaginationBar`, `FileUploadField`. |
+| **Shared UI Patterns** | `src/components/shared/` | Komposisi lintas epic yang dapat dipakai ulang: `SiteHeader` (navbar atas: logo + tautan di desktop, logo saja di mobile), `MobileDock` (navigasi bawah khusus mobile), `StatusBadge` (status pesanan/permintaan/verifikasi), `ConfirmDialog` (konfirmasi aksi destruktif seperti tutup postingan `US-204` atau batal persetujuan `US-502`), `EmptyState`, `ErrorAlert`, serta pola katalog `ListingGrid`, sentinel `IntersectionObserver`, indikator loading-more, dan tombol `Muat lebih banyak` sebagai fallback manual. |
 | **Motion / Interaction Layer** | `src/components/motion/` | Primitif animasi dan interaksi reusable berbasis `motion` (mis. `Dock` untuk navigasi bawah `MobileDock`). Tanpa logika bisnis; hanya menerima props presentasional dan mengikuti preferensi `prefers-reduced-motion`. |
 | **Feature Components** | `src/features/<domain>/components/` | Komponen spesifik domain (`auth`, `profile`, `listing`, `order`, `free-request`, `notification`, `admin`). Diperbolehkan mengikat _Server Actions_, _TanStack Query hooks_, dan skema validasi Zod domain. |
 | **Shared Data & Schemas** | `src/shared/schemas/`, `src/shared/data/` | Skema Zod `strict()` lintas fitur dan data referensi domain-netral (mis. Region Master `M_Region`). Data referensi bersama tidak boleh tinggal di dalam satu fitur. |

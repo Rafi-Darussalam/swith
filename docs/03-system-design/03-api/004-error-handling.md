@@ -29,7 +29,7 @@
 
 | Kode Error Kanonik | HTTP Status (Route Handler) | Kondisi di Swith |
 | --- | --- | --- |
-| `VALIDATION_ERROR` | `400 Bad Request` | Validasi input gagal (format email/WhatsApp, jumlah `<= 0` atau desimal, alasan terlalu pendek/panjang, _magic bytes_ file tidak cocok `SR-025`/`SR-059`, filter ilegal `SR-063`). Pada Server Actions disertai `fieldErrors`. |
+| `VALIDATION_ERROR` | `400 Bad Request` | Validasi input gagal (format email/WhatsApp, jumlah `<= 0` atau desimal, alasan terlalu pendek/panjang, _magic bytes_ file tidak cocok `SR-025`/`SR-059`, filter ilegal `SR-063`, cursor katalog malformed/versi tidak didukung/tidak cocok dengan fingerprint filter `ADR-019`). Pada Server Actions disertai `fieldErrors`. |
 | `UNAUTHENTICATED` / `INVALID_CREDENTIALS` | `401 Unauthorized` | Belum login, sesi kedaluwarsa, atau kredensial login gagal (pesan & status identik untuk email tidak ada maupun sandi salah, `SR-005`). |
 | `FORBIDDEN` / `PROFILE_INCOMPLETE` / `SUPPLIER_UNVERIFIED` / `INVALID_ORIGIN` / `INVALID_PASSWORD` | `403 Forbidden` | Peran tidak sesuai, Pemasok belum terverifikasi (`SR-060`), Peminta profil belum lengkap (`PROFILE_INCOMPLETE`), Origin tidak tepercaya (`SR-035`), atau verifikasi kata sandi ulang gagal (`SR-042`). |
 | `NOT_FOUND` | `404 Not Found` | Resource tidak ditemukan **atau** bukan milik pelaku — respons identik untuk mencegah enumerasi kepemilikan (`SR-026`, `SR-048`, `SR-060`, `SR-402-01`). |
