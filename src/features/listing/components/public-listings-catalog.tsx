@@ -101,10 +101,6 @@ export const PublicListingsCatalog = () => {
     return () => window.clearTimeout(timeout);
   }, [searchInput]);
 
-  React.useEffect(() => {
-    setMobileDraft(filters);
-  }, [filters]);
-
   const queryFilters = React.useMemo(
     () =>
       normalizePublicListingsFilters({
