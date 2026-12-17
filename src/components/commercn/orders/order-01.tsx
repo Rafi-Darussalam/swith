@@ -26,10 +26,10 @@ import {
 
 interface OrderOneProps {
   order: OrderListItem;
-  onPay: (order: OrderListItem) => void;
-  onCancel: (order: OrderListItem) => void;
-  onConfirmReceipt: (order: OrderListItem) => void;
-  onReportIssue: (order: OrderListItem) => void;
+  onPay?: (order: OrderListItem) => void;
+  onCancel?: (order: OrderListItem) => void;
+  onConfirmReceipt?: (order: OrderListItem) => void;
+  onReportIssue?: (order: OrderListItem) => void;
   onViewDetail: (order: OrderListItem) => void;
 }
 
@@ -225,7 +225,7 @@ export const OrderOne = ({
               </a>
             ) : null}
 
-            {order.status === "pending_payment" ? (
+            {order.status === "pending_payment" && onCancel && onPay ? (
               <>
                 <Button
                   type="button"
@@ -249,29 +249,33 @@ export const OrderOne = ({
               </>
             ) : null}
 
-            {order.status === "paid" ? (
+            {order.status === "paid" && (onReportIssue || onConfirmReceipt) ? (
               <>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={isPaidLocked}
-                  onClick={() => {
-                    onReportIssue(order);
-                  }}
-                >
-                  Laporkan masalah
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  disabled={isPaidLocked}
-                  onClick={() => {
-                    onConfirmReceipt(order);
-                  }}
-                >
-                  Konfirmasi diterima
-                </Button>
+                {onReportIssue ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={isPaidLocked}
+                    onClick={() => {
+                      onReportIssue(order);
+                    }}
+                  >
+                    Laporkan masalah
+                  </Button>
+                ) : null}
+                {onConfirmReceipt ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={isPaidLocked}
+                    onClick={() => {
+                      onConfirmReceipt(order);
+                    }}
+                  >
+                    Konfirmasi diterima
+                  </Button>
+                ) : null}
               </>
             ) : null}
           </div>
