@@ -41,16 +41,14 @@ export const OrderDetailSheet = ({
     );
   }
 
-  const whatsappUrl = canViewSupplierContact(order.status)
-    ? (order.supplierWhatsappUrl ??
-      (order.supplierWhatsapp
-        ? buildSupplierWhatsAppUrl(
-            order.supplierWhatsapp,
-            order.orderCode,
-            order.listingTitle,
-          )
-        : null))
-    : null;
+  const whatsappUrl =
+    canViewSupplierContact(order.status) && order.supplierWhatsapp
+      ? buildSupplierWhatsAppUrl(
+          order.supplierWhatsapp,
+          order.orderCode,
+          order.listingTitle,
+        )
+      : null;
 
   return (
     <Sheet open onOpenChange={onOpenChange}>

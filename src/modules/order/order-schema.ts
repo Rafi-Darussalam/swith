@@ -354,6 +354,7 @@ export interface RequesterOrderListItem {
   cancelledAt: string | null;
   createdAt: string;
   counterpartyWhatsappUrl: string | null;
+  settlementStatus: SettlementStatus | null;
   settlement: Pick<
     OrderSettlementSummary,
     "settlementType" | "status" | "settledAt"

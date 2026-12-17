@@ -1010,6 +1010,7 @@ export const listRequesterOrders = async (
           orderCode: order.orderCode,
           listingTitle: order.listingTitleSnapshot,
         }),
+        settlementStatus: order.escrowSettlement?.status ?? null,
         settlement:
           order.escrowSettlement === null
             ? null
