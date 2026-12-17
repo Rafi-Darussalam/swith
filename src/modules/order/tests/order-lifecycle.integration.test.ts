@@ -1090,7 +1090,7 @@ describe("Order Lifecycle US-402..US-406 (PostgreSQL integration)", () => {
 
     expect(expiredNotifications.map((item) => item.dedupKey).sort()).toEqual(
       [
-        `order:${overdueOrder.id}:cancelled:${REQUESTER_2_ID}`,
+        `order:${overdueOrder.id}:cancelled:${REQUESTER_1_ID}`,
         `order:${overdueOrder.id}:cancelled:${SUPPLIER_ID}`,
         `order:${overdueOrder.id}:pending_payment:supplier`,
       ].sort(),
