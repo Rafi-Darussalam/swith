@@ -1,4 +1,4 @@
-import { connection, NextResponse, type NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 
 import {
   PublicListingsValidationError,
@@ -7,8 +7,6 @@ import {
 } from "@/features/listing/public-listings";
 
 export const GET = async (request: NextRequest) => {
-  await connection();
-
   const rawParams = Object.fromEntries(request.nextUrl.searchParams.entries());
   const parsed = publicListingsQuerySchema.safeParse(rawParams);
 

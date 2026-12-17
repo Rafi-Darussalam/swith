@@ -502,7 +502,7 @@ describe("createFreeRequestService.createFreeRequest (US501)", () => {
       service.createFreeRequest(REQUESTER, VALID_INPUT, "request-12"),
     ).rejects.toMatchObject({
       code: "COOLDOWN_ACTIVE",
-      httpStatus: 422,
+      httpStatus: 429,
       retryAfterSeconds: 60,
     });
 

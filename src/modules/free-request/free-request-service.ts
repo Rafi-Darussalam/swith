@@ -638,7 +638,7 @@ export const createFreeRequestService = (
                   },
                   new DomainError({
                     code: "COOLDOWN_ACTIVE",
-                    httpStatus: HTTP_UNPROCESSABLE_ENTITY,
+                    httpStatus: HTTP_TOO_MANY_REQUESTS,
                     safeMessage:
                       "Tunggu 10 menit setelah membatalkan permintaan sebelum mengajukan kembali pada barang ini.",
                     retryAfterSeconds,
