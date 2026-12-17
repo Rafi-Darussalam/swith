@@ -1,5 +1,10 @@
 import { NextRequest } from "next/server";
 
+import { describe, expect, it, vi } from "vitest";
+import { z } from "zod";
+
+import { GET } from "./route";
+
 vi.mock("next/server", async (importOriginal) => {
   const original = await importOriginal<typeof import("next/server")>();
 
@@ -8,8 +13,6 @@ vi.mock("next/server", async (importOriginal) => {
     connection: vi.fn().mockResolvedValue(undefined),
   };
 });
-import { describe, expect, it, vi } from "vitest";
-import { z } from "zod";
 
 vi.mock("@/features/listing/public-listings", async (importOriginal) => {
   const original =
@@ -27,8 +30,6 @@ vi.mock("@/features/listing/public-listings", async (importOriginal) => {
     }),
   };
 });
-
-import { GET } from "./route";
 
 const successResponseSchema = z.strictObject({
   data: z.array(
