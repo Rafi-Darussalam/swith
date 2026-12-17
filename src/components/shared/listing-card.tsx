@@ -1,4 +1,4 @@
-import { BadgeCheck } from "lucide-react";
+import { BadgeCheck, PackageOpen } from "lucide-react";
 import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
@@ -22,7 +22,7 @@ export type ListingCardProps = {
   stock: number;
   city: string;
   district: string;
-  imageUrl: string;
+  imageUrl: string | null;
   isVerifiedSupplier?: boolean;
   className?: string;
 };
@@ -56,14 +56,24 @@ export const ListingCard = ({
   return (
     <Card className={cn("w-full py-0 shadow-none", className)}>
       <CardContent className="p-3 sm:p-4 md:p-5">
-        {/* Listing Image */}
         <div className="relative mb-3 sm:mb-4">
           <div className="bg-muted relative flex h-[140px] items-center justify-center overflow-hidden rounded-lg sm:h-[180px] md:h-[220px]">
-            <img
-              src={imageUrl}
-              alt={name}
-              className="h-full w-full object-cover"
-            />
+            {imageUrl ? (
+              <img
+                src={imageUrl}
+                alt={name}
+                loading="lazy"
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <div
+                className="text-muted-foreground flex h-full w-full flex-col items-center justify-center gap-2"
+                aria-label="Foto barang belum tersedia"
+              >
+                <PackageOpen className="size-8" aria-hidden="true" />
+                <span className="text-xs">Foto belum tersedia</span>
+              </div>
+            )}
 
             <Badge
               variant={isPaid ? "default" : "secondary"}
@@ -74,7 +84,6 @@ export const ListingCard = ({
           </div>
         </div>
 
-        {/* Listing Info */}
         <div className="mb-3 sm:mb-4">
           <div className="mb-1 flex items-center justify-between gap-1.5">
             <span className="text-muted-foreground truncate text-[11px] sm:text-xs">

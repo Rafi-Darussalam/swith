@@ -27,6 +27,8 @@ import {
 export type MobileFilterSheetProps = {
   groups: FilterGroupConfig[];
   onReset?: () => void;
+  onApply?: () => void;
+  onOpenChange?: (open: boolean) => void;
   triggerLabel?: string;
   title?: string;
   description?: string;
@@ -38,12 +40,13 @@ export type MobileFilterSheetProps = {
 };
 
 /**
- * Reusable mobile filter sheet composed from shadcn Sheet and Select primitives.
- * Supports closed, open, draft-modified, and applied states.
+ * The parent owns draft state so closing the drawer can discard unapplied changes.
  */
 export const MobileFilterSheet = ({
   groups,
   onReset,
+  onApply,
+  onOpenChange,
   triggerLabel = "Filter",
   title = "Filter Pencarian",
   description = "Sesuaikan kriteria untuk menyaring hasil listing.",
@@ -55,10 +58,15 @@ export const MobileFilterSheet = ({
 }: MobileFilterSheetProps) => {
   const [open, setOpen] = React.useState(false);
 
+  const handleOpenChange = (nextOpen: boolean) => {
+    setOpen(nextOpen);
+    onOpenChange?.(nextOpen);
+  };
+
   return (
     <Drawer
       open={open}
-      onOpenChange={setOpen}
+      onOpenChange={handleOpenChange}
       swipeDirection="down"
       showSwipeHandle
     >
@@ -175,7 +183,10 @@ export const MobileFilterSheet = ({
           <Button
             type="button"
             className="flex-1"
-            onClick={() => setOpen(false)}
+            onClick={() => {
+              onApply?.();
+              handleOpenChange(false);
+            }}
           >
             {applyLabel}
           </Button>
