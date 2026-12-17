@@ -29,15 +29,11 @@ type ActionResult<T> =
 
 ### 1.2 Selective `GET` Route Handlers (HTTP JSON Envelope)
 
+Amplop umum `{ data }` tidak menetapkan strategi pagination global. Metadata pagination ditentukan per resource: katalog publik memakai cursor menurut `ADR-019`, sedangkan notifikasi dan resource lain mempertahankan kontrak masing-masing.
+
 ```json
 {
-  "data": {},
-  "meta": {
-    "page": 1,
-    "limit": 20,
-    "total": 45,
-    "totalPages": 3
-  }
+  "data": {}
 }
 ```
 
@@ -118,6 +114,51 @@ type ActionResult<T> =
 ```
 
 ### 2.3 Katalog Barang Publik (`GET /api/v1/listings` — Selective Route Handler untuk TanStack Query, `US-301`, `US-304`, `SR-027`, `SR-062`)
+
+**Request pertama:**
+
+`GET /api/v1/listings?limit=20&sort=newest`
+
+**Request lanjutan:**
+
+`GET /api/v1/listings?limit=20&sort=newest&cursor={opaque-cursor}`
+
+Filter opsional tetap dikirim pada setiap request: `q`, `category`, `type`, `regencyId`, dan `districtId`. Kategori menggunakan enum `bahan_sisa_produksi`, `barang_berlebih`, atau `barang_bekas_layak_pakai`; tipe menggunakan `paid` atau `free`. Jika kedua tipe dipilih di UI, parameter `type` dihilangkan.
+
+**Response (`200 OK` — hanya proyeksi field publik, tanpa WhatsApp, berkas, rekening, dan data per pengguna):**
+
+```json
+{
+  "data": [
+    {
+      "id": "0193d8b4-7c2a-7b10-9e4f-1a2b3c4d5e6f",
+      "title": "Kain Perca Katun Combed 30s Campur",
+      "category": "bahan_sisa_produksi",
+      "listingType": "paid",
+      "stockQuantity": 25,
+      "unit": "kg",
+      "pricePerUnit": 15000,
+      "location": {
+        "regencyName": "Kota Bandung",
+        "districtName": "Cicendo"
+      },
+      "thumbnailUrl": "https://cdn.example/public-listings/0193d8b4.jpg",
+      "supplier": {
+        "businessName": "CV Konveksi Bandung Jaya",
+        "businessType": "pabrik",
+        "isVerified": true
+      }
+    }
+  ],
+  "meta": {
+    "limit": 20,
+    "hasNextPage": true,
+    "nextCursor": "opaque-cursor"
+  }
+}
+```
+
+Pada batch terakhir, `hasNextPage` bernilai `false` dan `nextCursor` bernilai `null`. Katalog tidak mengirim `page`, `total`, atau `totalPages` dan tidak melakukan `count()` untuk infinite scrolling. Cursor terikat pada filter/sort, berversi, dan harus dianggap opaque oleh klien. Parameter `page` legacy atau parameter yang tidak dikenal ditolak sebagai `400 VALIDATION_ERROR`; cursor malformed atau berbeda konteks filter juga menggunakan envelope error standar.
 
 **Response (`200 OK` — bebas WhatsApp, berkas, rekening, dan data per pengguna):**
 

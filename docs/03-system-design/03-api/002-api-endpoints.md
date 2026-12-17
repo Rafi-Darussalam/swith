@@ -70,11 +70,13 @@ Route Handlers hanya dipertahankan untuk kebutuhan autentikasi, integrasi ekster
 
 ### 2.2 Selective `GET` Route Handlers (Khusus TanStack Query Client Reads)
 
+> **Pengecualian katalog publik (`ADR-019`):** `GET /api/v1/listings` memakai cursor pagination dengan `limit` default 20/maksimum 30. Request pertama menghilangkan `cursor`; request berikutnya mengirim `cursor` opaque dari `meta.nextCursor`. Parameter `page` dan parameter yang tidak dikenal ditolak sebagai `400 VALIDATION_ERROR`. Kontrak ini hanya berlaku untuk katalog; pagination resource lain tidak berubah.
+
 | Method & Path | Akses | Story / SR | Alasan Memakai Route Handler `GET` + TanStack Query |
 | --- | --- | --- | --- |
 | `GET /api/v1/me` | Authenticated | `US-102`, `SR-034`, `SR-054` | Ringkasan identitas sesi klien (`role`, `verificationStatus`, `isProfileComplete`) tanpa membaca sesi pada SSR halaman publik. |
 | `GET /api/v1/regions` | Publik | `US-103`, `US-201`, `US-304`, `SR-028` | Daftar kota/kabupaten & kecamatan (`ADR-010`) untuk dropdown dinamis form & filter (cacheable). |
-| `GET /api/v1/listings` | Publik | `US-301`, `US-304`, `SR-027`, `SR-062`, `SR-063` | Pencarian & filter kombinasi katalog interaktif di klien (`type`, `category`, `regencyId`, `districtId`, `q`, `sort`, `page`, `limit`). |
+| `GET /api/v1/listings` | Publik | `US-301`, `US-304`, `SR-027`, `SR-062`, `SR-063`, `ADR-019` | Pencarian & filter kombinasi katalog publik dengan cursor (`cursor`, `limit`, `type`, `category`, `regencyId`, `districtId`, `q`, `sort`). Batch awal diambil RSC langsung dari Domain Service; batch lanjutan diminta klien melalui `useInfiniteQuery`. |
 | `GET /api/v1/listings/{id}/my-request-status` | Peminta | `US-302`, `SR-054` | Status permintaan gratis Peminta aktif pada halaman detail barang publik (dipisah total dari SSR publik). |
 | `GET /api/v1/orders/{id}` | Peminta, Pemasok terkait, Admin | `US-402`, `US-404`, `US-407`, `SR-404-02` | Polling status pesanan pasca-redirect checkout (`pending_payment → paid`) hingga webhook selesai; WhatsApp hanya saat `paid`..final. |
 | `GET /api/v1/free-requests/{id}/contact` | Pemasok / Peminta terkait | `US-503`, `SR-050`, `SR-051` | Ambil tautan WhatsApp (`wa.me`) secara _on-demand_ hanya saat `status === 'approved'` (`staleTime: 0`, `gcTime: 0`). |

@@ -2,7 +2,7 @@
 
 **Nama project:** Swith  
 **Status:** Confirmed (`ADR-011` & `ADR-012` berstatus `Accepted`)  
-**Dokumen terkait:** [002-api-endpoints.md](./002-api-endpoints.md), [003-request-response-contracts.md](./003-request-response-contracts.md), [004-error-handling.md](./004-error-handling.md), [09-frontend/002-data-fetching-and-state-management.md](../09-frontend/002-data-fetching-and-state-management.md), [08-adr/ADR-011-backend-server-actions-and-api-boundaries.md](../08-adr/ADR-011-backend-server-actions-and-api-boundaries.md)
+**Dokumen terkait:** [002-api-endpoints.md](./002-api-endpoints.md), [003-request-response-contracts.md](./003-request-response-contracts.md), [004-error-handling.md](./004-error-handling.md), [09-frontend/002-data-fetching-and-state-management.md](../09-frontend/002-data-fetching-and-state-management.md), [08-adr/ADR-011-backend-server-actions-and-api-boundaries.md](../08-adr/ADR-011-backend-server-actions-and-api-boundaries.md), [08-adr/ADR-019-cursor-pagination-for-public-listings.md](../08-adr/ADR-019-cursor-pagination-for-public-listings.md)
 
 ---
 
@@ -14,7 +14,7 @@ Swith **tidak** membangun full REST API untuk seluruh fitur internal (`ADR-011`)
 | --- | --- | --- |
 | **Initial Reads** | **React Server Components (RSC)** | Membaca data awal halaman (katalog publik, detail barang, dashboard Pemasok/Peminta/Admin, riwayat pesanan/permintaan) langsung melalui **Domain Services** tanpa overhead HTTP internal. |
 | **Mutasi Internal** | **Next.js Server Actions** | Seluruh operasi tulis/mutasi dari UI internal (pengajuan profil, verifikasi Admin, CRUD & penutupan postingan, pembuatan/pembatalan/konfirmasi/sengketa pesanan, pengajuan/persetujuan/penolakan permintaan gratis, tandai notifikasi dibaca). |
-| **Client-Side Dynamic Reads** | **TanStack Query + Selective `GET` Route Handlers** | Pembacaan dinamis di sisi klien yang butuh polling, filter interaktif, atau isolasi sesi dari halaman publik (`SR-054`): notifikasi in-app, filter katalog, `my-request-status`, status pesanan pasca-pembayaran, kontak WhatsApp _on-demand_, ringkasan sesi (`me`), master wilayah. |
+| **Client-Side Dynamic Reads** | **TanStack Query + Selective `GET` Route Handlers** | Pembacaan dinamis di sisi klien yang butuh polling, filter interaktif, atau isolasi sesi dari halaman publik (`SR-054`): katalog publik menggunakan `useInfiniteQuery` dan cursor (`ADR-019`), sedangkan notifikasi, `my-request-status`, status pesanan pasca-pembayaran, kontak WhatsApp _on-demand_, ringkasan sesi (`me`), dan master wilayah menggunakan query sesuai kebutuhan resource. |
 | **Integrasi Eksternal, Auth, Cron, & Berkas** | **Route Handlers** | Endpoint HTTP eksplisit yang secara teknis wajib berupa HTTP Route Handler: Better Auth (`/api/auth/[...all]`), Payment Webhook (`POST /api/v1/webhooks/payment`), Internal Cron (`POST /api/internal/cron/tick`), unggah berkas multipart (`POST /api/v1/files/*`), dan streaming unduhan privat (`GET /api/v1/files/verification/{fileId}`). |
 | **Logika Bisnis** | **Domain Services (`src/modules/*`)** | Satu-satunya tempat aturan bisnis, state machine, kalkulasi snapshot, kuota, dan orkestrasi transaksi. **Terpisah dari UI, Server Actions, dan Route Handlers** sehingga mudah diuji dengan Vitest (`ADR-014`). |
 | **Akses Basis Data** | **Prisma 7 ORM (`src/lib/prisma.ts`)** | Query terparameterisasi, `prisma.$transaction`, `SELECT ... FOR UPDATE`, dan _optimistic locking_ (`ADR-003`). Tidak pernah diimpor di komponen klien. |
