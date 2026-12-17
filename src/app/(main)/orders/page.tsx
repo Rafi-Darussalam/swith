@@ -4,10 +4,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { OrdersPageClient } from "@/features/order/components/orders-page-client";
-import {
-  DUMMY_ORDERS,
-  type OrderListItem,
-} from "@/features/order/dummy-orders";
+import type { OrderListItem, OrderStatus } from "@/features/order/dummy-orders";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { listRequesterOrders } from "@/modules/order/order-lifecycle-service";
@@ -17,6 +14,39 @@ export const metadata: Metadata = {
   title: "Pesanan Saya | Swith",
   description:
     "Pantau pembayaran escrow, konfirmasi penerimaan barang, dan riwayat transaksi Anda di Swith.",
+};
+
+const VALID_STATUSES = new Set<OrderStatus>([
+  "pending_payment",
+  "paid",
+  "completed",
+  "cancelled",
+  "disputed",
+  "refunded",
+]);
+
+const parsePageParam = (rawPage: string | undefined) => {
+  if (rawPage === undefined) {
+    return 1;
+  }
+
+  const parsed = Number(rawPage);
+
+  if (!Number.isInteger(parsed) || parsed < 1) {
+    return 1;
+  }
+
+  return parsed;
+};
+
+const parseStatusParam = (
+  rawStatus: string | undefined,
+): OrderStatus | undefined => {
+  if (rawStatus !== undefined && VALID_STATUSES.has(rawStatus as OrderStatus)) {
+    return rawStatus as OrderStatus;
+  }
+
+  return undefined;
 };
 
 const toOrderListItem = (order: RequesterOrderListItem): OrderListItem => ({
@@ -37,10 +67,10 @@ const toOrderListItem = (order: RequesterOrderListItem): OrderListItem => ({
   completedAt: order.completedAt ?? undefined,
   cancelledAt: order.cancelledAt ?? undefined,
   settlement:
-    order.settlementStatus !== null
+    order.settlement !== null
       ? {
-          type: order.status === "refunded" ? "refund" : "payout",
-          status: order.settlementStatus,
+          type: order.settlement.settlementType,
+          status: order.settlement.status,
         }
       : undefined,
   dispute:
@@ -53,7 +83,11 @@ const toOrderListItem = (order: RequesterOrderListItem): OrderListItem => ({
       : undefined,
 });
 
-const RequesterOrdersContent = async () => {
+const RequesterOrdersContent = async ({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string; status?: string }>;
+}) => {
   const session = await auth.api.getSession({ headers: await headers() });
 
   if (session === null) {
@@ -77,18 +111,32 @@ const RequesterOrdersContent = async () => {
     redirect("/admin/disputes");
   }
 
+  const resolvedParams = await searchParams;
+  const page = parsePageParam(resolvedParams.page);
+  const status = parseStatusParam(resolvedParams.status);
+
   const result = await listRequesterOrders(
     { userId: session.user.id, role: user.role },
-    { page: 1, limit: 30 },
+    { page, limit: 20, ...(status !== undefined ? { status } : {}) },
   );
 
-  const initialOrders =
-    result.data.length > 0 ? result.data.map(toOrderListItem) : DUMMY_ORDERS;
+  const initialOrders = result.data.map(toOrderListItem);
 
-  return <OrdersPageClient initialOrders={initialOrders} />;
+  return (
+    <OrdersPageClient
+      key={`${String(result.meta.page)}-${status ?? "all"}`}
+      initialOrders={initialOrders}
+      pagination={result.meta}
+      initialStatusFilter={status ?? "all"}
+    />
+  );
 };
 
-export default function OrdersPage() {
+export default function OrdersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string; status?: string }>;
+}) {
   return (
     <Suspense
       fallback={
@@ -97,7 +145,7 @@ export default function OrdersPage() {
         </div>
       }
     >
-      <RequesterOrdersContent />
+      <RequesterOrdersContent searchParams={searchParams} />
     </Suspense>
   );
 }

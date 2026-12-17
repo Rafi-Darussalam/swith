@@ -2,6 +2,7 @@
 
 import { ChevronLeft, ChevronRight, Package } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
 import { OrderOne } from "@/components/commercn/orders/order-01";
@@ -28,16 +29,44 @@ const STATUS_TABS: readonly { value: StatusFilter; label: string }[] = [
   { value: "cancelled", label: "Dibatalkan" },
 ];
 
+export interface OrdersPaginationMeta {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
 export const OrdersPageClient = ({
   initialOrders,
+  pagination,
+  initialStatusFilter = "all",
 }: {
   initialOrders: OrderListItem[];
+  pagination?: OrdersPaginationMeta;
+  initialStatusFilter?: StatusFilter;
 }) => {
+  const router = useRouter();
   const [orders, setOrders] = useState(initialOrders);
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
-  const [page, setPage] = useState(1);
+  const [statusFilter, setStatusFilter] =
+    useState<StatusFilter>(initialStatusFilter);
+  const [page, setPage] = useState(pagination?.page ?? 1);
   const [detailOrderId, setDetailOrderId] = useState<string | null>(null);
   const [disputeOrderId, setDisputeOrderId] = useState<string | null>(null);
+
+  const navigateOrders = (nextPage: number, nextStatus: StatusFilter) => {
+    const params = new URLSearchParams();
+
+    if (nextPage > 1) {
+      params.set("page", String(nextPage));
+    }
+
+    if (nextStatus !== "all") {
+      params.set("status", nextStatus);
+    }
+
+    const qs = params.toString();
+    router.push(qs === "" ? "/orders" : `/orders?${qs}`);
+  };
 
   const counts = useMemo(() => {
     const result: Record<StatusFilter, number> = {
@@ -65,10 +94,20 @@ export const OrdersPageClient = ({
     [orders, statusFilter],
   );
 
-  const totalPages = Math.max(1, Math.ceil(visibleOrders.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
-  const start = (safePage - 1) * PAGE_SIZE;
-  const pageItems = visibleOrders.slice(start, start + PAGE_SIZE);
+  const isServerPaginated = pagination !== undefined;
+  const totalPages = isServerPaginated
+    ? Math.max(1, pagination.totalPages)
+    : Math.max(1, Math.ceil(visibleOrders.length / PAGE_SIZE));
+  const safePage = isServerPaginated ? page : Math.min(page, totalPages);
+  const start = isServerPaginated
+    ? (pagination.page - 1) * pagination.limit
+    : (safePage - 1) * PAGE_SIZE;
+  const pageItems = isServerPaginated
+    ? orders
+    : visibleOrders.slice(start, start + PAGE_SIZE);
+  const totalItems = isServerPaginated
+    ? pagination.total
+    : visibleOrders.length;
 
   const updateOrder = (
     id: string,
@@ -171,6 +210,9 @@ export const OrdersPageClient = ({
                 onClick={() => {
                   setStatusFilter(tab.value);
                   setPage(1);
+                  if (isServerPaginated) {
+                    navigateOrders(1, tab.value);
+                  }
                 }}
                 className={cn(
                   "relative shrink-0 px-3 py-2.5 text-sm font-medium whitespace-nowrap transition-colors",

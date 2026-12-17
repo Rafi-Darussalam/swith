@@ -182,6 +182,34 @@ export const listOrdersQuerySchema = z.strictObject({
 
 export type ListOrdersQueryInput = z.input<typeof listOrdersQuerySchema>;
 
+export const listRequesterOrdersQuerySchema = z.strictObject({
+  page: z.coerce
+    .number()
+    .int("Halaman harus berupa bilangan bulat.")
+    .min(ORDER_LIST_DEFAULT_PAGE, "Halaman minimal 1.")
+    .default(ORDER_LIST_DEFAULT_PAGE),
+  limit: z.coerce
+    .number()
+    .int("Limit harus berupa bilangan bulat.")
+    .min(1, "Limit minimal 1.")
+    .max(ORDER_LIST_MAX_LIMIT, "Limit maksimal 30.")
+    .default(ORDER_LIST_DEFAULT_LIMIT),
+  status: z
+    .enum([
+      "pending_payment",
+      "paid",
+      "completed",
+      "cancelled",
+      "disputed",
+      "refunded",
+    ])
+    .optional(),
+});
+
+export type ListRequesterOrdersQueryInput = z.input<
+  typeof listRequesterOrdersQuerySchema
+>;
+
 export const listAdminDisputesQuerySchema = z.strictObject({
   page: z.coerce
     .number()
@@ -322,7 +350,10 @@ export interface RequesterOrderListItem {
   cancelledAt: string | null;
   createdAt: string;
   counterpartyWhatsappUrl: string | null;
-  settlementStatus: SettlementStatus | null;
+  settlement: Pick<
+    OrderSettlementSummary,
+    "settlementType" | "status" | "settledAt"
+  > | null;
   disputeDecision: DisputeDecision | null;
 }
 

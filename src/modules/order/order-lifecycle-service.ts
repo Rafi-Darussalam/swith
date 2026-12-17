@@ -10,7 +10,10 @@ import {
   expireOverduePendingOrderTx,
   ORDER_MANUAL_CANCEL_DEFAULT_REASON,
 } from "./order-expiry";
-import { listOrdersQuerySchema } from "./order-schema";
+import {
+  listOrdersQuerySchema,
+  listRequesterOrdersQuerySchema,
+} from "./order-schema";
 import type {
   CancelOrderInput,
   CancelOrderOutput,
@@ -19,6 +22,7 @@ import type {
   InitiateOrderPaymentInput,
   InitiateOrderPaymentOutput,
   ListOrdersQueryInput,
+  ListRequesterOrdersQueryInput,
   OrderDetailOutput,
   PaginatedResult,
   RequesterOrderListItem,
@@ -31,6 +35,7 @@ import {
 import type { PaymentGatewayAdapter } from "./payment-gateway";
 import { executeSettlementById } from "./settlement-service";
 
+const HTTP_BAD_REQUEST = 400;
 const HTTP_FORBIDDEN = 403;
 const HTTP_NOT_FOUND = 404;
 const HTTP_CONFLICT = 409;
@@ -860,7 +865,7 @@ export const listSupplierIncomingOrders = async (
 
 export const listRequesterOrders = async (
   actor: OrderLifecycleActor,
-  query?: ListOrdersQueryInput,
+  query?: ListRequesterOrdersQueryInput,
   options?: OrderLifecycleOptions,
 ): Promise<PaginatedResult<RequesterOrderListItem>> => {
   const logEvent = options?.logEvent ?? logSecurityEvent;
@@ -883,7 +888,18 @@ export const listRequesterOrders = async (
     });
   }
 
-  const parsed = listOrdersQuerySchema.parse(query ?? {});
+  const parsedResult = listRequesterOrdersQuerySchema.safeParse(query ?? {});
+
+  if (!parsedResult.success) {
+    throw new DomainError({
+      code: "VALIDATION_ERROR",
+      httpStatus: HTTP_BAD_REQUEST,
+      safeMessage:
+        "Parameter paginasi atau filter riwayat pesanan tidak valid.",
+    });
+  }
+
+  const parsed = parsedResult.data;
   const skip = (parsed.page - 1) * parsed.limit;
   const prisma = await loadPrisma();
 
@@ -892,47 +908,63 @@ export const listRequesterOrders = async (
     ...(parsed.status !== undefined ? { status: parsed.status } : {}),
   };
 
-  const [orders, total] = await Promise.all([
-    prisma.order.findMany({
-      where,
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      skip,
-      take: parsed.limit,
-      select: {
-        id: true,
-        orderCode: true,
-        listingId: true,
-        status: true,
-        quantity: true,
-        unitPriceSnapshot: true,
-        totalAmount: true,
-        listingTitleSnapshot: true,
-        listingUnitSnapshot: true,
-        paymentExpiresAt: true,
-        paidAt: true,
-        autoConfirmAt: true,
-        completedAt: true,
-        cancelledAt: true,
-        createdAt: true,
-        supplier: {
-          select: {
-            supplierProfile: {
-              select: {
-                activeSubmission: {
-                  select: { whatsappNumber: true },
-                },
+  const total = await prisma.order.count({ where });
+  const totalPages = total === 0 ? 0 : Math.ceil(total / parsed.limit);
+
+  if (total === 0 || parsed.page > totalPages) {
+    return {
+      data: [],
+      meta: {
+        page: parsed.page,
+        limit: parsed.limit,
+        total,
+        totalPages,
+      },
+    };
+  }
+
+  const orders = await prisma.order.findMany({
+    where,
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    skip,
+    take: parsed.limit,
+    select: {
+      id: true,
+      orderCode: true,
+      listingId: true,
+      status: true,
+      quantity: true,
+      unitPriceSnapshot: true,
+      totalAmount: true,
+      listingTitleSnapshot: true,
+      listingUnitSnapshot: true,
+      paymentExpiresAt: true,
+      paidAt: true,
+      autoConfirmAt: true,
+      completedAt: true,
+      cancelledAt: true,
+      createdAt: true,
+      supplier: {
+        select: {
+          supplierProfile: {
+            select: {
+              activeSubmission: {
+                select: { whatsappNumber: true },
               },
             },
           },
         },
-        escrowSettlement: { select: { status: true } },
-        dispute: { select: { decision: true } },
       },
-    }),
-    prisma.order.count({ where }),
-  ]);
-
-  const totalPages = total === 0 ? 0 : Math.ceil(total / parsed.limit);
+      escrowSettlement: {
+        select: {
+          settlementType: true,
+          status: true,
+          settledAt: true,
+        },
+      },
+      dispute: { select: { decision: true } },
+    },
+  });
 
   return {
     data: orders.map((order) => ({
@@ -961,7 +993,17 @@ export const listRequesterOrders = async (
         orderCode: order.orderCode,
         listingTitle: order.listingTitleSnapshot,
       }),
-      settlementStatus: order.escrowSettlement?.status ?? null,
+      settlement:
+        order.escrowSettlement === null
+          ? null
+          : {
+              settlementType: order.escrowSettlement.settlementType,
+              status: order.escrowSettlement.status,
+              settledAt:
+                order.escrowSettlement.settledAt === null
+                  ? null
+                  : order.escrowSettlement.settledAt.toISOString(),
+            },
       disputeDecision: order.dispute?.decision ?? null,
     })),
     meta: {
