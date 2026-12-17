@@ -3,6 +3,7 @@ import { timingSafeEqual } from "node:crypto";
 import type { OrderStatus, SettlementStatus } from "@/generated/prisma/enums";
 import { logSecurityEvent } from "@/lib/logger";
 import type { SecurityLogEntry } from "@/lib/logger";
+import { createNotificationsTx } from "@/modules/notification";
 
 import { expireOverduePendingOrderTx } from "./order-expiry";
 import { ORDER_AUTO_CONFIRM_WINDOW_MS } from "./order-schema";
@@ -386,20 +387,17 @@ export const runFreeRequestExpiryJob = async (params?: {
         },
       });
 
-      await tx.notification.createMany({
-        data: [
-          {
-            recipientUserId: request.requesterUserId,
-            category: "free_request_expired",
-            entityType: "free_request",
-            entityId: request.id,
-            dedupKey: `free_request:${request.id}:expired:requester`,
-            title: "Permintaan Barang Gratis Kedaluwarsa",
-            body: `Permintaan untuk "${request.listingTitleSnapshot}" telah kedaluwarsa setelah 14 hari tanpa keputusan Pemasok.`,
-          },
-        ],
-        skipDuplicates: true,
-      });
+      await createNotificationsTx(tx, [
+        {
+          recipientUserId: request.requesterUserId,
+          category: "free_request_expired",
+          entityType: "free_request",
+          entityId: request.id,
+          dedupKey: `free_request:${request.id}:expired:requester`,
+          title: "Permintaan Barang Gratis Kedaluwarsa",
+          body: `Permintaan untuk "${request.listingTitleSnapshot}" telah kedaluwarsa setelah 14 hari tanpa keputusan Pemasok.`,
+        },
+      ]);
 
       return true;
     });

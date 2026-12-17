@@ -6,6 +6,7 @@ import { logSecurityEvent } from "@/lib/logger";
 import type { SecurityLogEntry } from "@/lib/logger";
 import { reserveListingStockForOrderTx } from "@/modules/listing/listing-stock";
 import type { LockedListingRecord } from "@/modules/listing/listing-stock";
+import { createOrderPendingPaymentNotificationTx } from "@/modules/notification";
 import type { AppUserRole } from "@/shared/schemas/auth.schema";
 
 import { expireOverduePendingOrdersForRequesterTx } from "./order-expiry";
@@ -519,19 +520,14 @@ const createPrismaOrderTransactionOps = (
       },
     });
 
-    await tx.notification.createMany({
-      data: [
-        {
-          recipientUserId: params.supplierUserId,
-          category: "order_pending_payment",
-          entityType: "order",
-          entityId: order.id,
-          dedupKey: `order:${order.id}:pending_payment:supplier`,
-          title: "Pesanan Baru Masuk",
-          body: `Pesanan ${order.orderCode} untuk "${order.listingTitleSnapshot}" (${order.quantity} ${order.listingUnitSnapshot}) sedang menunggu pembayaran.`,
-        },
-      ],
-      skipDuplicates: true,
+    await createOrderPendingPaymentNotificationTx(tx, {
+      orderId: order.id,
+      orderCode: order.orderCode,
+      listingTitleSnapshot: order.listingTitleSnapshot,
+      listingUnitSnapshot: order.listingUnitSnapshot,
+      quantity: order.quantity,
+      requesterUserId: params.requesterUserId,
+      supplierUserId: params.supplierUserId,
     });
 
     return order;

@@ -1,6 +1,8 @@
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { SettlementStatus } from "@/generated/prisma/enums";
+
 const mockPrisma = {
   $transaction: vi.fn(),
   $queryRaw: vi.fn(),
@@ -44,11 +46,27 @@ import { initiateOrderPayment } from "./order-lifecycle-service";
 import type { PaymentGatewayAdapter } from "./payment-gateway";
 import { executePayoutWithGateway } from "./payout-service";
 import { executeRefundWithGateway } from "./refund-service";
+import { applySettlementOutcome } from "./settlement-service";
 import {
   processPaymentWebhook,
   processPayoutWebhook,
   processRefundWebhook,
 } from "./webhook-service";
+
+type NotificationCreateCall = {
+  data: Array<{
+    recipientUserId: string;
+    category: string;
+    dedupKey: string | null;
+    body: string;
+  }>;
+  skipDuplicates?: boolean;
+};
+
+const getNotificationCreateCalls = () =>
+  mockPrisma.notification.createMany.mock.calls.map(
+    (call) => call[0] as NotificationCreateCall,
+  );
 
 const buildMockXenditGateway = (
   overrides?: Partial<PaymentGatewayAdapter>,
@@ -505,6 +523,21 @@ describe("Xendit checkout, webhook, refund, and payout workflows", () => {
           }),
         }),
       );
+
+      const paidCall = getNotificationCreateCalls().at(0);
+
+      expect(paidCall?.skipDuplicates).toBe(true);
+      expect(paidCall?.data.map((item) => item.dedupKey).sort()).toEqual([
+        "order:order-1:paid:req-1",
+        "order:order-1:paid:sup-1",
+      ]);
+      expect(
+        paidCall?.data.every(
+          (item) =>
+            !item.body.includes("py-xendit-1") &&
+            !item.body.includes("ps-xendit-1"),
+        ),
+      ).toBe(true);
     });
   });
 
@@ -611,6 +644,22 @@ describe("Xendit checkout, webhook, refund, and payout workflows", () => {
           data: expect.objectContaining({ status: "refunded" }),
         }),
       );
+
+      const refundCalls = getNotificationCreateCalls();
+
+      expect(refundCalls.every((call) => call.skipDuplicates === true)).toBe(
+        true,
+      );
+      expect(
+        refundCalls
+          .flatMap((call) => call.data)
+          .map((item) => item.dedupKey)
+          .sort(),
+      ).toEqual([
+        "order:order-1:refund_succeeded:requester",
+        "order:order-1:refunded:req-1",
+        "order:order-1:refunded:sup-1",
+      ]);
     });
   });
 
@@ -766,6 +815,124 @@ describe("Xendit checkout, webhook, refund, and payout workflows", () => {
           data: expect.objectContaining({ status: "paid", completedAt: null }),
         }),
       );
+
+      const reversedCalls = getNotificationCreateCalls();
+
+      expect(reversedCalls.every((call) => call.skipDuplicates === true)).toBe(
+        true,
+      );
+      expect(
+        reversedCalls
+          .flatMap((call) => call.data)
+          .map((item) => item.dedupKey)
+          .sort(),
+      ).toEqual([
+        "order:order-1:paid:req-1",
+        "order:order-1:paid:sup-1",
+        "order:order-1:payout_reversed:supplier",
+      ]);
+    });
+  });
+
+  describe("Order notification trigger guards (US-408)", () => {
+    const orderContext = {
+      id: "order-1",
+      orderCode: "SW-20261217-0001",
+      listingTitleSnapshot: "Kain",
+      requesterUserId: "req-1",
+      supplierUserId: "sup-1",
+    };
+    const logEvent = vi.fn();
+
+    it("does not notify when the order status transition did not persist", async () => {
+      mockPrisma.escrowSettlement.update.mockResolvedValue({});
+      mockPrisma.order.updateMany.mockResolvedValue({ count: 0 });
+
+      await applySettlementOutcome({
+        settlement: {
+          id: "stl-1",
+          orderId: "order-1",
+          settlementType: "payout",
+          triggerSource: "manual_confirm",
+          retryCount: 0,
+        },
+        order: {
+          ...orderContext,
+          status: "paid",
+          hasDispute: false,
+        },
+        outcomeStatus: "succeeded",
+        providerReferenceId: "po-1",
+        referenceId: "po-order-1",
+        errorCode: null,
+        now: new Date("2026-12-17T08:00:00.000Z"),
+        logEvent,
+        requestId: "req-1",
+      });
+
+      await applySettlementOutcome({
+        settlement: {
+          id: "stl-1",
+          orderId: "order-1",
+          settlementType: "payout",
+          triggerSource: "manual_confirm",
+          retryCount: 0,
+        },
+        order: {
+          ...orderContext,
+          status: "completed",
+          hasDispute: false,
+        },
+        outcomeStatus: "reversed" as unknown as SettlementStatus,
+        providerReferenceId: "po-1",
+        referenceId: "po-order-1",
+        errorCode: "BANK_REVERSED",
+        now: new Date("2026-12-17T08:00:00.000Z"),
+        logEvent,
+        requestId: "req-1",
+      });
+
+      expect(mockPrisma.order.updateMany).toHaveBeenCalledTimes(2);
+      expect(mockPrisma.notification.createMany).not.toHaveBeenCalled();
+    });
+
+    it("notifies only the requester when a late-payment refund succeeds", async () => {
+      mockPrisma.escrowSettlement.update.mockResolvedValue({});
+
+      await applySettlementOutcome({
+        settlement: {
+          id: "stl-late-1",
+          orderId: "order-1",
+          settlementType: "refund",
+          triggerSource: "late_payment_refund",
+          retryCount: 0,
+        },
+        order: {
+          ...orderContext,
+          status: "cancelled",
+          hasDispute: false,
+        },
+        outcomeStatus: "succeeded",
+        providerReferenceId: "rfd-1",
+        referenceId: "rfd-order-1",
+        errorCode: null,
+        now: new Date("2026-12-17T08:00:00.000Z"),
+        logEvent,
+        requestId: "req-1",
+      });
+
+      expect(mockPrisma.order.updateMany).not.toHaveBeenCalled();
+      const calls = getNotificationCreateCalls();
+
+      expect(calls).toHaveLength(1);
+      expect(calls[0]?.skipDuplicates).toBe(true);
+      expect(calls[0]?.data).toEqual([
+        expect.objectContaining({
+          recipientUserId: "req-1",
+          category: "order_refunded",
+          dedupKey: "order:order-1:late_refund_succeeded:requester",
+        }),
+      ]);
     });
   });
 });

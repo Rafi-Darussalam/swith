@@ -64,6 +64,12 @@ const createPaidListing = async (params: {
   });
 };
 
+const getOrderNotifications = async (orderId: string) =>
+  await getTestPrisma().notification.findMany({
+    where: { entityId: orderId },
+    select: { dedupKey: true, body: true },
+  });
+
 describe("Order Lifecycle US-402..US-406 (PostgreSQL integration)", () => {
   beforeAll(async () => {
     const prisma = getTestPrisma();
@@ -280,6 +286,23 @@ describe("Order Lifecycle US-402..US-406 (PostgreSQL integration)", () => {
     expect(restored.stockQuantity).toBe(5);
     expect(restored.status).toBe("active");
 
+    const cancelNotifications = await getOrderNotifications(order.id);
+
+    expect(cancelNotifications.map((item) => item.dedupKey).sort()).toEqual(
+      [
+        `order:${order.id}:cancelled:${REQUESTER_1_ID}`,
+        `order:${order.id}:cancelled:${SUPPLIER_ID}`,
+        `order:${order.id}:pending_payment:supplier`,
+      ].sort(),
+    );
+    expect(
+      cancelNotifications.every(
+        (item) =>
+          !item.body.includes(REQUESTER_1_WA) &&
+          !item.body.includes(ACTIVE_SUPPLIER_WA),
+      ),
+    ).toBe(true);
+
     // Cannot cancel again
     await expect(
       cancelOrder(
@@ -393,6 +416,16 @@ describe("Order Lifecycle US-402..US-406 (PostgreSQL integration)", () => {
     expect(paidOrder.paidAt).not.toBeNull();
     expect(paidOrder.autoConfirmAt).not.toBeNull();
 
+    const paidNotifications = await getOrderNotifications(order.id);
+
+    expect(paidNotifications.map((item) => item.dedupKey).sort()).toEqual(
+      [
+        `order:${order.id}:paid:${REQUESTER_1_ID}`,
+        `order:${order.id}:paid:${SUPPLIER_ID}`,
+        `order:${order.id}:pending_payment:supplier`,
+      ].sort(),
+    );
+
     // 2. payment.failed webhook cancels pending order and restores stock
     const failedOrder = await orderService.createOrder(
       { userId: REQUESTER_2_ID, role: "peminta" },
@@ -426,6 +459,20 @@ describe("Order Lifecycle US-402..US-406 (PostgreSQL integration)", () => {
 
     expect(afterFailedOrder.status).toBe("cancelled");
 
+    const failedOrderNotifications = await getOrderNotifications(
+      failedOrder.id,
+    );
+
+    expect(
+      failedOrderNotifications.map((item) => item.dedupKey).sort(),
+    ).toEqual(
+      [
+        `order:${failedOrder.id}:cancelled:${REQUESTER_2_ID}`,
+        `order:${failedOrder.id}:cancelled:${SUPPLIER_ID}`,
+        `order:${failedOrder.id}:pending_payment:supplier`,
+      ].sort(),
+    );
+
     // 3. Late payment arriving on already-cancelled order -> stays cancelled, records late_paid, executes refund
     await processPaymentWebhook(
       {
@@ -458,6 +505,18 @@ describe("Order Lifecycle US-402..US-406 (PostgreSQL integration)", () => {
       "late_payment_refund",
     );
     expect(afterLateOrder.escrowSettlement?.status).toBe("succeeded");
+
+    const lateOrderNotifications = await getOrderNotifications(failedOrder.id);
+
+    expect(lateOrderNotifications.map((item) => item.dedupKey).sort()).toEqual(
+      [
+        `order:${failedOrder.id}:cancelled:${REQUESTER_2_ID}`,
+        `order:${failedOrder.id}:cancelled:${SUPPLIER_ID}`,
+        `order:${failedOrder.id}:late_paid:requester`,
+        `order:${failedOrder.id}:late_refund_succeeded:requester`,
+        `order:${failedOrder.id}:pending_payment:supplier`,
+      ].sort(),
+    );
   });
 
   it("US-403 & US-404: enforces conditional WhatsApp projection, payout failure keeping paid, idempotent retry, and concurrent confirm", async () => {
@@ -599,6 +658,18 @@ describe("Order Lifecycle US-402..US-406 (PostgreSQL integration)", () => {
     expect(completedOrder.status).toBe("completed");
     expect(completedOrder.completedAt).not.toBeNull();
     expect(completedOrder.escrowSettlement?.status).toBe("succeeded");
+
+    const completedNotifications = await getOrderNotifications(order.id);
+
+    expect(completedNotifications.map((item) => item.dedupKey).sort()).toEqual(
+      [
+        `order:${order.id}:completed:${REQUESTER_1_ID}`,
+        `order:${order.id}:completed:${SUPPLIER_ID}`,
+        `order:${order.id}:paid:${REQUESTER_1_ID}`,
+        `order:${order.id}:paid:${SUPPLIER_ID}`,
+        `order:${order.id}:pending_payment:supplier`,
+      ].sort(),
+    );
   });
 
   it("US-405: submits dispute, blocks non-admin, enforces one-time final decision, and does NOT restore stock on refund", async () => {
@@ -706,6 +777,23 @@ describe("Order Lifecycle US-402..US-406 (PostgreSQL integration)", () => {
     await expect(
       getOrderDispute({ userId: REQUESTER_2_ID, role: "peminta" }, order.id),
     ).rejects.toMatchObject({ code: "NOT_FOUND", httpStatus: 404 });
+
+    const disputeNotifications = await getOrderNotifications(order.id);
+
+    expect(disputeNotifications.map((item) => item.dedupKey).sort()).toEqual(
+      [
+        `order:${order.id}:dispute_decided:requester`,
+        `order:${order.id}:dispute_decided:supplier`,
+        `order:${order.id}:disputed:${REQUESTER_1_ID}`,
+        `order:${order.id}:disputed:${SUPPLIER_ID}`,
+        `order:${order.id}:paid:${REQUESTER_1_ID}`,
+        `order:${order.id}:paid:${SUPPLIER_ID}`,
+        `order:${order.id}:pending_payment:supplier`,
+        `order:${order.id}:refund_succeeded:requester`,
+        `order:${order.id}:refunded:${REQUESTER_1_ID}`,
+        `order:${order.id}:refunded:${SUPPLIER_ID}`,
+      ].sort(),
+    );
   });
 
   it("US-406 & ADR-009: runCronTick expires overdue pending orders, auto-confirms 7d paid orders, and is idempotent", async () => {
@@ -774,6 +862,28 @@ describe("Order Lifecycle US-402..US-406 (PostgreSQL integration)", () => {
     // 10 - 2 (expired, restored) - 3 (paid & auto-confirmed) = 7
     expect(afterListing.stockQuantity).toBe(7);
 
+    const expiredNotifications = await getOrderNotifications(overdueOrder.id);
+    const autoConfirmNotifications = await getOrderNotifications(
+      autoConfirmOrder.id,
+    );
+
+    expect(expiredNotifications.map((item) => item.dedupKey).sort()).toEqual(
+      [
+        `order:${overdueOrder.id}:cancelled:${REQUESTER_2_ID}`,
+        `order:${overdueOrder.id}:cancelled:${SUPPLIER_ID}`,
+        `order:${overdueOrder.id}:pending_payment:supplier`,
+      ].sort(),
+    );
+    expect(
+      autoConfirmNotifications.map((item) => item.dedupKey).sort(),
+    ).toEqual(
+      [
+        `order:${autoConfirmOrder.id}:completed:${REQUESTER_2_ID}`,
+        `order:${autoConfirmOrder.id}:completed:${SUPPLIER_ID}`,
+        `order:${autoConfirmOrder.id}:pending_payment:supplier`,
+      ].sort(),
+    );
+
     // Second tick must be idempotent (stock stays 7, no duplicate settlement)
     await runCronTick({ gateway: sandbox });
     const listingAfterSecondTick = await prisma.listing.findUniqueOrThrow({
@@ -781,5 +891,7 @@ describe("Order Lifecycle US-402..US-406 (PostgreSQL integration)", () => {
     });
 
     expect(listingAfterSecondTick.stockQuantity).toBe(7);
+    expect(await getOrderNotifications(overdueOrder.id)).toHaveLength(3);
+    expect(await getOrderNotifications(autoConfirmOrder.id)).toHaveLength(3);
   });
 });

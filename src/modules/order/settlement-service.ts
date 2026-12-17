@@ -6,6 +6,12 @@ import type {
 } from "@/generated/prisma/enums";
 import { logSecurityEvent } from "@/lib/logger";
 import type { SecurityLogEntry } from "@/lib/logger";
+import {
+  createLatePaymentRefundSucceededNotificationTx,
+  createOrderStatusNotificationsTx,
+  createPayoutReversedNotificationTx,
+  createRefundSucceededNotificationTx,
+} from "@/modules/notification";
 
 import { MAX_SETTLEMENT_RETRIES } from "./order-schema";
 import { createPaymentGatewayAdapter } from "./payment-gateway";
@@ -128,74 +134,6 @@ const getNextOrderStatusForSucceededSettlement = (params: {
   return null;
 };
 
-const buildSettlementNotifications = (params: {
-  orderId: string;
-  orderCode: string;
-  listingTitle: string;
-  requesterUserId: string;
-  supplierUserId: string;
-  settlementType: SettlementType;
-  triggerSource: SettlementTrigger;
-}) => {
-  if (params.settlementType === "payout") {
-    return [
-      {
-        recipientUserId: params.supplierUserId,
-        category: "order_completed",
-        entityType: "order" as const,
-        entityId: params.orderId,
-        dedupKey: `order:${params.orderId}:payout_succeeded:supplier`,
-        title: "Dana Pesanan Dilepas",
-        body: `Dana untuk pesanan ${params.orderCode} ("${params.listingTitle}") telah berhasil dilepas dan pesanan selesai.`,
-      },
-      {
-        recipientUserId: params.requesterUserId,
-        category: "order_completed",
-        entityType: "order" as const,
-        entityId: params.orderId,
-        dedupKey: `order:${params.orderId}:payout_succeeded:requester`,
-        title: "Pesanan Selesai",
-        body: `Pesanan ${params.orderCode} ("${params.listingTitle}") telah selesai dan dana telah dilepas ke Pemasok.`,
-      },
-    ];
-  }
-
-  if (params.triggerSource === "late_payment_refund") {
-    return [
-      {
-        recipientUserId: params.requesterUserId,
-        category: "order_refunded",
-        entityType: "order" as const,
-        entityId: params.orderId,
-        dedupKey: `order:${params.orderId}:late_refund_succeeded:requester`,
-        title: "Pengembalian Dana Berhasil",
-        body: `Pembayaran terlambat untuk pesanan ${params.orderCode} ("${params.listingTitle}") telah berhasil dikembalikan.`,
-      },
-    ];
-  }
-
-  return [
-    {
-      recipientUserId: params.requesterUserId,
-      category: "order_refunded",
-      entityType: "order" as const,
-      entityId: params.orderId,
-      dedupKey: `order:${params.orderId}:refund_succeeded:requester`,
-      title: "Dana Pesanan Dikembalikan",
-      body: `Dana untuk pesanan ${params.orderCode} ("${params.listingTitle}") telah berhasil dikembalikan sesuai keputusan sengketa.`,
-    },
-    {
-      recipientUserId: params.supplierUserId,
-      category: "order_refunded",
-      entityType: "order" as const,
-      entityId: params.orderId,
-      dedupKey: `order:${params.orderId}:refund_succeeded:supplier`,
-      title: "Pesanan Dikembalikan ke Peminta",
-      body: `Dana pesanan ${params.orderCode} ("${params.listingTitle}") telah dikembalikan ke Peminta sesuai keputusan sengketa.`,
-    },
-  ];
-};
-
 export const applySettlementOutcome = async (params: {
   settlement: {
     id: string;
@@ -254,7 +192,7 @@ export const applySettlementOutcome = async (params: {
       });
 
       if (nextOrderStatus !== null) {
-        await tx.order.updateMany({
+        const updatedOrder = await tx.order.updateMany({
           where: {
             id: order.id,
             status: order.status,
@@ -264,22 +202,42 @@ export const applySettlementOutcome = async (params: {
             ...(nextOrderStatus === "completed" ? { completedAt: now } : {}),
           },
         });
+        const statusChangePersisted = updatedOrder?.count !== 0;
+
+        if (
+          statusChangePersisted &&
+          (nextOrderStatus === "completed" || nextOrderStatus === "refunded")
+        ) {
+          await createOrderStatusNotificationsTx(tx, {
+            orderId: order.id,
+            orderCode: order.orderCode,
+            listingTitleSnapshot: order.listingTitleSnapshot,
+            requesterUserId: order.requesterUserId,
+            supplierUserId: order.supplierUserId,
+            toStatus: nextOrderStatus,
+          });
+        }
       }
 
-      const notifications = buildSettlementNotifications({
-        orderId: order.id,
-        orderCode: order.orderCode,
-        listingTitle: order.listingTitleSnapshot,
-        requesterUserId: order.requesterUserId,
-        supplierUserId: order.supplierUserId,
-        settlementType: settlement.settlementType,
-        triggerSource: settlement.triggerSource,
-      });
-
-      await tx.notification.createMany({
-        data: notifications,
-        skipDuplicates: true,
-      });
+      if (settlement.settlementType === "refund") {
+        if (settlement.triggerSource === "late_payment_refund") {
+          await createLatePaymentRefundSucceededNotificationTx(tx, {
+            orderId: order.id,
+            orderCode: order.orderCode,
+            listingTitleSnapshot: order.listingTitleSnapshot,
+            requesterUserId: order.requesterUserId,
+            supplierUserId: order.supplierUserId,
+          });
+        } else {
+          await createRefundSucceededNotificationTx(tx, {
+            orderId: order.id,
+            orderCode: order.orderCode,
+            listingTitleSnapshot: order.listingTitleSnapshot,
+            requesterUserId: order.requesterUserId,
+            supplierUserId: order.supplierUserId,
+          });
+        }
+      }
 
       return nextOrderStatus ?? order.status;
     });
@@ -327,28 +285,38 @@ export const applySettlementOutcome = async (params: {
         },
       });
 
-      await tx.order.updateMany({
+      const updatedOrder = await tx.order.updateMany({
         where: { id: order.id, status: "completed" },
         data: {
           status: revertedOrderStatus,
           completedAt: null,
         },
       });
+      const statusChangePersisted = updatedOrder?.count !== 0;
 
-      await tx.notification.createMany({
-        data: [
-          {
-            recipientUserId: order.supplierUserId,
-            category: "order_payout_reversed",
-            entityType: "order",
-            entityId: order.id,
-            dedupKey: `order:${order.id}:payout_reversed:supplier`,
-            title: "Pencairan Dana Dibatalkan Bank",
-            body: `Pencairan dana untuk pesanan ${order.orderCode} mengalami pengembalian (reversed) dan sedang diperiksa ulang.`,
-          },
-        ],
-        skipDuplicates: true,
-      });
+      if (statusChangePersisted) {
+        if (
+          revertedOrderStatus === "disputed" ||
+          revertedOrderStatus === "paid"
+        ) {
+          await createOrderStatusNotificationsTx(tx, {
+            orderId: order.id,
+            orderCode: order.orderCode,
+            listingTitleSnapshot: order.listingTitleSnapshot,
+            requesterUserId: order.requesterUserId,
+            supplierUserId: order.supplierUserId,
+            toStatus: revertedOrderStatus,
+          });
+        }
+
+        await createPayoutReversedNotificationTx(tx, {
+          orderId: order.id,
+          orderCode: order.orderCode,
+          listingTitleSnapshot: order.listingTitleSnapshot,
+          requesterUserId: order.requesterUserId,
+          supplierUserId: order.supplierUserId,
+        });
+      }
     });
 
     logEvent({
