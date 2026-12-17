@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import {
   dehydrate,
   HydrationBoundary,
@@ -37,6 +38,8 @@ const ListingsFallback = () => (
 );
 
 const ListingsContent = async () => {
+  await connection();
+
   const queryClient = new QueryClient({
     defaultOptions: {
       queries: {
