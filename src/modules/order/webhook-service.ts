@@ -4,6 +4,10 @@ import type { SettlementStatus } from "@/generated/prisma/enums";
 import { DomainError } from "@/lib/errors";
 import { logSecurityEvent } from "@/lib/logger";
 import type { SecurityLogEntry } from "@/lib/logger";
+import {
+  createLatePaymentReceivedNotificationTx,
+  createOrderStatusNotificationsTx,
+} from "@/modules/notification";
 
 import {
   cancelPendingOrderTx,
@@ -417,28 +421,13 @@ export const processPaymentWebhook = async (
           },
         });
 
-        await tx.notification.createMany({
-          data: [
-            {
-              recipientUserId: order.requesterUserId,
-              category: "order_paid",
-              entityType: "order",
-              entityId: order.id,
-              dedupKey: `order:${order.id}:paid:requester`,
-              title: "Pembayaran Berhasil",
-              body: `Pembayaran untuk pesanan ${order.orderCode} ("${order.listingTitleSnapshot}") berhasil diterima. Dana ditahan di escrow sampai barang diterima.`,
-            },
-            {
-              recipientUserId: order.supplierUserId,
-              category: "order_paid",
-              entityType: "order",
-              entityId: order.id,
-              dedupKey: `order:${order.id}:paid:supplier`,
-              title: "Pesanan Telah Dibayar",
-              body: `Pesanan ${order.orderCode} ("${order.listingTitleSnapshot}") telah dibayar. Anda dapat berkoordinasi dengan Peminta untuk pengambilan barang.`,
-            },
-          ],
-          skipDuplicates: true,
+        await createOrderStatusNotificationsTx(tx, {
+          orderId: order.id,
+          orderCode: order.orderCode,
+          listingTitleSnapshot: order.listingTitleSnapshot,
+          requesterUserId: order.requesterUserId,
+          supplierUserId: order.supplierUserId,
+          toStatus: "paid",
         });
 
         return { idempotent: false as const, lateRefundSettlementId: null };
@@ -489,19 +478,12 @@ export const processPaymentWebhook = async (
           select: { id: true },
         });
 
-        await tx.notification.createMany({
-          data: [
-            {
-              recipientUserId: order.requesterUserId,
-              category: "order_late_payment_refund",
-              entityType: "order",
-              entityId: order.id,
-              dedupKey: `order:${order.id}:late_paid:requester`,
-              title: "Pembayaran Terlambat — Proses Pengembalian Dana",
-              body: `Pembayaran untuk pesanan ${order.orderCode} diterima setelah pesanan dibatalkan. Proses pengembalian dana otomatis telah dibuat.`,
-            },
-          ],
-          skipDuplicates: true,
+        await createLatePaymentReceivedNotificationTx(tx, {
+          orderId: order.id,
+          orderCode: order.orderCode,
+          listingTitleSnapshot: order.listingTitleSnapshot,
+          requesterUserId: order.requesterUserId,
+          supplierUserId: order.supplierUserId,
         });
 
         return {

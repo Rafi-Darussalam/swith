@@ -1,6 +1,10 @@
 import { DomainError } from "@/lib/errors";
 import { logSecurityEvent } from "@/lib/logger";
 import type { SecurityLogEntry } from "@/lib/logger";
+import {
+  createDisputeDecidedNotificationsTx,
+  createOrderStatusNotificationsTx,
+} from "@/modules/notification";
 import type { AppUserRole } from "@/shared/schemas/auth.schema";
 
 import { listAdminDisputesQuerySchema } from "./order-schema";
@@ -143,28 +147,13 @@ export const createOrderDispute = async (
       },
     });
 
-    await tx.notification.createMany({
-      data: [
-        {
-          recipientUserId: order.supplierUserId,
-          category: "order_disputed",
-          entityType: "order",
-          entityId: order.id,
-          dedupKey: `order:${order.id}:disputed:supplier`,
-          title: "Pesanan Dilaporkan Bermasalah",
-          body: `Peminta melaporkan masalah pada pesanan ${order.orderCode} ("${order.listingTitleSnapshot}"). Pelepasan dana ditahan hingga Admin mengambil keputusan.`,
-        },
-        {
-          recipientUserId: order.requesterUserId,
-          category: "order_disputed",
-          entityType: "order",
-          entityId: order.id,
-          dedupKey: `order:${order.id}:disputed:requester`,
-          title: "Laporan Masalah Diterima",
-          body: `Laporan masalah untuk pesanan ${order.orderCode} telah tercatat dan menunggu peninjauan Admin.`,
-        },
-      ],
-      skipDuplicates: true,
+    await createOrderStatusNotificationsTx(tx, {
+      orderId: order.id,
+      orderCode: order.orderCode,
+      listingTitleSnapshot: order.listingTitleSnapshot,
+      requesterUserId: order.requesterUserId,
+      supplierUserId: order.supplierUserId,
+      toStatus: "disputed",
     });
 
     return {
@@ -497,28 +486,13 @@ export const decideOrderDispute = async (
       ? "dana dilepas ke Pemasok"
       : "dana dikembalikan ke Peminta";
 
-    await tx.notification.createMany({
-      data: [
-        {
-          recipientUserId: order.requesterUserId,
-          category: "dispute_decided",
-          entityType: "order",
-          entityId: order.id,
-          dedupKey: `order:${order.id}:dispute_decided:requester`,
-          title: "Keputusan Sengketa Pesanan",
-          body: `Admin telah memutuskan sengketa pesanan ${order.orderCode} ("${order.listingTitleSnapshot}"): ${decisionSummary}.`,
-        },
-        {
-          recipientUserId: order.supplierUserId,
-          category: "dispute_decided",
-          entityType: "order",
-          entityId: order.id,
-          dedupKey: `order:${order.id}:dispute_decided:supplier`,
-          title: "Keputusan Sengketa Pesanan",
-          body: `Admin telah memutuskan sengketa pesanan ${order.orderCode} ("${order.listingTitleSnapshot}"): ${decisionSummary}.`,
-        },
-      ],
-      skipDuplicates: true,
+    await createDisputeDecidedNotificationsTx(tx, {
+      orderId: order.id,
+      orderCode: order.orderCode,
+      listingTitleSnapshot: order.listingTitleSnapshot,
+      requesterUserId: order.requesterUserId,
+      supplierUserId: order.supplierUserId,
+      decisionSummary,
     });
 
     return {

@@ -4,6 +4,7 @@ import {
   restoreListingStockTx,
 } from "@/modules/listing/listing-stock";
 import type { LockedListingRecord } from "@/modules/listing/listing-stock";
+import { createOrderStatusNotificationsTx } from "@/modules/notification";
 
 export const ORDER_PAYMENT_EXPIRED_CANCEL_REASON =
   "Batas waktu pembayaran (60 menit) telah berakhir.";
@@ -78,36 +79,16 @@ export const cancelPendingOrderTx = async (
     quantity: order.quantity,
   });
 
-  const title = params.notificationTitle ?? "Pesanan Dibatalkan";
-  const requesterBody =
-    params.requesterNotificationBody ??
-    `Pesanan ${order.orderCode} untuk "${order.listingTitleSnapshot}" telah dibatalkan.`;
-  const supplierBody =
-    params.supplierNotificationBody ??
-    `Pesanan ${order.orderCode} untuk "${order.listingTitleSnapshot}" telah dibatalkan dan stok telah dikembalikan.`;
-
-  await tx.notification.createMany({
-    data: [
-      {
-        recipientUserId: order.requesterUserId,
-        category: "order_cancelled",
-        entityType: "order",
-        entityId: order.id,
-        dedupKey: `order:${order.id}:cancelled:requester`,
-        title,
-        body: requesterBody,
-      },
-      {
-        recipientUserId: order.supplierUserId,
-        category: "order_cancelled",
-        entityType: "order",
-        entityId: order.id,
-        dedupKey: `order:${order.id}:cancelled:supplier`,
-        title,
-        body: supplierBody,
-      },
-    ],
-    skipDuplicates: true,
+  await createOrderStatusNotificationsTx(tx, {
+    orderId: order.id,
+    orderCode: order.orderCode,
+    listingTitleSnapshot: order.listingTitleSnapshot,
+    requesterUserId: order.requesterUserId,
+    supplierUserId: order.supplierUserId,
+    toStatus: "cancelled",
+    title: params.notificationTitle,
+    requesterBody: params.requesterNotificationBody,
+    supplierBody: params.supplierNotificationBody,
   });
 
   return {
