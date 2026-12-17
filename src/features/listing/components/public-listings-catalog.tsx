@@ -271,7 +271,9 @@ export const PublicListingsCatalog = () => {
 
   if (listingsQuery.isPending && listingsQuery.data === undefined) {
     return (
-      <main className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 pt-4 pb-24 md:px-6 md:py-6 lg:px-8">
+      <main
+        className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 pt-4 pb-24 md:px-6 md:py-6 lg:px-8"
+      >
         <h1 className="text-lg font-semibold tracking-tight">Katalog</h1>
         <LoadingGrid />
       </main>
@@ -280,7 +282,9 @@ export const PublicListingsCatalog = () => {
 
   if (listingsQuery.isError && listingsQuery.data === undefined) {
     return (
-      <main className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 pt-4 pb-24 md:px-6 md:py-6 lg:px-8">
+      <main
+        className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 pt-4 pb-24 md:px-6 md:py-6 lg:px-8"
+      >
         <h1 className="text-lg font-semibold tracking-tight">Katalog</h1>
         <Alert variant="destructive">
           <AlertCircle />
@@ -303,7 +307,9 @@ export const PublicListingsCatalog = () => {
   const catalogEmpty = listings.length === 0;
 
   return (
-    <main className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 pt-4 pb-24 md:px-6 md:py-6 lg:px-8">
+    <main
+      className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 pt-4 pb-24 md:px-6 md:py-6 lg:px-8"
+    >
       <div className="flex items-center gap-2">
         <SearchInput
           value={searchInput}
@@ -415,7 +421,9 @@ export const PublicListingsCatalog = () => {
             )}
           </Empty>
         ) : (
-          <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3 lg:gap-5">
+          <div
+            className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3 lg:gap-5"
+          >
             {listings.map((item) => (
               <ListingCard
                 key={item.id}

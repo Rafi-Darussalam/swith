@@ -23,11 +23,7 @@ const createQueryClient = () =>
     },
   });
 
-export const QueryProvider = ({
-  children,
-}: {
-  children: React.ReactNode;
-}) => {
+export const QueryProvider = ({ children }: { children: React.ReactNode }) => {
   const [queryClient] = React.useState(createQueryClient);
 
   return (

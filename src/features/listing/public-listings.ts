@@ -152,7 +152,8 @@ const validateRegionFilters = async (
 
     if (district === null) {
       throw new PublicListingsValidationError(
-        "Kecamatan tidak ditemukan, tidak aktif, atau tidak sesuai dengan kabupaten/kota.",
+        "Kecamatan tidak ditemukan, tidak aktif, atau tidak sesuai " +
+          "dengan kabupaten/kota.",
       );
     }
   }
