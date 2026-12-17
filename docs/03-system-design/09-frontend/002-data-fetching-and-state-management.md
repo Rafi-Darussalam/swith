@@ -2,7 +2,7 @@
 
 **Nama project:** Swith  
 **Status:** Confirmed (`ADR-011` & `ADR-012` berstatus `Accepted`)  
-**Dokumen terkait:** [001-ui-component-architecture.md](./001-ui-component-architecture.md), [01-architecture/004-data-flow.md](../01-architecture/004-data-flow.md), [03-api/001-api-overview.md](../03-api/001-api-overview.md), [08-adr/ADR-011-backend-server-actions-and-api-boundaries.md](../08-adr/ADR-011-backend-server-actions-and-api-boundaries.md), [08-adr/ADR-012-data-fetching-tanstack-query.md](../08-adr/ADR-012-data-fetching-tanstack-query.md)
+**Dokumen terkait:** [001-ui-component-architecture.md](./001-ui-component-architecture.md), [01-architecture/004-data-flow.md](../01-architecture/004-data-flow.md), [03-api/001-api-overview.md](../03-api/001-api-overview.md), [08-adr/ADR-011-backend-server-actions-and-api-boundaries.md](../08-adr/ADR-011-backend-server-actions-and-api-boundaries.md), [08-adr/ADR-012-data-fetching-tanstack-query.md](../08-adr/ADR-012-data-fetching-tanstack-query.md), [08-adr/ADR-019-cursor-pagination-for-public-listings.md](../08-adr/ADR-019-cursor-pagination-for-public-listings.md)
 
 ---
 
@@ -14,7 +14,7 @@ Tidak semua operasi data di Swith menggunakan TanStack Query. Setiap mekanisme m
 | --- | --- | --- | --- |
 | **React Server Components (RSC)** | _Initial page load_, data publik SEO-friendly, dan tampilan awal halaman dashboard dengan memanggil **Domain Services** langsung. | Halaman katalog awal (`/listings`), detail barang publik (`/listings/[id]`), halaman awal dashboard Pemasok/Peminta/Admin. | Membaca sesi pengguna pada SSR halaman publik (`SR-054`); melakukan mutasi data saat render. |
 | **Server Actions** | Seluruh **mutasi internal** dari UI (CRUD, transisi state machine, keputusan Admin). | Buat/edit/tutup postingan (`US-201`–`204`), buat/batal/konfirmasi/sengketa pesanan (`US-401`–`405`), ajukan/setujui/tolak permintaan gratis (`US-501`–`505`), pengajuan profil & keputusan verifikasi (`US-103`–`105`). | Dipakai sebagai `queryFn` untuk operasi baca (_read_) TanStack Query karena selalu HTTP `POST` sekuensial dan tidak cacheable. |
-| **TanStack Query (`useQuery`)** | **Client-side server state** yang dinamis (polling, refetch otomatis, filter interaktif, pemanggilan bersyarat di klien) melalui **Route Handlers `GET` selektif**. | Polling notifikasi in-app (`US-408`, `US-504`), filter/pencarian katalog interaktif (`US-304`), status permintaan pribadi di halaman barang publik (`US-302`, `SR-054`), status pesanan pasca-redirect pembayaran (`US-402`), pengambilan tautan WhatsApp _on-demand_ (`US-503`). | Menyimpan state UI lokal murni (modal terbuka, tab aktif); menduplikasi seluruh query statis yang sudah cukup dirender RSC. |
+| **TanStack Query (`useQuery` / `useInfiniteQuery`)** | **Client-side server state** dinamis melalui **Route Handlers `GET` selektif**. | Polling notifikasi (`US-408`, `US-504`), katalog publik dengan filter dan cursor pagination (`US-304`, `ADR-019`), status permintaan pribadi pada detail barang (`US-302`, `SR-054`), polling pesanan, dan pengambilan kontak WhatsApp _on-demand_ (`US-503`). | Menyimpan state UI lokal murni; menduplikasi seluruh query statis yang cukup dirender RSC. |
 | **Local React State (`useState` / `useReducer`)** | **Client UI state** murni dan sementara. | Status dialog terbuka/tertutup, pratinjau file sebelum upload, input pencarian sebelum debounce, tab aktif. | Menyimpan salinan data server (duplikasi _source of truth_ dari TanStack Query atau RSC). |
 
 ## 2. Aliran Data & Sinkronisasi Cache
@@ -91,7 +91,7 @@ export const queryKeys = {
 | --- | --- | --- | --- | --- |
 | **Default Global** | `30_000` (30 dtk) | `300_000` (5 mnt) | `false` | Menghindari refetch berlebihan saat berpindah tab selama demo/penggunaan normal. |
 | `regions` (Master Wilayah) | `Infinity` (sesi) | `3_600_000` (1 jam) | `false` | Data referensi statis (`ADR-010`). |
-| `listings.list` (Katalog Publik) | `30_000` (30 dtk) | `300_000` (5 mnt) | `false` | Keseimbangan antara kesegaran stok dan responsivitas filter (`US-304`). |
+| `listings.infinite` (Katalog Publik) | `30_000` (30 dtk) | `300_000` (5 mnt) | `false` | Cache per filter untuk katalog cursor/infinite scrolling (`US-304`, `ADR-019`). |
 | `notifications.list` | `15_000` (15 dtk) | `300_000` (5 mnt) | `true` (+ `refetchInterval: 30_000`) | Memastikan Pemasok/Peminta segera melihat pembaruan pesanan & permintaan gratis (`US-408`, `US-504`). |
 | `orders.detail` (saat `pending_payment`) | `0` | `180_000` (3 mnt) | `true` (+ `refetchInterval: 5_000` kondisional) | Polling aktif singkat hanya saat menunggu konfirmasi webhook pembayaran (`US-402`); berhenti otomatis begitu status `paid`/`expired`/`cancelled`. |
 | `freeRequests.contact` (Kontak WA) | `0` | `0` | `false` | Data sensitif (`SR-051`); selalu diverifikasi ulang ke server dan langsung dibersihkan dari memori klien saat komponen _unmount_. |
@@ -100,7 +100,7 @@ export const queryKeys = {
 ## 5. Integrasi SSR & Hydration (Kepatuhan `SR-054`)
 
 - **Halaman Publik (`/listings`, `/listings/[id]`):**
-  - RSC boleh melakukan `prefetchQuery` untuk data **publik daftar putih** (`listings.list`, `regions`) dan membungkus Client Component dengan `<HydrationBoundary state={dehydrate(queryClient)}>`.
+  - RSC katalog menjalankan `prefetchInfiniteQuery` untuk batch awal (cursor `null`) melalui Domain Service dan menghidrasi `PublicListingsCatalog`. Client Component memakai `useInfiniteQuery` untuk batch selanjutnya melalui `GET /api/v1/listings`; semua filter menjadi bagian query key dan dikirim ulang bersama cursor. RSC detail membaca data publik langsung melalui Domain Service.
   - **Kepatuhan `SR-054` (Wajib):** RSC halaman publik **tidak boleh** membaca cookie sesi atau melakukan `prefetchQuery` untuk data per pengguna (`me`, `notifications`, `listings.myRequestStatus`). Komponen klien terkait baru menjalankan `useQuery` di browser (misal `enabled: isAuthenticated`) setelah sesi terdeteksi di klien.
 - **Halaman Terautentikasi (`/dashboard/*`, `/orders/*`, `/admin/*`):**
   - Mayoritas halaman cukup merender data awal langsung dari RSC tanpa perlu `HydrationBoundary`; `HydrationBoundary` hanya digunakan bila halaman tersebut juga memiliki polling/refetch TanStack Query di klien (seperti detail pesanan `US-404`/`US-407` atau halaman notifikasi).

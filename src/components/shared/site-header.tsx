@@ -4,6 +4,7 @@ import { LogOut, User } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -12,7 +13,7 @@ import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
-  { href: "/", label: "Jelajah" },
+  { href: "/listings", label: "Jelajah" },
   { href: "/orders", label: "Pesanan" },
   { href: "/free-requests", label: "Permintaan" },
 ] as const;
@@ -23,6 +24,7 @@ const isActivePath = (pathname: string, href: string) =>
 export const SiteHeader = () => {
   const pathname = usePathname();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { data: session, isPending } = authClient.useSession();
   const [isScrolled, setIsScrolled] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
@@ -61,6 +63,7 @@ export const SiteHeader = () => {
         return;
       }
 
+      queryClient.clear();
       setIsSigningOut(false);
       router.replace("/login");
       router.refresh();

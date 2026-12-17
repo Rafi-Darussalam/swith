@@ -35,13 +35,18 @@ export interface PublicListingDetail {
 }
 
 const buildPhotoUrl = (storageKey: string) => {
-  const baseUrl = process.env.PUBLIC_STORAGE_BASE_URL ?? "";
-
-  if (baseUrl === "" || storageKey === "") {
+  if (storageKey === "") {
     return null;
   }
 
-  return `${baseUrl.replace(/\/$/u, "")}/${storageKey.replace(/^\//u, "")}`;
+  const normalizedStorageKey = storageKey.replace(/^\\/+/, "");
+  const baseUrl = process.env.PUBLIC_STORAGE_BASE_URL ?? "";
+
+  if (baseUrl === "") {
+    return `/local-storage/public-listings/${normalizedStorageKey}`;
+  }
+
+  return `${baseUrl.replace(/\/$/u, "")}/${normalizedStorageKey}`;
 };
 
 const toSafePriceNumber = (value: bigint | null) => {

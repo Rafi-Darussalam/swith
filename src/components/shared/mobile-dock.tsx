@@ -9,7 +9,7 @@ import { Dock, DockItem } from "@/components/motion/dock";
 const HIDDEN_PREFIXES = ["/admin", "/login", "/register"];
 
 const DOCK_ITEMS = [
-  { href: "/", label: "Jelajah", icon: Home },
+  { href: "/listings", label: "Jelajah", icon: Home },
   { href: "/orders", label: "Pesanan", icon: ShoppingBag },
   { href: "/free-requests", label: "Permintaan", icon: Package },
   { href: "/profile", label: "Profil", icon: User },
