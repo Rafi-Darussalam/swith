@@ -166,7 +166,7 @@ Tidak ada kontrol pindah ke nomor halaman, Previous, atau Next page. Katalog men
 
 **Swith — Frontend Plan:**
 
-[docs/04-development/plan-frontend-all-user-stories.md](https://github.com/Rafi-Darussalam/swith/blob/docs/plan-frontend-all-user-stories.md)
+[docs/04-development/plan-frontend-all-user-stories.md](https://github.com/Rafi-Darussalam/swith/blob/docs/plan-frontend-all-user-stories/docs/04-development/plan-frontend-all-user-stories.md)
 
 Dokumen rencana frontend berada pada branch docs/plan-frontend-all-user-stories, bukan branch fitur ini. Gunakan user story katalog (US-301 dan US-304) untuk memverifikasi fungsi katalog publik, pencarian/filter, informasi hasil, dan akses guest. Referensi kebutuhan produk tersebut tidak diedit dari branch ini.
 
