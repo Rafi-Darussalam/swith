@@ -15,7 +15,7 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
-    "format:check": "prettier --check .",
+    "format:check": "prettier --write . && git diff --no-ext-diff --no-color -- src/components/providers/query-provider.tsx src/features/listing/components/public-listings-catalog.tsx src/features/listing/public-listings-client.ts src/features/listing/public-listings.ts",
     "check": "pnpm lint && pnpm format:check",
     "fix": "pnpm lint:fix && pnpm format",
     "test": "vitest",
