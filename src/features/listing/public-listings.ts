@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
 import { z } from "zod";
 
@@ -51,6 +51,7 @@ const cursorPayloadSchema = z.strictObject({
     .refine(isValidCursorTimestamp),
   id: z.uuid(),
   filterFingerprint: z.string().regex(/^[a-f0-9]{64}$/u),
+  signature: z.string().regex(/^[a-f0-9]{64}$/u),
 });
 
 export const publicListingsQuerySchema = z.strictObject({
@@ -171,10 +172,35 @@ const getFilterFingerprint = (query: PublicListingsQuery) =>
     )
     .digest("hex");
 
+type UnsignedCursorPayload = Omit<
+  z.infer<typeof cursorPayloadSchema>,
+  "signature"
+>;
+
+const getCursorSigningSecret = () => {
+  const secret = process.env.BETTER_AUTH_SECRET;
+
+  if (secret === undefined || Buffer.byteLength(secret, "utf8") < 32) {
+    throw new Error("BETTER_AUTH_SECRET must contain at least 32 bytes.");
+  }
+
+  return secret;
+};
+
+const signCursorPayload = (
+  payload: UnsignedCursorPayload,
+  secret: string,
+) =>
+  createHmac("sha256", secret)
+    .update(JSON.stringify(payload))
+    .digest("hex");
+
 const decodeCursor = (
   token: string,
   filterFingerprint: string,
 ): PublicListingCursorPosition => {
+  const secret = getCursorSigningSecret();
+
   try {
     const decoded = Buffer.from(token, "base64url").toString("utf8");
 
@@ -182,13 +208,24 @@ const decodeCursor = (
       throw new Error("Non-canonical cursor");
     }
 
-    const payload = cursorPayloadSchema.safeParse(JSON.parse(decoded) as unknown);
+    const payload = cursorPayloadSchema.safeParse(
+      JSON.parse(decoded) as unknown,
+    );
 
     if (
       !payload.success ||
       payload.data.filterFingerprint !== filterFingerprint
     ) {
       throw new Error("Invalid cursor");
+    }
+
+    const { signature, ...unsignedPayload } = payload.data;
+    const expectedSignature = signCursorPayload(unsignedPayload, secret);
+    const suppliedSignature = Buffer.from(signature, "hex");
+    const expectedSignatureBuffer = Buffer.from(expectedSignature, "hex");
+
+    if (!timingSafeEqual(suppliedSignature, expectedSignatureBuffer)) {
+      throw new Error("Invalid cursor signature");
     }
 
     return {
@@ -205,16 +242,20 @@ const decodeCursor = (
 const encodeCursor = (
   position: PublicListingCursorPosition,
   filterFingerprint: string,
-) =>
-  Buffer.from(
-    JSON.stringify({
-      version: 1,
-      createdAt: position.createdAt,
-      id: position.id,
-      filterFingerprint,
-    }),
+) => {
+  const payload: UnsignedCursorPayload = {
+    version: 1,
+    createdAt: position.createdAt,
+    id: position.id,
+    filterFingerprint,
+  };
+  const signature = signCursorPayload(payload, getCursorSigningSecret());
+
+  return Buffer.from(
+    JSON.stringify({ ...payload, signature }),
     "utf8",
   ).toString("base64url");
+};
 
 export const getPublicListings = async (
   query: PublicListingsQuery,

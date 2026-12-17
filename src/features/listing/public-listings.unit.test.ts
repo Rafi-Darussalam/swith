@@ -18,6 +18,11 @@ const defaultQuery = () => publicListingsQuerySchema.parse({});
 
 describe("getPublicListings", () => {
   beforeEach(() => {
+    vi.unstubAllEnvs();
+    vi.stubEnv(
+      "BETTER_AUTH_SECRET",
+      "test-secret-for-public-listing-cursor-signing-only",
+    );
     vi.clearAllMocks();
     queryMocks.regencyFindFirst.mockResolvedValue({ id: "reg-1" });
     queryMocks.districtFindFirst.mockResolvedValue({ id: "dist-1" });
@@ -117,6 +122,28 @@ describe("getPublicListings", () => {
     });
 
     await expect(getPublicListings(mismatched)).rejects.toThrow(
+      "Cursor tidak valid atau tidak sesuai dengan filter pencarian.",
+    );
+
+    const encodedPayload = Buffer.from(
+      firstPage.meta.nextCursor ?? "",
+      "base64url",
+    ).toString("utf8");
+    const tamperedPayload = JSON.parse(encodedPayload) as {
+      id: string;
+      signature: string;
+    };
+    tamperedPayload.id = "00000000-0000-4000-8000-000000000002";
+    const tamperedCursor = Buffer.from(
+      JSON.stringify(tamperedPayload),
+      "utf8",
+    ).toString("base64url");
+    const tamperedQuery = publicListingsQuerySchema.parse({
+      cursor: tamperedCursor,
+      q: "kardus",
+    });
+
+    await expect(getPublicListings(tamperedQuery)).rejects.toThrow(
       "Cursor tidak valid atau tidak sesuai dengan filter pencarian.",
     );
   });
