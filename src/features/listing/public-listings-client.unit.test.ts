@@ -27,7 +27,7 @@ describe("public listings client", () => {
     );
   });
 
-  it("uses one type value only when exactly one listing type is selected", () => {
+  it("uses exactly one selected listing type", () => {
     expect(
       normalizePublicListingsFilters({ listingTypes: ["paid"] }).type,
     ).toBe("paid");

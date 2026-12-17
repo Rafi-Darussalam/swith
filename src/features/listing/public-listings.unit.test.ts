@@ -12,7 +12,10 @@ vi.mock("@/modules/listing/public-listing-queries", () => ({
   findPublicListings: queryMocks.findPublicListings,
 }));
 
-import { getPublicListings, publicListingsQuerySchema } from "./public-listings";
+import {
+  getPublicListings,
+  publicListingsQuerySchema,
+} from "./public-listings";
 
 const defaultQuery = () => publicListingsQuerySchema.parse({});
 
@@ -55,7 +58,7 @@ describe("getPublicListings", () => {
     });
   });
 
-  it("creates a cursor from the last returned record with microsecond precision", async () => {
+  it("creates a cursor with microsecond precision", async () => {
     queryMocks.findPublicListings.mockResolvedValue({
       listings: [
         {
@@ -98,7 +101,7 @@ describe("getPublicListings", () => {
     );
   });
 
-  it("rejects malformed, unsupported, and filter-mismatched cursors", async () => {
+  it("rejects malformed and filter-mismatched cursors", async () => {
     expect(() =>
       publicListingsQuerySchema.parse({ cursor: "not a cursor!" }),
     ).toThrow();
@@ -152,10 +155,12 @@ describe("getPublicListings", () => {
     expect(() => publicListingsQuerySchema.parse({ page: 1 })).toThrow();
     expect(() => publicListingsQuerySchema.parse({ limit: 31 })).toThrow();
     expect(() => publicListingsQuerySchema.parse({ limit: 0 })).toThrow();
-    expect(() => publicListingsQuerySchema.parse({ type: "invalid" })).toThrow();
+    expect(() =>
+      publicListingsQuerySchema.parse({ type: "invalid" }),
+    ).toThrow();
   });
 
-  it("validates active region ownership before querying listing records", async () => {
+  it("validates region ownership before querying listings", async () => {
     queryMocks.regencyFindFirst.mockResolvedValue(null);
 
     await expect(

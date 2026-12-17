@@ -61,15 +61,11 @@ export const findPublicListings = async ({
   ];
 
   if (type !== undefined) {
-    conditions.push(
-      Prisma.sql`listing_type = ${type}::"ListingType"`,
-    );
+    conditions.push(Prisma.sql`listing_type = ${type}::"ListingType"`);
   }
 
   if (category !== undefined) {
-    conditions.push(
-      Prisma.sql`category = ${category}::"ListingCategory"`,
-    );
+    conditions.push(Prisma.sql`category = ${category}::"ListingCategory"`);
   }
 
   if (regencyId !== undefined) {

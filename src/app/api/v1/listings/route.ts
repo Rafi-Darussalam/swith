@@ -9,9 +9,7 @@ import {
 export const GET = async (request: NextRequest) => {
   await connection();
 
-  const rawParams = Object.fromEntries(
-    request.nextUrl.searchParams.entries(),
-  );
+  const rawParams = Object.fromEntries(request.nextUrl.searchParams.entries());
   const parsed = publicListingsQuerySchema.safeParse(rawParams);
 
   if (!parsed.success) {

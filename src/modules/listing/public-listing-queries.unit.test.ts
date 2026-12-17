@@ -54,7 +54,7 @@ describe("public listing queries", () => {
     });
   });
 
-  it("uses deterministic keyset ordering and a limit-plus-one lookahead", async () => {
+  it("uses deterministic keyset ordering and lookahead", async () => {
     const createdAtCursor = "2026-12-17T07:17:30.123456Z";
     prisma.$queryRaw.mockResolvedValue([
       { id: "00000000-0000-4000-8000-000000000001", createdAtCursor },
@@ -100,7 +100,10 @@ describe("public listing queries", () => {
       }),
     );
     expect(result).toMatchObject({
-      listings: [{ id: "00000000-0000-4000-8000-000000000001" }, { id: "00000000-0000-4000-8000-000000000002" }],
+      listings: [
+        { id: "00000000-0000-4000-8000-000000000001" },
+        { id: "00000000-0000-4000-8000-000000000002" },
+      ],
       hasNextPage: true,
       nextCursorPosition: {
         createdAt: "2026-12-17T07:17:30.123456Z",
@@ -109,7 +112,7 @@ describe("public listing queries", () => {
     });
   });
 
-  it("does not issue a relation query when the first cursor batch is empty", async () => {
+  it("skips relation queries for an empty first cursor batch", async () => {
     prisma.$queryRaw.mockResolvedValue([]);
 
     await expect(

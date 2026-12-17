@@ -1,10 +1,7 @@
 "use client";
 
 import * as React from "react";
-import {
-  QueryClient,
-  QueryClientProvider,
-} from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import { ApiClientError } from "@/lib/api-client";
 

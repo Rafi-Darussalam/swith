@@ -187,10 +187,7 @@ const getCursorSigningSecret = () => {
   return secret;
 };
 
-const signCursorPayload = (
-  payload: UnsignedCursorPayload,
-  secret: string,
-) =>
+const signCursorPayload = (payload: UnsignedCursorPayload, secret: string) =>
   createHmac("sha256", secret)
     .update(JSON.stringify(payload))
     .digest("hex");

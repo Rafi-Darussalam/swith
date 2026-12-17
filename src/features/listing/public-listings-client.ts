@@ -62,7 +62,9 @@ export type PublicListingItem = z.infer<typeof publicListingItemSchema>;
 export type PublicListingsResponse = z.infer<
   typeof publicListingsResponseSchema
 >;
-export type PublicRegion = z.infer<typeof regionsResponseSchema>["data"][number];
+export type PublicRegion = z.infer<
+  typeof regionsResponseSchema
+>["data"][number];
 
 const parseResponse = async <T,>(
   response: Response,
