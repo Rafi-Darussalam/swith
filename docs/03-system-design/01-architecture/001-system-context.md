@@ -29,7 +29,7 @@ flowchart TB
     swith["Swith Web Application<br/>(Marketplace B2B/UMKM)"]
 
     subgraph External["Sistem Eksternal"]
-        payment_gw["Penyedia Pembayaran Sandbox<br/>(Usulan: iPaymu — ADR-004)<br/>Escrow, Webhook, Payout/Refund"]
+        payment_gw["Penyedia Pembayaran Sandbox<br/>(Usulan: Xendit — ADR-004)<br/>Escrow, Webhook, Payout/Refund"]
         storage["Object Storage<br/>(Usulan: Supabase Storage — ADR-005)<br/>Berkas verifikasi (privat) & foto barang (publik)"]
         whatsapp["WhatsApp (Luar Platform)<br/>Koordinasi pengambilan via tautan wa.me"]
     end
@@ -50,6 +50,6 @@ flowchart TB
 
 | Integrasi | Tujuan | Pengamanan | Status |
 | --- | --- | --- | --- |
-| **Penyedia Pembayaran Sandbox (Usulan: iPaymu)** | Pembayaran masuk escrow, webhook konfirmasi, payout ke Pemasok, refund ke Peminta (`US-402`–`US-406`). | HTTPS, verifikasi signature _fail-closed_, _idempotency key_ (`SR-402-03`–`SR-402-05`). | `Proposed` ([ADR-004](../08-adr/ADR-004-payment-gateway-and-escrow.md)) |
+| **Penyedia Pembayaran Sandbox (Usulan: Xendit)** | Pembayaran masuk escrow, webhook konfirmasi, payout ke Pemasok, refund ke Peminta (`US-402`–`US-406`). | HTTPS, verifikasi token/signature _fail-closed_, _idempotency key_ (`SR-402-03`–`SR-402-05`). | `Proposed` ([ADR-004](../08-adr/ADR-004-payment-gateway-and-escrow.md)) |
 | **Object Storage (Usulan: Supabase Storage)** | Bucket privat untuk berkas verifikasi Pemasok (`SR-025`, `SR-026`) dan bucket publik untuk foto barang (`US-201`, `SR-059`). | Akses bucket privat hanya via proxy server terotorisasi + `Content-Disposition: attachment`. | `Proposed` ([ADR-005](../08-adr/ADR-005-file-storage-and-upload-limits.md)) |
 | **WhatsApp (`wa.me`)** | Koordinasi pengambilan barang di luar platform (`US-404`, `US-503`). | Bukan API; host tetap `https://wa.me/<digit>`, teks di-encode, `rel="noopener noreferrer"` (`SR-050`). | Mengacu Requirements |

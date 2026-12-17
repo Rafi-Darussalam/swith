@@ -274,24 +274,24 @@ type ActionResult<T> =
 }
 ```
 
-### 2.10 Webhook Pembayaran iPaymu (`POST /api/v1/webhooks/payment` — `ADR-004`, `SR-402-03`–`05`)
+### 2.10 Webhook Pembayaran Xendit (`POST /api/v1/webhooks/payment` — `ADR-004`, `SR-402-03`–`05`)
 
-- **Header Keamanan:** Signature HMAC/verifikasi dari iPaymu (diverifikasi secara *fail-closed* sebelum memproses body; bila tidak valid/hilang → `401 Unauthorized`).
-- **Payload Notify (iPaymu Sandbox / Adapter):**
+- **Header Keamanan:** Token/signature verifikasi callback Xendit (diverifikasi secara *fail-closed* sebelum memproses body; bila tidak valid/hilang → `401 Unauthorized`).
+- **Payload Callback (Xendit Sandbox / Adapter, contoh Invoice):**
 
 ```json
 {
-  "trx_id": "123456",
-  "sid": "session-id-ipaymu",
-  "reference_id": "SW-20261206-84K2",
-  "status": "berhasil",
-  "status_code": 1,
-  "amount": 150000
+  "id": "inv_123456789",
+  "external_id": "SW-20261206-84K2",
+  "status": "PAID",
+  "amount": 150000,
+  "paid_amount": 150000,
+  "payment_id": "pay_123456789"
 }
 ```
 
 - **Aturan Pemrosesan:**
-  - Server wajib memverifikasi ulang status transaksi ke API iPaymu (`PaymentGatewayAdapter`) sebelum mengubah status pesanan ke `paid` (`ADR-004`).
+  - Server wajib memverifikasi ulang status transaksi ke API Xendit (`PaymentGatewayAdapter`) sebelum mengubah status pesanan ke `paid` (`ADR-004`).
   - Idempoten lewat tabel `webhook_events` (`provider_event_id` unik): duplikat callback tetap mengembalikan `200 OK` tanpa memicu mutasi ulang (`SR-402-04`).
 
 **Response (`200 OK`):**
