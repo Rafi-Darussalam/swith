@@ -29,3 +29,14 @@
 - **Pagination Terbatas (`SR-407-01`):** Semua daftar berpaginasi membatasi `limit <= 30` di server untuk mencegah _unbounded query_.
 - **Proyeksi Kolom Eksplisit (`select`):** Prisma query selalu memakai `select` eksplisit (bukan mengambil semua kolom) untuk mengurangi payload sekaligus menegakkan daftar putih field (`SR-027`, `SR-052`, `SR-062`, `SR-404-01`).
 - **Connection Pooling:** Pada deployment serverless (usulan Vercel + Supabase/Neon), gunakan _connection pooler_ (PgBouncer/Supavisor) agar koneksi PostgreSQL tidak habis saat lonjakan trafik.
+
+
+## 3. Katalog Publik: Keyset Cursor & Indeks
+
+Query katalog mengurutkan `listings` menurut `created_at DESC, id DESC`, mengunci predikat `status = 'active'`, dan menerapkan filter opsional yang sama untuk setiap batch. Cursor seek menggunakan pasangan timestamp/ID; query mengambil `limit + 1` dan tidak memerlukan `count()`.
+
+Skema saat ini memiliki indeks `listings(status, created_at DESC)` (Prisma: `@@index([status, createdAt(sort: Desc)])`, migrasi: `listings_status_created_at_idx`). Indeks ini mendukung filter status serta prefix urutan timestamp. `id DESC` tetap menjadi tie-break deterministik; apakah planner menggunakan incremental sort atau membutuhkan indeks komposit `(status, created_at DESC, id DESC)` harus ditentukan dengan `EXPLAIN (ANALYZE, BUFFERS)` pada database dengan distribusi data dan kombinasi filter representatif.
+
+Tidak ditambahkan indeks baru hanya berdasarkan asumsi, dan indeks lama tidak digandakan. Jika pengukuran menunjukkan sort tie-break menjadi bottleneck, evaluasi mengganti indeks yang ada dengan indeks komposit tersebut (bukan menambah indeks prefix yang redundan). Query search `title/description` berbasis substring juga perlu dievaluasi terpisah; indeks B-tree cursor tidak mengakselerasi pencarian substring.
+
+Katalog menggunakan lookahead satu record untuk mengisi `hasNextPage`; tidak ada kebutuhan `COUNT(*)` per scroll. Eksekusi `EXPLAIN` runtime belum menjadi bukti yang tersedia dari perubahan kode ini dan harus dijalankan pada environment database yang representatif sebelum optimasi indeks lebih lanjut.

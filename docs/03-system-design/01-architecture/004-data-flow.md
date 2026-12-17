@@ -10,9 +10,14 @@
 
 ```mermaid
 flowchart LR
-    subgraph PublicPath["Jalur Publik (Cacheable, Tanpa Sesi pada SSR)"]
-        P1["RSC Katalog / Detail Barang<br/>& Selective GET /api/v1/listings<br/>(TanStack Query Filter)"] --> P2["Domain Service: status='active'<br/>Join active_submission_id Pemasok"]
-        P2 --> P3["Proyeksi Daftar Putih<br/>(Tanpa WhatsApp, berkas, rekening, jumlah permintaan)"]
+    subgraph PublicPath["Jalur Publik (Tanpa Sesi pada SSR)"]
+        P1["RSC /listings"] --> P2["Domain Service: first batch<br/>cursor=null, limit=20"]
+        P2 --> P3["HydrationBoundary<br/>dehydrate QueryClient"]
+        P3 --> P4["Client useInfiniteQuery<br/>IntersectionObserver sentinel"]
+        P4 --> P5["GET /api/v1/listings<br/>cursor + applied filters"]
+        P5 --> P6["Domain Service: keyset query<br/>status='active', created_at DESC, id DESC"]
+        P6 --> P7["Proyeksi Daftar Putih<br/>Tanpa WhatsApp, berkas, rekening, data privat"]
+        P4 -. "next batch" .-> P5
     end
 
     subgraph PrivatePath["Jalur Terautentikasi (Cache-Control: no-store, private)"]
@@ -22,7 +27,7 @@ flowchart LR
     end
 ```
 
-> **Catatan `SR-054` pada Halaman Publik:** RSC halaman katalog & detail barang publik tidak membaca sesi pengguna. Widget berbasis sesi (badge notifikasi, `my-request-status`) hanya mengambil data secara terpisah di sisi klien melalui TanStack Query + Route Handler `GET` terautentikasi (`Cache-Control: no-store, private`) — lihat [09-frontend/002-data-fetching-and-state-management.md](../09-frontend/002-data-fetching-and-state-management.md).
+> **Catatan `SR-054` pada Halaman Publik:** RSC halaman katalog & detail barang publik tidak membaca sesi pengguna. Widget berbasis sesi (badge notifikasi, `my-request-status`) hanya mengambil data secara terpisah di sisi klien melalui TanStack Query + Route Handler `GET` terautentikasi (`Cache-Control: no-store, private`) — lihat [09-frontend/002-data-fetching-and-state-management.md](../09-frontend/002-data-fetching-and-state-management.md) dan [ADR-019](../08-adr/ADR-019-cursor-pagination-for-public-listings.md).
 
 ## 2. Aliran Data Snapshot vs Referensi Aktif (`SR-040`, `SR-045`, `SR-401-02`)
 
