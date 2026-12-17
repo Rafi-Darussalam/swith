@@ -75,10 +75,9 @@ const publicListingSchema = z.strictObject({
 const publicListingsResponseSchema = z.strictObject({
   data: z.array(publicListingSchema),
   meta: z.strictObject({
-    page: z.number().int().min(1),
     limit: z.number().int().min(1).max(30),
-    total: z.number().int().min(0),
-    totalPages: z.number().int().min(0),
+    hasNextPage: z.boolean(),
+    nextCursor: z.string().nullable(),
   }),
 });
 
@@ -117,7 +116,7 @@ const createListingsRequest = () =>
   new NextRequest(
     "http://localhost:3000/api/v1/listings?regencyId=" +
       REGENCY_ID +
-      "&limit=30&isVerified=false",
+      "&limit=30",
   );
 
 const createListingDetailRequest = (id: string) =>
