@@ -49,41 +49,50 @@ const parseStatusParam = (
   return undefined;
 };
 
-const toOrderListItem = (order: RequesterOrderListItem): OrderListItem => ({
-  id: order.id,
-  orderCode: order.orderCode,
-  listingTitle: order.listingTitleSnapshot,
-  listingUnit: order.listingUnitSnapshot,
-  quantity: order.quantity,
-  unitPrice: order.unitPriceSnapshot,
-  totalAmount: order.totalAmount,
-  supplierName: "Pemasok Swith",
-  supplierLocation: "Indonesia",
-  supplierVerified: true,
-  supplierWhatsappUrl: order.counterpartyWhatsappUrl ?? undefined,
-  status: order.status,
-  createdAt: order.createdAt,
-  paymentExpiresAt: order.paymentExpiresAt,
-  autoConfirmAt: order.autoConfirmAt ?? undefined,
-  completedAt: order.completedAt ?? undefined,
-  cancelledAt: order.cancelledAt ?? undefined,
-  settlement:
-    order.settlement !== null
-      ? {
-          type: order.settlement.settlementType,
-          status: order.settlement.status,
-          settledAt: order.settlement.settledAt ?? undefined,
-        }
-      : undefined,
-  dispute:
-    order.disputeDecision !== null
-      ? {
-          reason: "Laporan masalah pesanan",
-          createdAt: order.createdAt,
-          decision: order.disputeDecision,
-        }
-      : undefined,
-});
+const toOrderListItem = (order: RequesterOrderListItem): OrderListItem => {
+  const supplierLocation =
+    order.supplierDistrictName && order.supplierRegencyName
+      ? `${order.supplierDistrictName}, ${order.supplierRegencyName}`
+      : (order.supplierRegencyName ??
+        order.supplierDistrictName ??
+        "Lokasi tidak tersedia");
+
+  return {
+    id: order.id,
+    orderCode: order.orderCode,
+    listingTitle: order.listingTitleSnapshot,
+    listingUnit: order.listingUnitSnapshot,
+    quantity: order.quantity,
+    unitPrice: order.unitPriceSnapshot,
+    totalAmount: order.totalAmount,
+    supplierName: order.supplierBusinessName ?? "Pemasok",
+    supplierLocation,
+    supplierVerified: order.supplierVerified,
+    supplierWhatsappUrl: order.counterpartyWhatsappUrl ?? undefined,
+    status: order.status,
+    createdAt: order.createdAt,
+    paymentExpiresAt: order.paymentExpiresAt,
+    autoConfirmAt: order.autoConfirmAt ?? undefined,
+    completedAt: order.completedAt ?? undefined,
+    cancelledAt: order.cancelledAt ?? undefined,
+    settlement:
+      order.settlement !== null
+        ? {
+            type: order.settlement.settlementType,
+            status: order.settlement.status,
+            settledAt: order.settlement.settledAt ?? undefined,
+          }
+        : undefined,
+    dispute:
+      order.disputeDecision !== null
+        ? {
+            reason: "Laporan masalah pesanan",
+            createdAt: order.createdAt,
+            decision: order.disputeDecision,
+          }
+        : undefined,
+  };
+};
 
 const RequesterOrdersContent = async ({
   searchParams,

@@ -948,8 +948,14 @@ export const listRequesterOrders = async (
         select: {
           supplierProfile: {
             select: {
+              verificationStatus: true,
               activeSubmission: {
-                select: { whatsappNumber: true },
+                select: {
+                  whatsappNumber: true,
+                  businessName: true,
+                  regency: { select: { name: true } },
+                  district: { select: { name: true } },
+                },
               },
             },
           },
@@ -967,45 +973,57 @@ export const listRequesterOrders = async (
   });
 
   return {
-    data: orders.map((order) => ({
-      id: order.id,
-      orderCode: order.orderCode,
-      listingId: order.listingId,
-      status: order.status,
-      quantity: order.quantity,
-      unitPriceSnapshot: Number(order.unitPriceSnapshot),
-      totalAmount: Number(order.totalAmount),
-      listingTitleSnapshot: order.listingTitleSnapshot,
-      listingUnitSnapshot: order.listingUnitSnapshot,
-      paymentExpiresAt: order.paymentExpiresAt.toISOString(),
-      paidAt: order.paidAt === null ? null : order.paidAt.toISOString(),
-      autoConfirmAt:
-        order.autoConfirmAt === null ? null : order.autoConfirmAt.toISOString(),
-      completedAt:
-        order.completedAt === null ? null : order.completedAt.toISOString(),
-      cancelledAt:
-        order.cancelledAt === null ? null : order.cancelledAt.toISOString(),
-      createdAt: order.createdAt.toISOString(),
-      counterpartyWhatsappUrl: buildCounterpartyWhatsappUrl({
-        orderStatus: order.status,
-        phoneNumber:
-          order.supplier.supplierProfile?.activeSubmission?.whatsappNumber,
+    data: orders.map((order) => {
+      const activeSubmission =
+        order.supplier.supplierProfile?.activeSubmission ?? null;
+      const verificationStatus =
+        order.supplier.supplierProfile?.verificationStatus ?? "unsubmitted";
+
+      return {
+        id: order.id,
         orderCode: order.orderCode,
-        listingTitle: order.listingTitleSnapshot,
-      }),
-      settlement:
-        order.escrowSettlement === null
-          ? null
-          : {
-              settlementType: order.escrowSettlement.settlementType,
-              status: order.escrowSettlement.status,
-              settledAt:
-                order.escrowSettlement.settledAt === null
-                  ? null
-                  : order.escrowSettlement.settledAt.toISOString(),
-            },
-      disputeDecision: order.dispute?.decision ?? null,
-    })),
+        listingId: order.listingId,
+        status: order.status,
+        quantity: order.quantity,
+        unitPriceSnapshot: Number(order.unitPriceSnapshot),
+        totalAmount: Number(order.totalAmount),
+        listingTitleSnapshot: order.listingTitleSnapshot,
+        listingUnitSnapshot: order.listingUnitSnapshot,
+        supplierBusinessName: activeSubmission?.businessName ?? null,
+        supplierRegencyName: activeSubmission?.regency.name ?? null,
+        supplierDistrictName: activeSubmission?.district.name ?? null,
+        supplierVerified: verificationStatus === "verified",
+        paymentExpiresAt: order.paymentExpiresAt.toISOString(),
+        paidAt: order.paidAt === null ? null : order.paidAt.toISOString(),
+        autoConfirmAt:
+          order.autoConfirmAt === null
+            ? null
+            : order.autoConfirmAt.toISOString(),
+        completedAt:
+          order.completedAt === null ? null : order.completedAt.toISOString(),
+        cancelledAt:
+          order.cancelledAt === null ? null : order.cancelledAt.toISOString(),
+        createdAt: order.createdAt.toISOString(),
+        counterpartyWhatsappUrl: buildCounterpartyWhatsappUrl({
+          orderStatus: order.status,
+          phoneNumber: activeSubmission?.whatsappNumber,
+          orderCode: order.orderCode,
+          listingTitle: order.listingTitleSnapshot,
+        }),
+        settlement:
+          order.escrowSettlement === null
+            ? null
+            : {
+                settlementType: order.escrowSettlement.settlementType,
+                status: order.escrowSettlement.status,
+                settledAt:
+                  order.escrowSettlement.settledAt === null
+                    ? null
+                    : order.escrowSettlement.settledAt.toISOString(),
+              },
+        disputeDecision: order.dispute?.decision ?? null,
+      };
+    }),
     meta: {
       page: parsed.page,
       limit: parsed.limit,

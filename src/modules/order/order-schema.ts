@@ -343,6 +343,10 @@ export interface RequesterOrderListItem {
   totalAmount: number;
   listingTitleSnapshot: string;
   listingUnitSnapshot: string;
+  supplierBusinessName: string | null;
+  supplierRegencyName: string | null;
+  supplierDistrictName: string | null;
+  supplierVerified: boolean;
   paymentExpiresAt: string;
   paidAt: string | null;
   autoConfirmAt: string | null;

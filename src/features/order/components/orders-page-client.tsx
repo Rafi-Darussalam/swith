@@ -253,7 +253,7 @@ export const OrdersPageClient = ({
           </ul>
         )}
 
-        {totalPages > 1 ? (
+        {!isOutOfRangePage && totalPages > 1 ? (
           <div className="border-border flex flex-col items-center justify-between gap-3 border-t pt-4 sm:flex-row">
             <p className="numeric text-muted-foreground text-sm">
               Menampilkan {totalItems === 0 ? 0 : start + 1}?

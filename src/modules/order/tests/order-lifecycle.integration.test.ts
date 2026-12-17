@@ -873,9 +873,24 @@ describe("Order Lifecycle US-402..US-406 (PostgreSQL integration)", () => {
     const pending =
       page1.data.find((o) => o.status === "pending_payment") ??
       page2.data.find((o) => o.status === "pending_payment");
-    if (pending) {
-      expect(pending.counterpartyWhatsappUrl).toBeNull();
-    }
+    expect(pending).toBeDefined();
+    expect(pending?.counterpartyWhatsappUrl).toBeNull();
+
+    // Cancelled must NOT expose WhatsApp (SR-404-01/02)
+    const cancelledOrder = createdOrders[2];
+    await cancelOrder(
+      { userId: REQUESTER_1_ID, role: "peminta" },
+      { orderId: cancelledOrder.id, reason: "Batal untuk uji kontak." },
+    );
+    const cancelledList = await listRequesterOrders(
+      { userId: REQUESTER_1_ID, role: "peminta" },
+      { page: 1, limit: 30, status: "cancelled" },
+    );
+    const cancelled = cancelledList.data.find(
+      (o) => o.id === cancelledOrder.id,
+    );
+    expect(cancelled).toBeDefined();
+    expect(cancelled?.counterpartyWhatsappUrl).toBeNull();
 
     // Ensure we only touched our own requester orders
     const ownCount = await prisma.order.count({

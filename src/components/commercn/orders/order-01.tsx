@@ -98,15 +98,16 @@ export const OrderOne = ({
     order.status === "cancelled" && order.cancelReason
       ? order.cancelReason
       : ESCROW_NOTES[order.status];
-  const whatsappUrl =
-    order.supplierWhatsappUrl ??
-    (canViewSupplierContact(order.status) && order.supplierWhatsapp
-      ? buildSupplierWhatsAppUrl(
-          order.supplierWhatsapp,
-          order.orderCode,
-          order.listingTitle,
-        )
-      : null);
+  const whatsappUrl = canViewSupplierContact(order.status)
+    ? (order.supplierWhatsappUrl ??
+      (order.supplierWhatsapp
+        ? buildSupplierWhatsAppUrl(
+            order.supplierWhatsapp,
+            order.orderCode,
+            order.listingTitle,
+          )
+        : null))
+    : null;
   const isPaidLocked = order.status === "paid" && Boolean(order.settlement);
 
   return (
