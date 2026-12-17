@@ -158,7 +158,7 @@ Filter opsional tetap dikirim pada setiap request: `q`, `category`, `type`, `reg
 }
 ```
 
-Pada batch terakhir, `hasNextPage` bernilai `false` dan `nextCursor` bernilai `null`. Katalog tidak mengirim `page`, `total`, atau `totalPages` dan tidak melakukan `count()` untuk infinite scrolling. Cursor terikat pada filter/sort, berversi, dan harus dianggap opaque oleh klien. Parameter `page` legacy atau parameter yang tidak dikenal ditolak sebagai `400 VALIDATION_ERROR`; cursor malformed atau berbeda konteks filter juga menggunakan envelope error standar.
+Pada batch terakhir, `hasNextPage` bernilai `false` dan `nextCursor` bernilai `null`. Katalog tidak mengirim `page`, `total`, atau `totalPages` dan tidak melakukan `count()` untuk infinite scrolling. Cursor terikat pada filter/sort, berversi, ditandatangani HMAC-SHA256 memakai secret server, dan harus dianggap opaque oleh klien. Parameter `page` legacy atau parameter yang tidak dikenal ditolak sebagai `400 VALIDATION_ERROR`; cursor malformed atau berbeda konteks filter juga menggunakan envelope error standar.
 
 **Response (`200 OK` — bebas WhatsApp, berkas, rekening, dan data per pengguna):**
 
