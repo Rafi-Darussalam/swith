@@ -32,7 +32,7 @@ flowchart LR
     end
 
     subgraph TB4["External Partner Boundary"]
-        PGW["Payment Provider Sandbox<br/>(Webhook Signature / HMAC)"]
+        PGW["Payment Provider Sandbox<br/>(Xendit — Callback Token / Signature)"]
     end
 
     Browser -- "HTTPS" --> Proxy

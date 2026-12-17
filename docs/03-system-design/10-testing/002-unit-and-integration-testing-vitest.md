@@ -59,7 +59,7 @@ Tidak semua komponen atau fungsi wajib memiliki unit test. Berikut pemetaan caku
 - **Testing Utilities (`test/helpers/`):**
   - `factories.ts`: pembuat data deterministik (`createVerifiedSupplier`, `createCompleteRequester`, `createActiveListing`, `createPaidOrder`).
   - `db.ts`: koneksi Prisma 7 khusus `TEST_DATABASE_URL` dan helper `resetTransactionalTables()`.
-  - `webhook.ts`: penandatangan HMAC payload webhook sesuai spesifikasi adapter uji.
+  - `webhook.ts`: pembangkit header `x-callback-token` dan payload webhook sesuai spesifikasi adapter Xendit/uji.
 - **Konfigurasi Coverage (`@vitest/coverage-v8`):**
   - Target minimum terfokus: **≥80% lines & branches** pada `src/modules/**`, `src/lib/security/**`, dan `src/shared/schemas/**`.
   - Dikecualikan dari laporan coverage: `src/components/ui/**`, `src/app/**/layout.tsx`, `src/app/**/loading.tsx`, file migrasi, dan skrip seed.

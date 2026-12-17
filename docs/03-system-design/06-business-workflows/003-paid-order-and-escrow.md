@@ -34,12 +34,12 @@ sequenceDiagram
     API-->>Peminta: 201 Created (pending_payment)
 
     Peminta->>API: initiateOrderPaymentAction (Server Action)
-    API->>PGW: Create Payment Session (totalAmount terkunci, idempotencyKey)
+    API->>PGW: Create Invoice / Payment Session (totalAmount terkunci, idempotencyKey)
     PGW-->>API: checkoutUrl
     API-->>Peminta: 200 OK (checkoutUrl)
 
-    PGW->>API: POST /api/v1/webhooks/payment (payload + signature)
-    API->>API: Verifikasi signature fail-closed (SR-402-03, SR-402-05)
+    PGW->>API: POST /api/v1/webhooks/payment (payload + x-callback-token)
+    API->>API: Verifikasi x-callback-token & status API Xendit fail-closed (SR-402-03, SR-402-05)
     API->>DB: BEGIN TX: Cek webhook_events idempotency (SR-402-04), lock order
     alt Order masih pending_payment
         API->>DB: Update status='paid', paid_at=NOW(), auto_confirm_at=NOW()+7d + notifications

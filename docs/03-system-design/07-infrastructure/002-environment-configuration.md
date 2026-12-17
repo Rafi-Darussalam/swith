@@ -18,8 +18,8 @@ Seluruh variabel rahasia wajib disimpan pada _environment variables_ / _secret m
 | `DIRECT_URL` | **Rahasia** | URL koneksi langsung PostgreSQL untuk migrasi Prisma 7. |
 | `BETTER_AUTH_SECRET` | **Rahasia** | Secret kriptografis minimal 32 byte acak untuk penandatanganan sesi Better Auth. |
 | `STORAGE_URL` / `STORAGE_SERVICE_KEY` | **Rahasia** | Kredensial server-side Supabase Storage (atau S3/R2) untuk baca/tulis bucket privat & publik. |
-| `PAYMENT_PROVIDER_BASE_URL` | Konfigurasi | Endpoint sandbox iPaymu (atau penyedia terpilih di `ADR-004`). |
-| `PAYMENT_PROVIDER_VA` / `PAYMENT_PROVIDER_API_KEY` | **Rahasia** | Kredensial merchant sandbox untuk checkout, verifikasi webhook, dan payout/refund. |
+| `PAYMENT_PROVIDER_BASE_URL` | Konfigurasi | Endpoint API Xendit (`https://api.xendit.co`; mode sandbox ditentukan oleh API key `xnd_development_...`, `ADR-004`). |
+| `PAYMENT_PROVIDER_API_KEY` / `PAYMENT_PROVIDER_WEBHOOK_TOKEN` | **Rahasia** | Secret API key sandbox Xendit (`xnd_development_...`) untuk checkout/payout/refund dan Webhook Verification Token (`x-callback-token`) untuk verifikasi webhook. |
 | `CRON_SECRET` | **Rahasia** | Token acak kuat untuk autentikasi header `X-Cron-Secret` pada `POST /api/internal/cron/tick`. |
 | `LOG_LEVEL` | Konfigurasi | `info` di produksi, `debug` di pengembangan lokal. |
 | `TEST_DATABASE_URL` | **Rahasia (CI/Test)** | URL PostgreSQL uji terisolasi khusus Vitest Integration & Playwright E2E (`10-testing/001-testing-strategy.md`). |
