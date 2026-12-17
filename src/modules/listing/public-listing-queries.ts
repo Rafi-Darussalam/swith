@@ -1,4 +1,4 @@
-import type { Prisma } from "@/generated/prisma/client";
+import { Prisma } from "@/generated/prisma/client";
 import type { ListingCategory, ListingType } from "@/generated/prisma/enums";
 import { prisma } from "@/lib/prisma";
 
