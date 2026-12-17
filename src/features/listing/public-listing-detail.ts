@@ -39,7 +39,7 @@ const buildPhotoUrl = (storageKey: string) => {
     return null;
   }
 
-  const normalizedStorageKey = storageKey.replace(/^\\/+/, "");
+  const normalizedStorageKey = storageKey.replace(/^\/+/, "");
   const baseUrl = process.env.PUBLIC_STORAGE_BASE_URL ?? "";
 
   if (baseUrl === "") {

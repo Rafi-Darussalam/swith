@@ -114,7 +114,7 @@ const buildThumbnailUrl = (storageKey: string | undefined) => {
 
   const baseUrl = process.env.PUBLIC_STORAGE_BASE_URL ?? "";
 
-  const normalizedStorageKey = storageKey.replace(/^\\/+/, "");
+  const normalizedStorageKey = storageKey.replace(/^\/+/, "");
 
   if (baseUrl === "") {
     return `/local-storage/public-listings/${normalizedStorageKey}`;
