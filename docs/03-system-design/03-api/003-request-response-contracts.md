@@ -160,39 +160,31 @@ Filter opsional tetap dikirim pada setiap request: `q`, `category`, `type`, `reg
 
 Pada batch terakhir, `hasNextPage` bernilai `false` dan `nextCursor` bernilai `null`. Katalog tidak mengirim `page`, `total`, atau `totalPages` dan tidak melakukan `count()` untuk infinite scrolling. Cursor terikat pada filter/sort, berversi, ditandatangani HMAC-SHA256 memakai secret server, dan harus dianggap opaque oleh klien. Parameter `page` legacy atau parameter yang tidak dikenal ditolak sebagai `400 VALIDATION_ERROR`; cursor malformed atau berbeda konteks filter juga menggunakan envelope error standar.
 
-**Response (`200 OK` — bebas WhatsApp, berkas, rekening, dan data per pengguna):**
+**Response batch terakhir (`200 OK`):**
 
 ```json
 {
-  "data": [
-    {
-      "id": "0193d8b4-7c2a-7b10-9e4f-1a2b3c4d5e6f",
-      "title": "Kain Perca Katun Combed 30s Campur",
-      "category": "bahan_sisa_produksi",
-      "listingType": "paid",
-      "stockQuantity": 25,
-      "unit": "kg",
-      "pricePerUnit": 15000,
-      "location": {
-        "regencyName": "Kota Bandung",
-        "districtName": "Cicendo"
-      },
-      "thumbnailUrl": "https://cdn.example/public-listings/0193d8b4.jpg",
-      "supplier": {
-        "businessName": "CV Konveksi Bandung Jaya",
-        "businessType": "pabrik",
-        "isVerified": true
-      }
-    }
-  ],
+  "data": [],
   "meta": {
-    "page": 1,
     "limit": 20,
-    "total": 45,
-    "totalPages": 3
+    "hasNextPage": false,
+    "nextCursor": null
   }
 }
 ```
+
+**Cursor tidak valid atau digunakan bersama filter yang berbeda (`400 Bad Request`):**
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Cursor tidak valid atau tidak sesuai dengan filter pencarian."
+  }
+}
+```
+
+Parameter legacy `page`, parameter yang tidak dikenal, limit di luar rentang, enum yang tidak diizinkan, cursor malformed, versi cursor yang tidak didukung, dan signature/filter fingerprint yang tidak cocok menggunakan envelope validasi yang sama.
 
 ### 2.4 Mengambil Kontak Lawan Transaksi Barang Gratis (`GET /api/v1/free-requests/{id}/contact` — Selective Route Handler, `US-503`, `SR-050`, `SR-051`)
 

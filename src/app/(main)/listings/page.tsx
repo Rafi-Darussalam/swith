@@ -1,11 +1,12 @@
-import { Suspense } from "react";
 import { connection } from "next/server";
+import { Suspense } from "react";
 import {
   dehydrate,
   HydrationBoundary,
   QueryClient,
 } from "@tanstack/react-query";
 
+import { Skeleton } from "@/components/skeleton";
 import { PublicListingsCatalog } from "@/features/listing/components/public-listings-catalog";
 import {
   getPublicListings,
@@ -15,8 +16,6 @@ import {
   DEFAULT_PUBLIC_LISTINGS_FILTERS,
   listingKeys,
 } from "@/features/listing/public-listing-keys";
-import { Skeleton } from "@/components/skeleton";
-
 const ListingsFallback = () => (
   <main className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 pt-4 pb-24 md:px-6 md:py-6 lg:px-8">
     <h1 className="text-lg font-semibold tracking-tight">Katalog</h1>

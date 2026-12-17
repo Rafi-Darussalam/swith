@@ -1,5 +1,4 @@
-import type { NextRequest } from "next/server";
-import { connection, NextResponse } from "next/server";
+import { connection, NextResponse, type NextRequest } from "next/server";
 
 import {
   PublicListingsValidationError,

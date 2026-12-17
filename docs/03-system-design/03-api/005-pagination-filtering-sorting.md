@@ -11,13 +11,13 @@
 Strategi cursor hanya berlaku untuk `GET /api/v1/listings`. Ini tidak mengubah kontrak pagination resource lain.
 
 - Request pertama: `GET /api/v1/listings?limit=20` tanpa `cursor`.
-- Request lanjutan: kirim `cursor` opaque dari `meta.nextCursor` sebelumnya.
+- Request lanjutan: kirim `cursor` opaque bertanda tangan HMAC-SHA256 dari `meta.nextCursor` sebelumnya.
 - `limit`: integer `1..30`, default `20`.
 - Parameter `page` legacy dan parameter query yang tidak dikenal ditolak sebagai `400 VALIDATION_ERROR`; endpoint tidak menyediakan fallback offset.
 - Urutan deterministik: `created_at DESC, id DESC`.
 - Posisi cursor meliputi timestamp dan ID. Timestamp mempertahankan presisi mikrodetik PostgreSQL dalam representasi UTC enam digit.
 - Kondisi seek untuk urutan descending: `created_at < cursor.createdAt` atau `created_at = cursor.createdAt AND id < cursor.id`.
-- Cursor memiliki versi dan fingerprint SHA-256 atas filter serta sorting yang telah dinormalisasi. Cursor rusak, versi tidak didukung, atau dipakai dengan filter berbeda ditolak dengan envelope error standar.
+- Cursor memiliki versi, fingerprint SHA-256 atas filter/sorting yang dinormalisasi, dan signature HMAC-SHA256 menggunakan `BETTER_AUTH_SECRET` server. Signature diverifikasi dengan perbandingan constant-time. Cursor rusak, dimanipulasi, versi tidak didukung, atau dipakai dengan filter berbeda ditolak sebagai `400 VALIDATION_ERROR`.
 - Query mengambil `limit + 1`; baris ekstra hanya digunakan untuk menentukan `hasNextPage`. Response hanya memuat maksimal `limit` listing, dan cursor berikutnya dibuat dari record terakhir yang dikembalikan.
 - `hasNextPage: false` selalu disertai `nextCursor: null`. Tidak diperlukan `count()`, `total`, atau `totalPages` untuk katalog scroll.
 - Filter status aktif, pencarian, kategori, tipe, regency, dan district diterapkan bersama kondisi cursor. Pencarian title/description tetap merupakan kondisi `OR` di dalam predikat gabungan.

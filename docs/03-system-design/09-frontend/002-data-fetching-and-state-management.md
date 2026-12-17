@@ -111,6 +111,7 @@ export const queryKeys = {
 ## 5. Integrasi SSR & Hydration (Kepatuhan `SR-054`)
 
 - **Halaman Publik (`/listings`, `/listings/[id]`):**
+  - Pada Next.js 16 dengan `cacheComponents`, komponen katalog memanggil `await connection()` sebelum mengambil data database agar pembacaan katalog berlangsung pada request yang masuk, bukan diperlakukan sebagai data build-time. Route Handler juga menunggu `connection()` sebelum membaca `request.nextUrl`.
   - RSC katalog melakukan `prefetchInfiniteQuery` untuk batch awal **publik daftar putih** (`listings.infinite`) dan membungkus Client Component dengan `<HydrationBoundary state={dehydrate(queryClient)}>`; regions diambil sebagai resource `useQuery` terpisah pada klien. Server dan klien harus memakai query key serta struktur response yang sama.
   - **Kepatuhan `SR-054` (Wajib):** RSC halaman publik **tidak boleh** membaca cookie sesi atau melakukan `prefetchQuery` untuk data per pengguna (`me`, `notifications`, `listings.myRequestStatus`). Komponen klien terkait baru menjalankan `useQuery` di browser (misal `enabled: isAuthenticated`) setelah sesi terdeteksi di klien.
 - **Halaman Terautentikasi (`/dashboard/*`, `/orders/*`, `/admin/*`):**
