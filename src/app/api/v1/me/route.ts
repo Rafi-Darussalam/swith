@@ -29,6 +29,7 @@ const handlers = createMeRouteHandler({
         requesterProfile: {
           select: {
             name: true,
+            requesterType: true,
             regencyId: true,
             districtId: true,
             whatsappNumber: true,

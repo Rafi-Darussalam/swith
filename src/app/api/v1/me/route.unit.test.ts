@@ -89,6 +89,7 @@ describe("GET /api/v1/me (US-102, SR-034, SR-054)", () => {
       supplierProfile: null,
       requesterProfile: {
         name: "UMKM Jaya",
+        requesterType: "umkm",
         regencyId: "3273",
         districtId: "327301",
         whatsappNumber: "+6281234567890",

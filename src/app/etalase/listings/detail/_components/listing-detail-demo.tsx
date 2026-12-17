@@ -38,7 +38,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 
-type ListingType = "paid" | "free";
+export type ListingType = "paid" | "free";
 type ViewerRole = "guest" | "incomplete" | "eligible" | "supplier" | "admin";
 type SupplierVerification = "verified" | "unverified";
 
@@ -53,7 +53,7 @@ type PaidScenario =
 type FreeScenario =
   "normal" | "quota_exceeded" | "cooldown" | "stock_conflict" | "network";
 
-type RequestStatus =
+export type RequestStatus =
   | "Menunggu"
   | "Disetujui"
   | "Ditolak"
@@ -244,7 +244,7 @@ type ErrorAlertProps = {
   onAction?: () => void;
 };
 
-const ErrorAlert = ({
+export const ErrorAlert = ({
   title,
   description,
   actionLabel,
@@ -270,7 +270,7 @@ const ErrorAlert = ({
   </Alert>
 );
 
-const VerifiedBadge = ({ isVerified }: { isVerified: boolean }) => {
+export const VerifiedBadge = ({ isVerified }: { isVerified: boolean }) => {
   if (!isVerified) {
     return null;
   }
@@ -291,9 +291,10 @@ const GALLERY_MODE_OPTIONS: ReadonlyArray<SegmentedOption<GalleryMode>> = [
 type ListingGalleryProps = {
   images: readonly string[];
   name: string;
+  showStateControl?: boolean;
 };
 
-const ListingGallery = ({ images, name }: ListingGalleryProps) => {
+export const ListingGallery = ({ images, name, showStateControl = true }: ListingGalleryProps) => {
   const [activeIndex, setActiveIndex] = React.useState(0);
   const [mode, setMode] = React.useState<GalleryMode>("ready");
   const [retryCount, setRetryCount] = React.useState(0);
@@ -366,37 +367,48 @@ const ListingGallery = ({ images, name }: ListingGalleryProps) => {
           </div>
         ) : null}
         {mode === "ready" ? (
-          <>
-            <Image
-              key={`${activeImage}-${retryCount}`}
-              src={activeImage}
-              alt={`${name} - foto ${activeIndex + 1}`}
-              fill
-              sizes="(min-width: 1024px) 480px, 100vw"
-              className="object-contain"
-              onError={handleImageError}
-            />
-            <Button
-              type="button"
-              variant="secondary"
-              size="icon-sm"
-              className="absolute top-1/2 left-3 -translate-y-1/2"
-              aria-label="Foto sebelumnya"
-              onClick={goPrevious}
+          activeImage ? (
+            <>
+              <Image
+                key={`${activeImage}-${retryCount}`}
+                src={activeImage}
+                alt={`${name} - foto ${activeIndex + 1}`}
+                fill
+                sizes="(min-width: 1024px) 480px, 100vw"
+                className="object-contain"
+                onError={handleImageError}
+              />
+              <Button
+                type="button"
+                variant="secondary"
+                size="icon-sm"
+                className="absolute top-1/2 left-3 -translate-y-1/2"
+                aria-label="Foto sebelumnya"
+                onClick={goPrevious}
+              >
+                <ChevronLeft className="size-4" aria-hidden="true" />
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="icon-sm"
+                className="absolute top-1/2 right-3 -translate-y-1/2"
+                aria-label="Foto berikutnya"
+                onClick={goNext}
+              >
+                <ChevronRight className="size-4" aria-hidden="true" />
+              </Button>
+            </>
+          ) : (
+            <div
+              role="img"
+              aria-label={`Foto ${name} belum tersedia`}
+              className="text-muted-foreground flex h-full w-full flex-col items-center justify-center gap-2"
             >
-              <ChevronLeft className="size-4" aria-hidden="true" />
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              size="icon-sm"
-              className="absolute top-1/2 right-3 -translate-y-1/2"
-              aria-label="Foto berikutnya"
-              onClick={goNext}
-            >
-              <ChevronRight className="size-4" aria-hidden="true" />
-            </Button>
-          </>
+              <PackageOpen className="size-8" aria-hidden="true" />
+              <span className="text-sm">Foto belum tersedia</span>
+            </div>
+          )
         ) : null}
       </div>
       <div className="flex items-center justify-between gap-2">
@@ -424,15 +436,17 @@ const ListingGallery = ({ images, name }: ListingGalleryProps) => {
           ))}
         </div>
         <span className="text-muted-foreground text-xs">
-          {activeIndex + 1} / {images.length}
+          {images.length === 0 ? 0 : activeIndex + 1} / {images.length}
         </span>
       </div>
-      <SegmentedControl
-        label="Simulasi state galeri"
-        value={mode}
-        options={GALLERY_MODE_OPTIONS}
-        onChange={setMode}
-      />
+      {showStateControl ? (
+        <SegmentedControl
+          label="Simulasi state galeri"
+          value={mode}
+          options={GALLERY_MODE_OPTIONS}
+          onChange={setMode}
+        />
+      ) : null}
     </div>
   );
 };
@@ -445,7 +459,7 @@ type ListingSummaryProps = {
   unitPrice: number | null;
 };
 
-const ListingSummary = ({
+export const ListingSummary = ({
   listingType,
   name,
   category,
@@ -484,7 +498,7 @@ type ListingMetadataProps = {
   city: string;
 };
 
-const ListingMetadata = ({
+export const ListingMetadata = ({
   description,
   stock,
   unit,
@@ -514,7 +528,7 @@ type SupplierSummaryProps = {
   isVerified: boolean;
 };
 
-const SupplierSummary = ({
+export const SupplierSummary = ({
   name,
   supplierType,
   district,
@@ -545,7 +559,7 @@ type QuantitySelectorProps = {
   onChange: (value: string) => void;
 };
 
-const QuantitySelector = ({
+export const QuantitySelector = ({
   id,
   value,
   unit,
@@ -628,7 +642,7 @@ type PriceSummaryProps = {
   unit: string;
 };
 
-const PriceSummary = ({ unitPrice, quantity, unit }: PriceSummaryProps) => {
+export const PriceSummary = ({ unitPrice, quantity, unit }: PriceSummaryProps) => {
   const total = quantity === null ? null : unitPrice * quantity;
   return (
     <div
@@ -959,7 +973,7 @@ type RequestNoteFieldProps = {
   onChange: (value: string) => void;
 };
 
-const RequestNoteField = ({
+export const RequestNoteField = ({
   id,
   value,
   error,
@@ -1032,7 +1046,7 @@ const REQUEST_STATUS_DESCRIPTION: Record<RequestStatus, string> = {
     "Persetujuan dibatalkan oleh Pemasok. Kontak tidak lagi tersedia.",
 };
 
-const RequestStatusBadge = ({ status }: { status: RequestStatus }) => (
+export const RequestStatusBadge = ({ status }: { status: RequestStatus }) => (
   <Badge variant={REQUEST_STATUS_VARIANTS[status]}>{status}</Badge>
 );
 

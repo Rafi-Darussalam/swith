@@ -59,6 +59,15 @@ export const listingKeys = {
   all: ["listings"] as const,
   infinite: (filters: PublicListingsFilters) =>
     ["listings", "infinite", filters] as const,
+  detail: (listingId: string) => ["listings", "detail", listingId] as const,
+  myRequestStatus: (listingId: string) =>
+    ["listings", "my-request-status", listingId] as const,
+  requestContact: (requestId: string) =>
+    ["free-requests", "contact", requestId] as const,
+};
+
+export const viewerKeys = {
+  me: ["viewer", "me"] as const,
 };
 
 export const regionKeys = {
