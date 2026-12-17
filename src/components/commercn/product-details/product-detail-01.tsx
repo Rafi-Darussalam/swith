@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Gift,
+  Loader2,
   MapPin,
   Minus,
   Package,
@@ -17,11 +18,13 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import {
   formatRupiah,
   formatStockNumber,
 } from "@/features/explore/dummy-listings";
+import { validateOrderQuantityInput } from "@/features/order/utils/order-ui-utils";
 import type { ListingType } from "@/generated/prisma/enums";
 import { cn } from "@/lib/utils";
 
@@ -46,6 +49,7 @@ export interface ProductDetailOneProps {
   locationLabel: string;
   photos: string[];
   supplier: ProductDetailSupplier;
+  isPrimaryActionPending?: boolean;
   onPrimaryAction?: (quantity: number) => void;
   onAddToCart?: (quantity: number) => void;
   className?: string;
@@ -84,23 +88,34 @@ export const ProductDetailOne = ({
   locationLabel,
   photos,
   supplier,
+  isPrimaryActionPending = false,
   onPrimaryAction,
   onAddToCart,
   className,
 }: ProductDetailOneProps) => {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
-  const [quantity, setQuantity] = useState(1);
+  const [quantityInput, setQuantityInput] = useState("1");
 
   const isFree = listingType === "free" || pricePerUnit === null;
   const isOutOfStock = stockQuantity <= 0;
   const maxQuantity = Math.max(1, stockQuantity);
+
+  const trimmedInput = quantityInput.trim();
+  const parsedQuantity =
+    trimmedInput === "" ? Number.NaN : Number(trimmedInput);
+  const quantityError = isOutOfStock
+    ? "Stok barang sedang habis."
+    : validateOrderQuantityInput(parsedQuantity, stockQuantity);
+  const isQuantityValid = quantityError === null;
+  const safeQuantity = isQuantityValid ? parsedQuantity : 1;
+
   const safeImageIndex =
     photos.length > 0 ? Math.min(currentImageIndex, photos.length - 1) : 0;
   const activePhoto = photos[safeImageIndex] ?? null;
   const hasMultiplePhotos = photos.length > 1;
   const stockBadge = getStockBadgeConfig(stockQuantity);
   const formattedStock = formatStockNumber(stockQuantity);
-  const totalPrice = isFree ? 0 : (pricePerUnit ?? 0) * quantity;
+  const totalPrice = isFree ? 0 : (pricePerUnit ?? 0) * safeQuantity;
 
   const handleNextImage = () => {
     if (!hasMultiplePhotos) {
@@ -119,11 +134,19 @@ export const ProductDetailOne = ({
   };
 
   const handleIncrementQuantity = () => {
-    setQuantity((prev) => Math.min(maxQuantity, prev + 1));
+    const base = Number.isInteger(parsedQuantity)
+      ? Math.max(0, parsedQuantity)
+      : 0;
+    const next = Math.min(maxQuantity, base + 1);
+
+    setQuantityInput(String(next));
   };
 
   const handleDecrementQuantity = () => {
-    setQuantity((prev) => Math.max(1, prev - 1));
+    const base = Number.isInteger(parsedQuantity) ? parsedQuantity : 2;
+    const next = Math.max(1, base - 1);
+
+    setQuantityInput(String(next));
   };
 
   let primaryCtaLabel = "Beli sekarang";
@@ -132,6 +155,8 @@ export const ProductDetailOne = ({
     primaryCtaLabel = "Stok habis";
   } else if (isFree) {
     primaryCtaLabel = "Ajukan permintaan gratis";
+  } else if (isPrimaryActionPending) {
+    primaryCtaLabel = "Memeriksa akun...";
   }
 
   return (
@@ -317,9 +342,12 @@ export const ProductDetailOne = ({
           <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-col gap-1">
-                <span className="text-foreground text-sm font-medium">
+                <label
+                  htmlFor="listing-order-quantity"
+                  className="text-foreground text-sm font-medium"
+                >
                   Jumlah ({unit})
-                </span>
+                </label>
                 <span className="numeric text-muted-foreground text-xs">
                   Maksimal {formattedStock} {unit}
                 </span>
@@ -331,24 +359,43 @@ export const ProductDetailOne = ({
                   variant="ghost"
                   size="icon"
                   aria-label="Kurangi jumlah"
-                  disabled={isOutOfStock || quantity <= 1}
+                  disabled={
+                    isOutOfStock ||
+                    isPrimaryActionPending ||
+                    (Number.isInteger(parsedQuantity) && parsedQuantity <= 1)
+                  }
                   className="size-10 rounded-r-none"
                   onClick={handleDecrementQuantity}
                 >
                   <Minus className="size-4" aria-hidden="true" />
                 </Button>
-                <span
-                  aria-live="polite"
-                  className="numeric text-foreground min-w-12 px-2 text-center text-sm font-semibold"
-                >
-                  {quantity}
-                </span>
+                <Input
+                  id="listing-order-quantity"
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={maxQuantity}
+                  step={1}
+                  disabled={isOutOfStock || isPrimaryActionPending}
+                  aria-label="Jumlah pesanan"
+                  aria-invalid={!isQuantityValid}
+                  value={quantityInput}
+                  onChange={(event) => {
+                    setQuantityInput(event.target.value);
+                  }}
+                  className="numeric h-10 w-16 rounded-none border-0 bg-transparent px-1 text-center text-sm font-semibold shadow-none focus-visible:ring-0"
+                />
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon"
                   aria-label="Tambah jumlah"
-                  disabled={isOutOfStock || quantity >= maxQuantity}
+                  disabled={
+                    isOutOfStock ||
+                    isPrimaryActionPending ||
+                    (Number.isInteger(parsedQuantity) &&
+                      parsedQuantity >= maxQuantity)
+                  }
                   className="size-10 rounded-l-none"
                   onClick={handleIncrementQuantity}
                 >
@@ -357,13 +404,20 @@ export const ProductDetailOne = ({
               </div>
             </div>
 
+            {!isOutOfStock && !isQuantityValid && quantityError !== null ? (
+              <p role="alert" className="text-destructive text-xs font-medium">
+                {quantityError}
+              </p>
+            ) : null}
+
             {!isFree ? (
               <div className="bg-muted/60 border-border flex items-center justify-between rounded-lg border px-4 py-2.5">
                 <span className="text-muted-foreground text-sm">
-                  Estimasi subtotal ({quantity} {unit})
+                  Estimasi subtotal ({isQuantityValid ? safeQuantity : 0} {unit}
+                  )
                 </span>
                 <span className="numeric text-foreground text-base font-semibold">
-                  {formatRupiah(totalPrice)}
+                  {formatRupiah(isQuantityValid ? totalPrice : 0)}
                 </span>
               </div>
             ) : null}
@@ -372,21 +426,36 @@ export const ProductDetailOne = ({
               <Button
                 type="button"
                 size="lg"
-                disabled={isOutOfStock}
+                disabled={
+                  isOutOfStock || !isQuantityValid || isPrimaryActionPending
+                }
                 className="h-11 flex-1"
-                onClick={() => onPrimaryAction?.(quantity)}
+                onClick={() => {
+                  if (isQuantityValid) {
+                    onPrimaryAction?.(safeQuantity);
+                  }
+                }}
               >
-                {primaryCtaLabel}
+                {isPrimaryActionPending ? (
+                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                ) : null}
+                <span>{primaryCtaLabel}</span>
               </Button>
 
-              {!isFree ? (
+              {!isFree && onAddToCart !== undefined ? (
                 <Button
                   type="button"
                   size="lg"
                   variant="outline"
-                  disabled={isOutOfStock}
+                  disabled={
+                    isOutOfStock || !isQuantityValid || isPrimaryActionPending
+                  }
                   className="h-11 sm:w-auto"
-                  onClick={() => onAddToCart?.(quantity)}
+                  onClick={() => {
+                    if (isQuantityValid) {
+                      onAddToCart(safeQuantity);
+                    }
+                  }}
                 >
                   <ShoppingCart className="size-4" aria-hidden="true" />
                   <span>Keranjang</span>

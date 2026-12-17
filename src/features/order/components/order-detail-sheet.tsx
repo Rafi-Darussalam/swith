@@ -1,6 +1,7 @@
 "use client";
 
 import { ExternalLink } from "lucide-react";
+import Link from "next/link";
 
 import { buttonVariants } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -12,20 +13,19 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import {
+  getDisputeDecisionLabel,
   OrderStatusBadge,
   SettlementStatusBadge,
 } from "@/features/order/components/order-status-badge";
 import {
-  buildSupplierWhatsAppUrl,
-  canViewSupplierContact,
   formatOrderDateTime,
-  formatRupiah,
-  type OrderListItem,
-} from "@/features/order/dummy-orders";
+  formatOrderRupiah,
+  type OrderCardItem,
+} from "@/features/order/utils/order-ui-utils";
 import { cn } from "@/lib/utils";
 
 interface OrderDetailSheetProps {
-  order: OrderListItem | null;
+  order: OrderCardItem | null;
   onOpenChange: (open: boolean) => void;
 }
 
@@ -41,15 +41,6 @@ export const OrderDetailSheet = ({
     );
   }
 
-  const whatsappUrl =
-    canViewSupplierContact(order.status) && order.supplierWhatsapp
-      ? buildSupplierWhatsAppUrl(
-          order.supplierWhatsapp,
-          order.orderCode,
-          order.listingTitle,
-        )
-      : null;
-
   return (
     <Sheet open onOpenChange={onOpenChange}>
       <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-md">
@@ -62,7 +53,7 @@ export const OrderDetailSheet = ({
           </SheetDescription>
           <div className="mt-1 flex flex-wrap items-center gap-1.5">
             <OrderStatusBadge status={order.status} />
-            {order.settlement ? (
+            {order.settlement !== null ? (
               <SettlementStatusBadge settlement={order.settlement} />
             ) : null}
           </div>
@@ -84,20 +75,20 @@ export const OrderDetailSheet = ({
             <div className="flex justify-between">
               <span className="text-muted-foreground">Harga terkunci</span>
               <span className="numeric font-medium">
-                {formatRupiah(order.unitPrice)} / {order.listingUnit}
+                {formatOrderRupiah(order.unitPrice)} / {order.listingUnit}
               </span>
             </div>
             <div className="flex justify-between pt-1 font-semibold">
               <span>Total pembayaran</span>
               <span className="numeric text-base">
-                {formatRupiah(order.totalAmount)}
+                {formatOrderRupiah(order.totalAmount)}
               </span>
             </div>
           </div>
 
-          {whatsappUrl ? (
+          {order.counterpartyWhatsappUrl !== null ? (
             <a
-              href={whatsappUrl}
+              href={order.counterpartyWhatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
               className={cn(
@@ -115,33 +106,23 @@ export const OrderDetailSheet = ({
             </p>
           )}
 
-          {order.dispute ? (
-            <div className="border-border space-y-2 rounded-lg border p-3.5">
+          {order.disputeDecision !== null ? (
+            <div className="border-border space-y-1.5 rounded-lg border p-3.5">
               <p className="text-muted-foreground text-xs font-medium">
-                Laporan masalah · {formatOrderDateTime(order.dispute.createdAt)}
+                Keputusan sengketa
               </p>
-              <p className="leading-relaxed">{order.dispute.reason}</p>
-              {order.dispute.decision ? (
-                <div className="bg-muted space-y-1 rounded-md p-3 text-xs">
-                  <p className="font-medium">
-                    Keputusan Admin:{" "}
-                    {order.dispute.decision === "release_to_supplier"
-                      ? "Dana dilepas ke pemasok"
-                      : "Dana dikembalikan ke peminta"}
-                  </p>
-                  {order.dispute.decisionNote ? (
-                    <p className="text-muted-foreground">
-                      {order.dispute.decisionNote}
-                    </p>
-                  ) : null}
-                </div>
-              ) : (
-                <p className="text-muted-foreground text-xs">
-                  Menunggu keputusan final Admin.
-                </p>
-              )}
+              <p className="font-medium">
+                {getDisputeDecisionLabel(order.disputeDecision)}
+              </p>
             </div>
           ) : null}
+
+          <Link
+            href={`/orders/${order.id}`}
+            className={cn(buttonVariants({ size: "sm" }), "w-full")}
+          >
+            Buka halaman detail pesanan
+          </Link>
         </div>
       </SheetContent>
     </Sheet>

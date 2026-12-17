@@ -1,9 +1,10 @@
 import { Badge } from "@/components/ui/badge";
-import type { OrderSettlement } from "@/features/order/dummy-orders";
+import type { OrderCardSettlement } from "@/features/order/utils/order-ui-utils";
 import type {
   DisputeDecision,
   OrderStatus,
   SettlementStatus,
+  SettlementType,
 } from "@/generated/prisma/enums";
 import { cn } from "@/lib/utils";
 
@@ -13,7 +14,7 @@ const STATUS_STYLE: Record<OrderStatus, { label: string; tone: string }> = {
     tone: "bg-warning text-warning-foreground",
   },
   paid: {
-    label: "Dibayar · Dana tertahan",
+    label: "Pembayaran berhasil · Escrow aktif",
     tone: "bg-info text-info-foreground",
   },
   disputed: {
@@ -21,7 +22,7 @@ const STATUS_STYLE: Record<OrderStatus, { label: string; tone: string }> = {
     tone: "bg-destructive/10 text-destructive",
   },
   completed: {
-    label: "Selesai",
+    label: "Pesanan selesai",
     tone: "bg-success text-success-foreground",
   },
   refunded: {
@@ -29,44 +30,44 @@ const STATUS_STYLE: Record<OrderStatus, { label: string; tone: string }> = {
     tone: "bg-secondary text-secondary-foreground",
   },
   cancelled: {
-    label: "Dibatalkan",
+    label: "Pesanan dibatalkan",
     tone: "bg-muted text-muted-foreground",
   },
 };
 
 const SETTLEMENT_STATUS_LABELS: Record<SettlementStatus, string> = {
-  pending: "Menunggu",
-  processing: "Diproses",
-  pending_compliance: "Menunggu Verifikasi Kepatuhan",
-  failed: "Gagal",
-  rejected: "Ditolak",
-  reversed: "Dibatalkan Bank (Reversed)",
-  manual_review: "Menunggu Tinjauan Manual",
-  succeeded: "Berhasil",
+  pending: "Settlement menunggu",
+  processing: "Settlement sedang diproses",
+  pending_compliance: "Menunggu pemeriksaan provider",
+  failed: "Proses settlement gagal",
+  rejected: "Proses settlement ditolak",
+  reversed: "Settlement dibatalkan bank",
+  manual_review: "Membutuhkan pemeriksaan manual",
+  succeeded: "Settlement berhasil",
 };
 
 const SETTLEMENT_TYPE_LABELS: Record<
-  OrderSettlement["type"],
-  Record<OrderSettlement["status"], string>
+  SettlementType,
+  Record<SettlementStatus, string>
 > = {
   payout: {
     pending: "Pelepasan dana menunggu",
-    processing: "Pelepasan dana diproses",
-    pending_compliance: "Pelepasan dana menunggu verifikasi kepatuhan",
-    failed: "Pelepasan dana tertunda",
+    processing: "Pelepasan dana sedang diproses",
+    pending_compliance: "Pelepasan dana menunggu pemeriksaan provider",
+    failed: "Pelepasan dana gagal",
     rejected: "Pelepasan dana ditolak",
     reversed: "Pelepasan dana dibatalkan bank",
-    manual_review: "Pelepasan dana tinjauan manual",
+    manual_review: "Pelepasan dana membutuhkan pemeriksaan manual",
     succeeded: "Dana dilepas",
   },
   refund: {
     pending: "Pengembalian dana menunggu",
-    processing: "Pengembalian dana diproses",
-    pending_compliance: "Pengembalian dana menunggu verifikasi kepatuhan",
-    failed: "Pengembalian dana tertunda",
+    processing: "Pengembalian dana sedang diproses",
+    pending_compliance: "Pengembalian dana menunggu pemeriksaan provider",
+    failed: "Pengembalian dana gagal",
     rejected: "Pengembalian dana ditolak",
     reversed: "Pengembalian dana dibatalkan bank",
-    manual_review: "Pengembalian dana tinjauan manual",
+    manual_review: "Pengembalian dana membutuhkan pemeriksaan manual",
     succeeded: "Dana dikembalikan",
   },
 };
@@ -94,7 +95,25 @@ export const OrderStatusBadge = ({ status }: { status: OrderStatus }) => (
 
 type SettlementStatusBadgeProps =
   | { status: SettlementStatus; settlement?: never }
-  | { settlement: OrderSettlement; status?: never };
+  | { settlement: OrderCardSettlement; status?: never };
+
+const getSettlementBadgeTone = (status: SettlementStatus) => {
+  if (status === "succeeded") {
+    return "bg-success text-success-foreground";
+  }
+
+  if (
+    status === "failed" ||
+    status === "rejected" ||
+    status === "reversed" ||
+    status === "manual_review" ||
+    status === "pending_compliance"
+  ) {
+    return "bg-warning text-warning-foreground";
+  }
+
+  return "bg-muted text-muted-foreground";
+};
 
 export const SettlementStatusBadge = (props: SettlementStatusBadgeProps) => {
   if (props.settlement !== undefined) {
@@ -105,9 +124,7 @@ export const SettlementStatusBadge = (props: SettlementStatusBadgeProps) => {
         variant="outline"
         className={cn(
           "border-transparent",
-          settlement.status === "failed"
-            ? "bg-warning text-warning-foreground"
-            : "bg-muted text-muted-foreground",
+          getSettlementBadgeTone(settlement.status),
         )}
       >
         {SETTLEMENT_TYPE_LABELS[settlement.type][settlement.status]}
@@ -116,7 +133,12 @@ export const SettlementStatusBadge = (props: SettlementStatusBadgeProps) => {
   }
 
   return (
-    <Badge variant="outline">{SETTLEMENT_STATUS_LABELS[props.status]}</Badge>
+    <Badge
+      variant="outline"
+      className={cn("border-transparent", getSettlementBadgeTone(props.status))}
+    >
+      {SETTLEMENT_STATUS_LABELS[props.status]}
+    </Badge>
   );
 };
 
