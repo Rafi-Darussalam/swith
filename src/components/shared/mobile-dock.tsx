@@ -48,8 +48,8 @@ export const MobileDock = () => {
             const Icon = item.icon;
 
             const isActive =
-              item.href === "/"
-                ? pathname === "/"
+              item.href === "/listings"
+                ? pathname === "/listings" || pathname.startsWith("/listings/")
                 : pathname.startsWith(item.href);
 
             return (
