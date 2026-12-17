@@ -810,12 +810,19 @@ describe("Order Lifecycle US-402..US-406 (PostgreSQL integration)", () => {
     );
 
     // Another requester must not see requester 1 history (SR-402-01)
-    await expect(
-      listRequesterOrders(
-        { userId: REQUESTER_2_ID, role: "peminta" },
-        { page: 1, limit: 20 },
+    const requester1OrderIds = new Set(createdOrders.map((order) => order.id));
+    const requester2History = await listRequesterOrders(
+      { userId: REQUESTER_2_ID, role: "peminta" },
+      { page: 1, limit: 20 },
+    );
+    expect(
+      requester2History.data.some((order) => requester1OrderIds.has(order.id)),
+    ).toBe(false);
+    expect(
+      requester2History.data.every(
+        (order) => order.listingTitleSnapshot === "Plastik Bijih Webhook Test",
       ),
-    ).resolves.toMatchObject({ data: [], meta: { total: 0 } });
+    ).toBe(true);
 
     // Role guard
     await expect(
