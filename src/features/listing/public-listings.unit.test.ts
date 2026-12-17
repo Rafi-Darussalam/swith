@@ -100,7 +100,7 @@ describe("getPublicListings", () => {
 
   it("rejects malformed, unsupported, and filter-mismatched cursors", async () => {
     expect(() =>
-      publicListingsQuerySchema.parse({ cursor: "not-a-cursor" }),
+      publicListingsQuerySchema.parse({ cursor: "not a cursor!" }),
     ).toThrow();
 
     queryMocks.findPublicListings.mockResolvedValueOnce({

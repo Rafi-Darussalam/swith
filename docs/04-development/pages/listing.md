@@ -102,7 +102,7 @@ Catatan: informasi kontak supplier tidak ditampilkan pada katalog publik. Data b
 | Next batch retry | Pengguna menekan retry pada error batch lanjutan. | Request cursor yang sama dicoba kembali. |
 | End of results | nextCursor null atau hasNextPage false. | Sentinel dan tombol load-more tidak ditampilkan; tampilkan indikasi akhir bila sesuai desain. |
 
-Tidak ada kontrol pindah ke nomor halaman, Previous, atau Next page. Katalog menggunakan batch cursor berurutan sesuai [ADR-019](../docs/03-system-design/08-adr/ADR-019-cursor-pagination-for-public-listings.md).
+Tidak ada kontrol pindah ke nomor halaman, Previous, atau Next page. Katalog menggunakan batch cursor berurutan sesuai [ADR-019](../../03-system-design/08-adr/ADR-019-cursor-pagination-for-public-listings.md).
 
 ### 4.5 Mobile Filter States
 

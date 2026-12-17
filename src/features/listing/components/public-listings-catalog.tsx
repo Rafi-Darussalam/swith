@@ -28,11 +28,13 @@ import {
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/skeleton";
 import {
-  normalizePublicListingsFilters,
   usePublicListings,
   usePublicRegions,
-  type PublicListingsFilterInput,
 } from "@/features/listing/public-listings-client";
+import {
+  normalizePublicListingsFilters,
+  type PublicListingsFilterInput,
+} from "@/features/listing/public-listing-keys";
 
 type CatalogFilterState = Required<
   Pick<PublicListingsFilterInput, "listingTypes" | "regencyId" | "districtId">
@@ -111,6 +113,12 @@ export const PublicListingsCatalog = () => {
   );
 
   const listingsQuery = usePublicListings(queryFilters);
+  const {
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+  } = listingsQuery;
   const regionsQuery = usePublicRegions();
   const listings = React.useMemo(
     () => listingsQuery.data?.pages.flatMap((page) => page.data) ?? [],
@@ -203,9 +211,9 @@ export const PublicListingsCatalog = () => {
   const handleLoadNextPage = React.useCallback(
     async (retry = false) => {
       if (
-        !listingsQuery.hasNextPage ||
-        listingsQuery.isFetchingNextPage ||
-        (!retry && listingsQuery.isFetchNextPageError) ||
+        !hasNextPage ||
+        isFetchingNextPage ||
+        (!retry && isFetchNextPageError) ||
         nextPageRequestRef.current
       ) {
         return;
@@ -214,16 +222,16 @@ export const PublicListingsCatalog = () => {
       nextPageRequestRef.current = true;
 
       try {
-        await listingsQuery.fetchNextPage();
+        await fetchNextPage();
       } finally {
         nextPageRequestRef.current = false;
       }
     },
     [
-      listingsQuery.fetchNextPage,
-      listingsQuery.hasNextPage,
-      listingsQuery.isFetchingNextPage,
-      listingsQuery.isFetchNextPageError,
+      fetchNextPage,
+      hasNextPage,
+      isFetchingNextPage,
+      isFetchNextPageError,
     ],
   );
 

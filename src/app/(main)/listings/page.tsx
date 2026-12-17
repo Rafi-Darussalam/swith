@@ -8,10 +8,7 @@ import {
 
 import { Skeleton } from "@/components/skeleton";
 import { PublicListingsCatalog } from "@/features/listing/components/public-listings-catalog";
-import {
-  getPublicListings,
-  publicListingsQuerySchema,
-} from "@/features/listing/public-listings";
+import { getPublicListings } from "@/features/listing/public-listings";
 import {
   DEFAULT_PUBLIC_LISTINGS_FILTERS,
   listingKeys,
@@ -47,16 +44,12 @@ const ListingsContent = async () => {
     },
   });
 
-  const initialQuery = publicListingsQuerySchema.parse(
-    DEFAULT_PUBLIC_LISTINGS_FILTERS,
-  );
-
   await queryClient.prefetchInfiniteQuery({
     queryKey: listingKeys.infinite(DEFAULT_PUBLIC_LISTINGS_FILTERS),
     initialPageParam: null as string | null,
     queryFn: ({ pageParam }) =>
       getPublicListings({
-        ...initialQuery,
+        ...DEFAULT_PUBLIC_LISTINGS_FILTERS,
         cursor: pageParam ?? undefined,
       }),
     getNextPageParam: (lastPage) => lastPage.meta.nextCursor ?? undefined,

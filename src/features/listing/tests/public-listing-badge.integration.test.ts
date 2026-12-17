@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { NextRequest } from "next/server";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
 import {
@@ -10,6 +10,15 @@ import {
 } from "../../../../test/helpers/db";
 import { GET as getPublicListingDetail } from "@/app/api/v1/listings/[id]/route";
 import { GET as getPublicListings } from "@/app/api/v1/listings/route";
+
+vi.mock("next/server", async (importOriginal) => {
+  const original = await importOriginal<typeof import("next/server")>();
+
+  return {
+    ...original,
+    connection: vi.fn().mockResolvedValue(undefined),
+  };
+});
 
 const RUN_TAG = randomUUID().slice(0, 8);
 const REGENCY_ID = "us303-r-" + RUN_TAG;
@@ -75,10 +84,9 @@ const publicListingSchema = z.strictObject({
 const publicListingsResponseSchema = z.strictObject({
   data: z.array(publicListingSchema),
   meta: z.strictObject({
-    page: z.number().int().min(1),
     limit: z.number().int().min(1).max(30),
-    total: z.number().int().min(0),
-    totalPages: z.number().int().min(0),
+    hasNextPage: z.boolean(),
+    nextCursor: z.string().nullable(),
   }),
 });
 
@@ -117,7 +125,7 @@ const createListingsRequest = () =>
   new NextRequest(
     "http://localhost:3000/api/v1/listings?regencyId=" +
       REGENCY_ID +
-      "&limit=30&isVerified=false",
+      "&limit=30",
   );
 
 const createListingDetailRequest = (id: string) =>
