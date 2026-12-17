@@ -1,13 +1,16 @@
 import { headers } from "next/headers";
 import { z } from "zod";
 
-import type { OrderStatus } from "@/generated/prisma/enums";
+import type {
+  OrderStatus,
+  SettlementStatus,
+  SettlementType,
+} from "@/generated/prisma/enums";
 import { auth } from "@/lib/auth";
 import { DomainError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 
 const DEFAULT_PAGE = 1;
-const MAX_PAGE = 1000;
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 30;
 
@@ -20,7 +23,7 @@ const WHATSAPP_VISIBLE_STATUSES = new Set<OrderStatus>([
 
 export const requesterOrdersQuerySchema = z
   .object({
-    page: z.coerce.number().int().min(1).max(MAX_PAGE).default(DEFAULT_PAGE),
+    page: z.coerce.number().int().min(1).default(DEFAULT_PAGE),
     limit: z.coerce.number().int().min(1).max(MAX_LIMIT).default(DEFAULT_LIMIT),
     status: z
       .enum([
@@ -51,6 +54,11 @@ export interface RequesterOrderHistoryItem {
     businessName: string;
     whatsappNumber: string | null;
   };
+  settlement: {
+    settlementType: SettlementType;
+    status: SettlementStatus;
+    settledAt: string | null;
+  } | null;
   createdAt: string;
   paidAt: string | null;
   completedAt: string | null;
@@ -91,44 +99,63 @@ export const getRequesterOrders = async (params: {
     ...(status !== undefined ? { status } : {}),
   };
 
-  const [orders, total] = await Promise.all([
-    prisma.order.findMany({
-      where,
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      skip,
-      take: limit,
-      select: {
-        id: true,
-        orderCode: true,
-        listingId: true,
-        listingTitleSnapshot: true,
-        listingUnitSnapshot: true,
-        quantity: true,
-        unitPriceSnapshot: true,
-        totalAmount: true,
-        status: true,
-        createdAt: true,
-        paidAt: true,
-        completedAt: true,
-        cancelledAt: true,
-        supplier: {
-          select: {
-            supplierProfile: {
-              select: {
-                activeSubmission: {
-                  select: {
-                    businessName: true,
-                    whatsappNumber: true,
-                  },
+  const total = await prisma.order.count({ where });
+  const totalPages = total === 0 ? 0 : Math.ceil(total / limit);
+
+  if (total === 0 || page > totalPages) {
+    return {
+      data: [] satisfies RequesterOrderHistoryItem[],
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages,
+      },
+    };
+  }
+
+  const orders = await prisma.order.findMany({
+    where,
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    skip,
+    take: limit,
+    select: {
+      id: true,
+      orderCode: true,
+      listingId: true,
+      listingTitleSnapshot: true,
+      listingUnitSnapshot: true,
+      quantity: true,
+      unitPriceSnapshot: true,
+      totalAmount: true,
+      status: true,
+      createdAt: true,
+      paidAt: true,
+      completedAt: true,
+      cancelledAt: true,
+      escrowSettlement: {
+        select: {
+          settlementType: true,
+          status: true,
+          settledAt: true,
+        },
+      },
+      supplier: {
+        select: {
+          supplierProfile: {
+            select: {
+              activeSubmission: {
+                select: {
+                  businessName: true,
+                  whatsappNumber: true,
                 },
               },
             },
           },
         },
       },
-    }),
-    prisma.order.count({ where }),
-  ]);
+    },
+  });
 
   const data: RequesterOrderHistoryItem[] = orders.map((order) => {
     const activeSubmission = order.supplier.supplierProfile?.activeSubmission;
@@ -150,6 +177,17 @@ export const getRequesterOrders = async (params: {
           ? (activeSubmission?.whatsappNumber ?? null)
           : null,
       },
+      settlement:
+        order.escrowSettlement === null
+          ? null
+          : {
+              settlementType: order.escrowSettlement.settlementType,
+              status: order.escrowSettlement.status,
+              settledAt:
+                order.escrowSettlement.settledAt === null
+                  ? null
+                  : order.escrowSettlement.settledAt.toISOString(),
+            },
       createdAt: order.createdAt.toISOString(),
       paidAt: order.paidAt === null ? null : order.paidAt.toISOString(),
       completedAt:
@@ -158,8 +196,6 @@ export const getRequesterOrders = async (params: {
         order.cancelledAt === null ? null : order.cancelledAt.toISOString(),
     };
   });
-
-  const totalPages = total === 0 ? 0 : Math.ceil(total / limit);
 
   return {
     data,
