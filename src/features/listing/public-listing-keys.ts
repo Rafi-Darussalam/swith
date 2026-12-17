@@ -35,9 +35,11 @@ export const normalizePublicListingsFilters = (
 ): PublicListingsFilters => {
   const query = input.q?.trim();
   const listingTypes = input.listingTypes ?? [];
+  const selectedType =
+    listingTypes.length === 1 ? listingTypes[0] : undefined;
   const type =
-    listingTypes.length === 1 && isListingType(listingTypes[0] ?? "")
-      ? listingTypes[0]
+    selectedType !== undefined && isListingType(selectedType)
+      ? selectedType
       : undefined;
 
   return {

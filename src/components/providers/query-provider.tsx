@@ -16,12 +16,8 @@ const createQueryClient = () =>
         gcTime: 300_000,
         refetchOnWindowFocus: false,
         retry: (failureCount, error) => {
-          if (
-            error instanceof ApiClientError &&
-            error.status >= 400 &&
-            error.status < 500
-          ) {
-            return false;
+          if (error instanceof ApiClientError) {
+            return error.status >= 500 && failureCount < 1;
           }
 
           return failureCount < 1;

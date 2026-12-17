@@ -31,12 +31,24 @@ export class PublicListingsValidationError extends Error {
   }
 }
 
+const isValidCursorTimestamp = (value: string) => {
+  const timestamp = value.slice(0, 19);
+  const milliseconds = value.slice(20, 23);
+  const parsed = new Date(`${timestamp}.${milliseconds}Z`);
+
+  return (
+    Number.isFinite(parsed.getTime()) &&
+    parsed.toISOString().slice(0, 19) === timestamp &&
+    parsed.toISOString().slice(20, 23) === milliseconds
+  );
+};
+
 const cursorPayloadSchema = z.strictObject({
   version: z.literal(1),
   createdAt: z
     .string()
     .regex(CURSOR_TIMESTAMP_REGEX)
-    .refine((value) => Number.isFinite(Date.parse(value))),
+    .refine(isValidCursorTimestamp),
   id: z.uuid(),
   filterFingerprint: z.string().regex(/^[a-f0-9]{64}$/u),
 });
