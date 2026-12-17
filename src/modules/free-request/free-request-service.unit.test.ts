@@ -30,6 +30,7 @@ const LISTING: LockedFreeRequestListing = {
   listingType: "free",
   status: "active",
   stockQuantity: 10,
+  version: 1,
   title: "Sisa kain katun",
   unit: "kg",
 };
@@ -171,6 +172,9 @@ const createHarness = (
     withCreationUnitOfWork: async (listingId, operation) => {
       state.listingIds.push(listingId);
       return await operation(unitOfWork);
+    },
+    withApprovalUnitOfWork: async () => {
+      throw new Error("Approval UOW must not be used by creation");
     },
     checkRateLimit: async (input) => {
       state.rateLimitInputs.push(input);

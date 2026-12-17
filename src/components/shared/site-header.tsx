@@ -4,7 +4,6 @@ import { LogOut, User } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -24,7 +23,6 @@ const isActivePath = (pathname: string, href: string) =>
 export const SiteHeader = () => {
   const pathname = usePathname();
   const router = useRouter();
-  const queryClient = useQueryClient();
   const { data: session, isPending } = authClient.useSession();
   const [isScrolled, setIsScrolled] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
@@ -63,7 +61,6 @@ export const SiteHeader = () => {
         return;
       }
 
-      queryClient.clear();
       setIsSigningOut(false);
       router.replace("/login");
       router.refresh();
@@ -78,12 +75,21 @@ export const SiteHeader = () => {
   };
 
   return (
-    <header
-      className={cn(
-        "fixed inset-x-0 top-0 z-40 transition-colors duration-200",
-        isScrolled ? "bg-background border-b" : "bg-transparent",
-      )}
-    >
+    <header className="fixed inset-x-0 top-0 z-40">
+      <div
+        aria-hidden
+        className={cn(
+          "pointer-events-none absolute inset-x-0 top-0 h-full transition-opacity duration-300",
+          isScrolled ? "opacity-100" : "opacity-0",
+        )}
+      >
+        <div className="from-background via-background/80 absolute inset-0 bg-linear-to-b to-transparent" />
+
+        <div className="absolute inset-0 mask-b-from-0% mask-b-to-100% backdrop-blur-xs" />
+
+        <div className="absolute inset-0 mask-b-from-0% mask-b-to-60% backdrop-blur-sm" />
+      </div>
+
       <div className="relative mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <Link
           href="/"

@@ -8,10 +8,6 @@ import type {
   AppUserRole,
   SupplierVerificationStatus,
 } from "@/shared/schemas/auth.schema";
-import {
-  isRequesterProfileComplete,
-  type RequesterCompletenessCandidate,
-} from "@/shared/schemas/profile";
 
 const NO_STORE_CACHE_CONTROL = "no-store, private";
 
@@ -27,7 +23,12 @@ export interface MeUserRecord {
   supplierProfile: {
     verificationStatus: SupplierVerificationStatus;
   } | null;
-  requesterProfile: RequesterCompletenessCandidate | null;
+  requesterProfile: {
+    name: string;
+    regencyId: string;
+    districtId: string;
+    whatsappNumber: string;
+  } | null;
 }
 
 export interface MeRouteDependencies {
@@ -38,6 +39,21 @@ export interface MeRouteDependencies {
     userId: string,
   ) => Promise<MeUserRecord | null> | MeUserRecord | null;
 }
+
+const isRequesterProfileComplete = (
+  profile: MeUserRecord["requesterProfile"],
+) => {
+  if (profile === null) {
+    return false;
+  }
+
+  return (
+    profile.name.trim().length > 0 &&
+    profile.regencyId.trim().length > 0 &&
+    profile.districtId.trim().length > 0 &&
+    profile.whatsappNumber.trim().length > 0
+  );
+};
 
 const buildUnauthenticatedResponse = () =>
   NextResponse.json(

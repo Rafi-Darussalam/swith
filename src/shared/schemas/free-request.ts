@@ -40,4 +40,43 @@ export const createFreeRequestSchema = z.strictObject({
   note: noteSchema,
 });
 
+const freeRequestIdSchema = z.uuid("ID permintaan tidak valid");
+
+const rejectionReasonSchema = z
+  .string()
+  .trim()
+  .max(300, "Alasan penolakan maksimal 300 karakter")
+  .refine(
+    (value) => value.length === 0 || value.length >= 2,
+    "Alasan penolakan harus kosong atau berisi minimal 2 karakter",
+  )
+  .transform((value) => (value.length === 0 ? null : value))
+  .nullable()
+  .optional();
+
+export const cancelFreeRequestSchema = z.strictObject({
+  freeRequestId: freeRequestIdSchema,
+});
+
+export const approveFreeRequestSchema = z.strictObject({
+  freeRequestId: freeRequestIdSchema,
+});
+
+export const rejectFreeRequestSchema = z.strictObject({
+  freeRequestId: freeRequestIdSchema,
+  rejectionReason: rejectionReasonSchema,
+});
+
+export const cancelFreeRequestApprovalSchema = z.strictObject({
+  freeRequestId: freeRequestIdSchema,
+});
+
 export type CreateFreeRequestInput = z.infer<typeof createFreeRequestSchema>;
+export type CancelFreeRequestInput = z.input<
+  typeof cancelFreeRequestSchema
+>;
+export type ApproveFreeRequestInput = z.input<typeof approveFreeRequestSchema>;
+export type RejectFreeRequestInput = z.input<typeof rejectFreeRequestSchema>;
+export type CancelFreeRequestApprovalInput = z.input<
+  typeof cancelFreeRequestApprovalSchema
+>;

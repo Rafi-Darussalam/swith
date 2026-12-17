@@ -18,7 +18,6 @@ Seluruh variabel rahasia wajib disimpan pada _environment variables_ / _secret m
 | `DIRECT_URL` | **Rahasia** | URL koneksi langsung PostgreSQL untuk migrasi Prisma 7. |
 | `BETTER_AUTH_SECRET` | **Rahasia** | Secret kriptografis minimal 32 byte acak untuk penandatanganan sesi Better Auth. |
 | `STORAGE_URL` / `STORAGE_SERVICE_KEY` | **Rahasia** | Kredensial server-side Supabase Storage (atau S3/R2) untuk baca/tulis bucket privat & publik. |
-| `PUBLIC_STORAGE_BASE_URL` | Publik | Base URL bucket `public-listings` untuk membentuk URL foto listing; hostname dan path-nya juga diizinkan pada konfigurasi `next/image`. |
 | `PAYMENT_PROVIDER_BASE_URL` | Konfigurasi | Endpoint sandbox iPaymu (atau penyedia terpilih di `ADR-004`). |
 | `PAYMENT_PROVIDER_VA` / `PAYMENT_PROVIDER_API_KEY` | **Rahasia** | Kredensial merchant sandbox untuk checkout, verifikasi webhook, dan payout/refund. |
 | `CRON_SECRET` | **Rahasia** | Token acak kuat untuk autentikasi header `X-Cron-Secret` pada `POST /api/internal/cron/tick`. |

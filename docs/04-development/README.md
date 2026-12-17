@@ -27,10 +27,3 @@ Direktori ini berisi standar pengembangan, konvensi kode, panduan Pull Request, 
 | Dokumen | Cakupan |
 | --- | --- |
 | [001-code-review-guidelines.md](./03-code-review/001-code-review-guidelines.md) | Fokus peninjauan arsitektur, keamanan, kualitas kode, dan etika review |
-
-
-### Spesifikasi Halaman Frontend
-
-| Dokumen | Cakupan |
-| --- | --- |
-| [pages/listing.md](./pages/listing.md) | Komponen fungsional, UI states, interaksi, dan prioritas desain katalog publik `/listings` |

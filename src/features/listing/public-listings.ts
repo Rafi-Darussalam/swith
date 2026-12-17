@@ -1,5 +1,3 @@
-import { createHash, createHmac, timingSafeEqual } from "node:crypto";
-
 import { z } from "zod";
 
 import type {
@@ -11,18 +9,15 @@ import {
   findActiveDistrictById,
   findActiveRegencyById,
   findPublicListings,
-  type PublicListingCursorPosition,
 } from "@/modules/listing/public-listing-queries";
 
+const DEFAULT_PAGE = 1;
+const MAX_PAGE = 1000;
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 30;
 const MAX_QUERY_LENGTH = 100;
 const MAX_REGION_ID_LENGTH = 16;
 const MAX_SAFE_PRICE = BigInt(Number.MAX_SAFE_INTEGER);
-const CURSOR_TOKEN_MAX_LENGTH = 512;
-const CURSOR_TIMESTAMP_REGEX =
-  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/u;
-const CURSOR_TOKEN_REGEX = /^[A-Za-z0-9_-]+$/u;
 
 export class PublicListingsValidationError extends Error {
   constructor(message: string) {
@@ -31,36 +26,8 @@ export class PublicListingsValidationError extends Error {
   }
 }
 
-const isValidCursorTimestamp = (value: string) => {
-  const timestamp = value.slice(0, 19);
-  const milliseconds = value.slice(20, 23);
-  const parsed = new Date(`${timestamp}.${milliseconds}Z`);
-
-  return (
-    Number.isFinite(parsed.getTime()) &&
-    parsed.toISOString().slice(0, 19) === timestamp &&
-    parsed.toISOString().slice(20, 23) === milliseconds
-  );
-};
-
-const cursorPayloadSchema = z.strictObject({
-  version: z.literal(1),
-  createdAt: z
-    .string()
-    .regex(CURSOR_TIMESTAMP_REGEX)
-    .refine(isValidCursorTimestamp),
-  id: z.uuid(),
-  filterFingerprint: z.string().regex(/^[a-f0-9]{64}$/u),
-  signature: z.string().regex(/^[a-f0-9]{64}$/u),
-});
-
-export const publicListingsQuerySchema = z.strictObject({
-  cursor: z
-    .string()
-    .min(1)
-    .max(CURSOR_TOKEN_MAX_LENGTH)
-    .regex(CURSOR_TOKEN_REGEX)
-    .optional(),
+export const publicListingsQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).max(MAX_PAGE).default(DEFAULT_PAGE),
   limit: z.coerce.number().int().min(1).max(MAX_LIMIT).default(DEFAULT_LIMIT),
   type: z.enum(["paid", "free"]).optional(),
   category: z
@@ -98,13 +65,16 @@ export interface PublicListingItem {
   };
 }
 
+export interface PaginationMeta {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
 export interface PublicListingsResult {
   data: PublicListingItem[];
-  meta: {
-    limit: number;
-    hasNextPage: boolean;
-    nextCursor: string | null;
-  };
+  meta: PaginationMeta;
 }
 
 const buildThumbnailUrl = (storageKey: string | undefined) => {
@@ -137,7 +107,7 @@ const validateRegionFilters = async (
   regencyId: string | undefined,
   districtId: string | undefined,
 ) => {
-  if (regencyId !== undefined) {
+  if (regencyId !== undefined && regencyId !== "") {
     const regency = await findActiveRegencyById(regencyId);
 
     if (regency === null) {
@@ -147,136 +117,33 @@ const validateRegionFilters = async (
     }
   }
 
-  if (districtId !== undefined) {
+  if (districtId !== undefined && districtId !== "") {
     const district = await findActiveDistrictById(districtId, regencyId);
 
     if (district === null) {
       throw new PublicListingsValidationError(
-        "Kecamatan tidak ditemukan, tidak aktif, atau tidak sesuai " +
-          "dengan kabupaten/kota.",
+        "Kecamatan tidak ditemukan, tidak aktif, atau tidak sesuai dengan kabupaten/kota.",
       );
     }
   }
 };
 
-const getFilterFingerprint = (query: PublicListingsQuery) =>
-  createHash("sha256")
-    .update(
-      JSON.stringify({
-        type: query.type ?? null,
-        category: query.category ?? null,
-        regencyId: query.regencyId ?? null,
-        districtId: query.districtId ?? null,
-        q: query.q?.trim() || null,
-        sort: query.sort,
-      }),
-    )
-    .digest("hex");
+export const getPublicListings = async (query: PublicListingsQuery) => {
+  const { page, limit, type, category, regencyId, districtId, q } = query;
 
-type UnsignedCursorPayload = Omit<
-  z.infer<typeof cursorPayloadSchema>,
-  "signature"
->;
+  await validateRegionFilters(regencyId, districtId);
 
-const getCursorSigningSecret = () => {
-  const secret = process.env.BETTER_AUTH_SECRET;
-
-  if (secret === undefined || Buffer.byteLength(secret, "utf8") < 32) {
-    throw new Error("BETTER_AUTH_SECRET must contain at least 32 bytes.");
-  }
-
-  return secret;
-};
-
-const signCursorPayload = (payload: UnsignedCursorPayload, secret: string) =>
-  createHmac("sha256", secret)
-    .update(JSON.stringify(payload))
-    .digest("hex");
-
-const decodeCursor = (
-  token: string,
-  filterFingerprint: string,
-): PublicListingCursorPosition => {
-  const secret = getCursorSigningSecret();
-
-  try {
-    const decoded = Buffer.from(token, "base64url").toString("utf8");
-
-    if (Buffer.from(decoded, "utf8").toString("base64url") !== token) {
-      throw new Error("Non-canonical cursor");
-    }
-
-    const payload = cursorPayloadSchema.safeParse(
-      JSON.parse(decoded) as unknown,
-    );
-
-    if (
-      !payload.success ||
-      payload.data.filterFingerprint !== filterFingerprint
-    ) {
-      throw new Error("Invalid cursor");
-    }
-
-    const { signature, ...unsignedPayload } = payload.data;
-    const expectedSignature = signCursorPayload(unsignedPayload, secret);
-    const suppliedSignature = Buffer.from(signature, "hex");
-    const expectedSignatureBuffer = Buffer.from(expectedSignature, "hex");
-
-    if (!timingSafeEqual(suppliedSignature, expectedSignatureBuffer)) {
-      throw new Error("Invalid cursor signature");
-    }
-
-    return {
-      createdAt: payload.data.createdAt,
-      id: payload.data.id,
-    };
-  } catch {
-    throw new PublicListingsValidationError(
-      "Cursor tidak valid atau tidak sesuai dengan filter pencarian.",
-    );
-  }
-};
-
-const encodeCursor = (
-  position: PublicListingCursorPosition,
-  filterFingerprint: string,
-) => {
-  const payload: UnsignedCursorPayload = {
-    version: 1,
-    createdAt: position.createdAt,
-    id: position.id,
-    filterFingerprint,
-  };
-  const signature = signCursorPayload(payload, getCursorSigningSecret());
-
-  return Buffer.from(
-    JSON.stringify({ ...payload, signature }),
-    "utf8",
-  ).toString("base64url");
-};
-
-export const getPublicListings = async (
-  query: PublicListingsQuery,
-): Promise<PublicListingsResult> => {
-  await validateRegionFilters(query.regencyId, query.districtId);
-
-  const filterFingerprint = getFilterFingerprint(query);
-  const cursor =
-    query.cursor === undefined
-      ? undefined
-      : decodeCursor(query.cursor, filterFingerprint);
-
-  const result = await findPublicListings({
-    cursor,
-    limit: query.limit,
-    type: query.type,
-    category: query.category,
-    regencyId: query.regencyId,
-    districtId: query.districtId,
-    q: query.q,
+  const [listings, total] = await findPublicListings({
+    page,
+    limit,
+    type,
+    category,
+    regencyId,
+    districtId,
+    q,
   });
 
-  const data: PublicListingItem[] = result.listings.map((item) => {
+  const data: PublicListingItem[] = listings.map((item) => {
     const profile = item.supplier.supplierProfile;
     const activeSubmission = profile?.activeSubmission;
 
@@ -301,18 +168,15 @@ export const getPublicListings = async (
     };
   });
 
-  const hasNextPage = result.hasNextPage && result.nextCursorPosition !== null;
-  const nextCursor =
-    hasNextPage && result.nextCursorPosition !== null
-      ? encodeCursor(result.nextCursorPosition, filterFingerprint)
-      : null;
+  const totalPages = total === 0 ? 0 : Math.ceil(total / limit);
 
   return {
     data,
     meta: {
-      limit: query.limit,
-      hasNextPage,
-      nextCursor,
+      page,
+      limit,
+      total,
+      totalPages,
     },
-  };
+  } satisfies PublicListingsResult;
 };

@@ -6,6 +6,9 @@ import {
   disconnectTestPrisma,
   getTestPrisma,
 } from "../../../../test/helpers/db";
+import { transitionFreeRequests } from "@/modules/free-request/free-request-transition";
+import { createFreeRequestStatusNotification } from "@/modules/notification/notification-prisma-adapter";
+
 import {
   assertListingAcceptsTransactions,
   listingService,
@@ -331,6 +334,19 @@ describe("Edit & Close Listing (integration)", () => {
     expect(reloadedPending.status).toBe("rejected");
     expect(reloadedApproved.status).toBe("approved");
     expect(historyCount).toBe(1);
+    const closureNotifications = await prisma.notification.findMany({
+      where: {
+        entityType: "free_request",
+        entityId: { in: [pendingReq.id, approvedReq.id] },
+      },
+    });
+    expect(closureNotifications).toHaveLength(1);
+    expect(closureNotifications[0]).toMatchObject({
+      recipientUserId: REQUESTER_ID,
+      entityId: pendingReq.id,
+      category: "free_request_rejected",
+      dedupKey: `free_request:${pendingReq.id}:rejected`,
+    });
 
     expect(() => {
       assertListingAcceptsTransactions({
@@ -338,5 +354,195 @@ describe("Edit & Close Listing (integration)", () => {
         stockQuantity: 20,
       });
     }).toThrow();
+  });
+
+  it("writes listing-closure history only for requests whose pending transition succeeds during an expiry race (SR-046, SR-056)", async () => {
+    const prisma = getTestPrisma();
+    const expiryListingId = randomUUID();
+    const closingListingId = randomUUID();
+    const requestId = randomUUID();
+
+    await prisma.listing.createMany({
+      data: [
+        {
+          id: expiryListingId,
+          supplierUserId: OWNER_ID,
+          category: "barang_berlebih",
+          listingType: "free",
+          title: "Expiry lock listing",
+          description: "Fixture for cross-listing expiry lock ordering.",
+          stockQuantity: 5,
+          unit: "pcs",
+          pricePerUnit: null,
+          regencyId: REGENCY_ID,
+          districtId: DISTRICT_ID,
+          status: "active",
+        },
+        {
+          id: closingListingId,
+          supplierUserId: OWNER_ID,
+          category: "barang_berlebih",
+          listingType: "free",
+          title: "Closing race listing",
+          description: "Fixture for expiry versus listing closure.",
+          stockQuantity: 5,
+          unit: "pcs",
+          pricePerUnit: null,
+          regencyId: REGENCY_ID,
+          districtId: DISTRICT_ID,
+          status: "active",
+        },
+      ],
+    });
+
+    const staleCreatedAt = new Date("2026-11-01T00:00:00.000Z");
+    await prisma.freeRequest.create({
+      data: {
+        id: requestId,
+        listingId: closingListingId,
+        supplierUserId: OWNER_ID,
+        requesterUserId: REQUESTER_ID,
+        quantity: 1,
+        note: null,
+        listingTitleSnapshot: "Closing race listing",
+        listingUnitSnapshot: "pcs",
+        requesterNameSnapshot: "Expiry Race Requester",
+        requesterTypeSnapshot: "umkm",
+        requesterRegencyNameSnapshot: "Kota Bandung",
+        requesterDistrictNameSnapshot: "Cicendo",
+        requesterWhatsappSnapshot: "6281234567890",
+        status: "pending",
+        expiresAt: new Date("2026-11-15T00:00:00.000Z"),
+        createdAt: staleCreatedAt,
+        updatedAt: staleCreatedAt,
+      },
+    });
+
+    let releaseExpiry!: () => void;
+    let signalExpiryLock!: () => void;
+    const expiryCanContinue = new Promise<void>((resolve) => {
+      releaseExpiry = resolve;
+    });
+    const expiryHasLockedRequest = new Promise<void>((resolve) => {
+      signalExpiryLock = resolve;
+    });
+
+    const expiryTransaction = prisma.$transaction(async (tx) => {
+      await tx.$queryRawUnsafe<{ id: string }[]>(
+        'SELECT "id" FROM "listings" WHERE "id" = $1::uuid FOR UPDATE',
+        expiryListingId,
+      );
+      await tx.$queryRawUnsafe<{ id: string }[]>(
+        'SELECT "id" FROM "free_requests" WHERE "id" = $1::uuid FOR UPDATE',
+        requestId,
+      );
+      signalExpiryLock();
+      await expiryCanContinue;
+
+      const expiredAt = new Date("2026-12-15T00:00:00.000Z");
+      const expiredRows = await transitionFreeRequests(tx, {
+        where: {
+          id: requestId,
+          createdAt: { lte: new Date("2026-11-15T00:00:00.000Z") },
+        },
+        fromStatus: "pending",
+        toStatus: "expired",
+        data: { decidedAt: expiredAt, updatedAt: expiredAt },
+      });
+
+      if (expiredRows.length > 0) {
+        await tx.freeRequestStatusHistory.createMany({
+          data: expiredRows.map((request) => ({
+            freeRequestId: request.id,
+            actorType: "system",
+            actorUserId: null,
+            fromStatus: "pending",
+            toStatus: "expired",
+            systemReason: "request_expired",
+          })),
+        });
+        for (const request of expiredRows) {
+          await createFreeRequestStatusNotification(tx, {
+            freeRequestId: request.id,
+            recipientUserId: request.requesterUserId,
+            listingTitleSnapshot: "Closing race listing",
+            status: "expired",
+            createdAt: expiredAt,
+          });
+        }
+      }
+
+      return expiredRows.length;
+    });
+
+    try {
+      await expiryHasLockedRequest;
+      const closePromise = listingService.closeListing(
+        { userId: OWNER_ID, role: "pemasok" },
+        closingListingId,
+        "integration-expiry-close-race",
+      );
+
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      releaseExpiry();
+
+      const [expiredCount, closed] = await Promise.all([
+        expiryTransaction,
+        closePromise,
+      ]);
+
+      expect(expiredCount).toBe(1);
+      expect(closed.status).toBe("closed");
+      expect(closed.rejectedFreeRequestCount).toBe(0);
+
+      const [request, histories] = await Promise.all([
+        prisma.freeRequest.findUniqueOrThrow({ where: { id: requestId } }),
+        prisma.freeRequestStatusHistory.findMany({
+          where: { freeRequestId: requestId },
+          orderBy: { createdAt: "asc" },
+        }),
+      ]);
+      const raceNotifications = await prisma.notification.findMany({
+        where: {
+          recipientUserId: REQUESTER_ID,
+          entityType: "free_request",
+          entityId: requestId,
+        },
+      });
+
+      expect(request.status).toBe("expired");
+      expect(histories).toHaveLength(1);
+      expect(raceNotifications).toHaveLength(1);
+      expect(raceNotifications[0]).toMatchObject({
+        category: "free_request_expired",
+        dedupKey: `free_request:${requestId}:expired`,
+      });
+      expect(histories[0]).toMatchObject({
+        actorType: "system",
+        fromStatus: "pending",
+        toStatus: "expired",
+        systemReason: "request_expired",
+      });
+      expect(
+        histories.some(
+          (history) =>
+            history.toStatus === "rejected" &&
+            history.systemReason === "listing_closed",
+        ),
+      ).toBe(false);
+    } finally {
+      releaseExpiry();
+      await expiryTransaction.catch(() => undefined);
+      await prisma.freeRequestStatusHistory.deleteMany({
+        where: { freeRequestId: requestId },
+      });
+      await prisma.notification.deleteMany({
+        where: { recipientUserId: REQUESTER_ID, entityId: requestId },
+      });
+      await prisma.freeRequest.deleteMany({ where: { id: requestId } });
+      await prisma.listing.deleteMany({
+        where: { id: { in: [expiryListingId, closingListingId] } },
+      });
+    }
   });
 });

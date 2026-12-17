@@ -1,25 +1,15 @@
-import { Prisma } from "@/generated/prisma/client";
+import type { Prisma } from "@/generated/prisma/client";
 import type { ListingCategory, ListingType } from "@/generated/prisma/enums";
 import { prisma } from "@/lib/prisma";
 
-export interface PublicListingCursorPosition {
-  createdAt: string;
-  id: string;
-}
-
 export interface PublicListingsQueryParams {
-  cursor: PublicListingCursorPosition | undefined;
+  page: number;
   limit: number;
   type: ListingType | undefined;
   category: ListingCategory | undefined;
   regencyId: string | undefined;
   districtId: string | undefined;
   q: string | undefined;
-}
-
-interface PublicListingCursorRow {
-  id: string;
-  createdAtCursor: string;
 }
 
 export const findActiveRegencyById = async (id: string) =>
@@ -48,7 +38,7 @@ export const findActiveDistrictById = async (
 };
 
 export const findPublicListings = async ({
-  cursor,
+  page,
   limit,
   type,
   category,
@@ -56,137 +46,81 @@ export const findPublicListings = async ({
   districtId,
   q,
 }: PublicListingsQueryParams) => {
-  const conditions: Prisma.Sql[] = [
-    Prisma.sql`status = 'active'::"ListingStatus"`,
-  ];
+  const where: Prisma.ListingWhereInput = {
+    status: "active",
+  };
 
   if (type !== undefined) {
-    conditions.push(Prisma.sql`listing_type = ${type}::"ListingType"`);
+    where.listingType = type;
   }
 
   if (category !== undefined) {
-    conditions.push(Prisma.sql`category = ${category}::"ListingCategory"`);
+    where.category = category;
   }
 
-  if (regencyId !== undefined) {
-    conditions.push(Prisma.sql`regency_id = ${regencyId}`);
+  if (regencyId !== undefined && regencyId !== "") {
+    where.regencyId = regencyId;
   }
 
-  if (districtId !== undefined) {
-    conditions.push(Prisma.sql`district_id = ${districtId}`);
+  if (districtId !== undefined && districtId !== "") {
+    where.districtId = districtId;
   }
 
   const trimmedQuery = q?.trim();
 
   if (trimmedQuery !== undefined && trimmedQuery !== "") {
-    conditions.push(
-      Prisma.sql`(
-        position(lower(${trimmedQuery}) in lower(title)) > 0
-        OR position(lower(${trimmedQuery}) in lower(description)) > 0
-      )`,
-    );
+    where.OR = [
+      { title: { contains: trimmedQuery, mode: "insensitive" } },
+      { description: { contains: trimmedQuery, mode: "insensitive" } },
+    ];
   }
 
-  if (cursor !== undefined) {
-    conditions.push(
-      Prisma.sql`(
-        created_at < ${cursor.createdAt}::timestamptz
-        OR (
-          created_at = ${cursor.createdAt}::timestamptz
-          AND id < ${cursor.id}::uuid
-        )
-      )`,
-    );
-  }
+  const skip = (page - 1) * limit;
 
-  const cursorRows = await prisma.$queryRaw<PublicListingCursorRow[]>(
-    Prisma.sql`
-      SELECT
-        id::text AS id,
-        to_char(
-          created_at AT TIME ZONE 'UTC',
-          'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'
-        ) AS "createdAtCursor"
-      FROM listings
-      WHERE ${Prisma.join(conditions, " AND ")}
-      ORDER BY created_at DESC, id DESC
-      LIMIT ${limit + 1}
-    `,
-  );
-
-  const hasNextPage = cursorRows.length > limit;
-  const pageRows = cursorRows.slice(0, limit);
-  const ids = pageRows.map((row) => row.id);
-
-  if (ids.length === 0) {
-    return {
-      listings: [],
-      hasNextPage: false,
-      nextCursorPosition: null,
-    };
-  }
-
-  const records = await prisma.listing.findMany({
-    where: {
-      id: { in: ids },
-      status: "active",
-    },
-    select: {
-      id: true,
-      title: true,
-      category: true,
-      listingType: true,
-      stockQuantity: true,
-      unit: true,
-      pricePerUnit: true,
-      regency: {
-        select: { name: true },
-      },
-      district: {
-        select: { name: true },
-      },
-      photos: {
-        orderBy: { sortOrder: "asc" },
-        take: 1,
-        select: { storageKey: true },
-      },
-      supplier: {
-        select: {
-          supplierProfile: {
-            select: {
-              verificationStatus: true,
-              activeSubmission: {
-                select: {
-                  businessName: true,
-                  businessType: true,
+  return await Promise.all([
+    prisma.listing.findMany({
+      where,
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      skip,
+      take: limit,
+      select: {
+        id: true,
+        title: true,
+        category: true,
+        listingType: true,
+        stockQuantity: true,
+        unit: true,
+        pricePerUnit: true,
+        regency: {
+          select: { name: true },
+        },
+        district: {
+          select: { name: true },
+        },
+        photos: {
+          orderBy: { sortOrder: "asc" },
+          take: 1,
+          select: { storageKey: true },
+        },
+        supplier: {
+          select: {
+            supplierProfile: {
+              select: {
+                verificationStatus: true,
+                activeSubmission: {
+                  select: {
+                    businessName: true,
+                    businessType: true,
+                  },
                 },
               },
             },
           },
         },
       },
-    },
-  });
-
-  const recordsById = new Map(records.map((record) => [record.id, record]));
-  const orderedRecords = pageRows.flatMap((row) => {
-    const listing = recordsById.get(row.id);
-
-    return listing === undefined ? [] : [{ listing, cursor: row }];
-  });
-  const lastRecord = orderedRecords.at(-1);
-
-  return {
-    listings: orderedRecords.map((entry) => entry.listing),
-    hasNextPage: hasNextPage && lastRecord !== undefined,
-    nextCursorPosition:
-      lastRecord === undefined
-        ? null
-        : {
-            createdAt: lastRecord.cursor.createdAtCursor,
-            id: lastRecord.cursor.id,
-          },
-  };
+    }),
+    prisma.listing.count({ where }),
+  ]);
 };
 
 export const findPublicListingDetailById = async (id: string) =>

@@ -58,6 +58,6 @@ Parameter yang diizinkan pada `GET /api/v1/listings`:
 | --- | --- | --- | --- |
 | Katalog publik | RSC initial read + `GET /api/v1/listings` untuk batch lanjutan | `created_at DESC, id DESC` | `US-301`, `ADR-019` |
 | Riwayat pesanan Peminta | RSC (Domain Service) | `created_at DESC` (terbaru) | `US-407` |
-| Permintaan saya | RSC (Domain Service) | `created_at DESC` (terbaru) | `US-505` |
+| Permintaan saya | RSC `/free-requests` (Domain Service) | `created_at DESC, id DESC` (terbaru, tie-breaker deterministik) | `US-505` |
 | Antrean verifikasi Admin | RSC (Domain Service) | `created_at ASC` (terlama dulu) | `US-104` |
 | Permintaan gratis masuk Pemasok | RSC (Domain Service) | `created_at ASC` (terlama dulu) | `US-502` |
