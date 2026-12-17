@@ -26,6 +26,7 @@ import {
   usePublicRegions,
 } from "@/features/listing/public-listings-client";
 import {
+  DEFAULT_PUBLIC_LISTINGS_FILTERS,
   normalizePublicListingsFilters,
   type PublicListingsFilterInput,
 } from "@/features/listing/public-listing-keys";
@@ -59,7 +60,9 @@ const countActiveFilters = (filters: CatalogFilterState) =>
   (filters.regencyId ? 1 : 0) +
   (filters.districtId ? 1 : 0);
 
-const ListingSkeletonCards = ({ count = 6 }: { count?: number }) => (
+const ListingSkeletonCards = ({
+  count = DEFAULT_PUBLIC_LISTINGS_FILTERS.limit,
+}: { count?: number }) => (
   <>
     {Array.from({ length: count }, (_, index) => (
       <div
@@ -86,7 +89,7 @@ const ListingSkeletonCards = ({ count = 6 }: { count?: number }) => (
 
 const LoadingGrid = () => (
   <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3 lg:gap-5">
-    <ListingSkeletonCards count={6} />
+    <ListingSkeletonCards />
   </div>
 );
 
@@ -438,7 +441,7 @@ export const PublicListingsCatalog = () => {
                   />
                 ))}
                 {listingsQuery.isFetchingNextPage && (
-                  <ListingSkeletonCards count={3} />
+                  <ListingSkeletonCards />
                 )}
               </div>
             )}

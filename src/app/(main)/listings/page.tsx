@@ -17,7 +17,9 @@ const ListingsFallback = () => (
   <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 pt-4 pb-24 md:px-6 md:py-6 lg:px-8">
     <h1 className="text-lg font-semibold tracking-tight">Katalog</h1>
     <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3 lg:gap-5">
-      {Array.from({ length: 6 }, (_, index) => (
+      {Array.from(
+        { length: DEFAULT_PUBLIC_LISTINGS_FILTERS.limit },
+        (_, index) => (
         <div
           key={index}
           className="border-border flex flex-col gap-3 rounded-lg border p-3 sm:p-4 md:p-5"
@@ -36,7 +38,8 @@ const ListingsFallback = () => (
             className="rounded-md"
           />
         </div>
-      ))}
+        ),
+      )}
     </div>
   </main>
 );
