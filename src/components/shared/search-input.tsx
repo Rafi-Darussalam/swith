@@ -18,15 +18,12 @@ export type SearchInputProps = {
   placeholder?: string;
   disabled?: boolean;
   isLoading?: boolean;
+  maxLength?: number;
   clearLabel?: string;
   className?: string;
   "aria-label"?: string;
 };
 
-/**
- * Reusable search input composed from shadcn InputGroup primitives.
- * Supports controlled and uncontrolled usage, optional loading indicator, and clear action.
- */
 export const SearchInput = ({
   value,
   defaultValue,
@@ -35,6 +32,7 @@ export const SearchInput = ({
   placeholder = "Cari...",
   disabled = false,
   isLoading = false,
+  maxLength,
   clearLabel = "Hapus kata kunci",
   className,
   "aria-label": ariaLabel = "Pencarian",
@@ -74,6 +72,7 @@ export const SearchInput = ({
         onChange={handleChange}
         placeholder={placeholder}
         disabled={disabled}
+        maxLength={maxLength}
         aria-label={ariaLabel}
         className="[&::-webkit-search-cancel-button]:hidden"
       />
