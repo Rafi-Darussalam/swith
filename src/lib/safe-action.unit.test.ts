@@ -8,6 +8,15 @@ const sampleSchema = z.strictObject({
   name: z.string().trim().min(2, "Nama minimal 2 karakter"),
 });
 
+const createAuthenticatedRunner = (role: "admin" | "peminta" | "pemasok") =>
+  createSafeActionRunner({
+    getHeaders: () => new Headers({ origin: "http://localhost:3000" }),
+    getSessionUserId: () => "user-1",
+    findUserRole: () => role,
+    getTrustedOrigins: () => ["http://localhost:3000"],
+    logSecurityEvent: () => {},
+  });
+
 describe("createSafeActionRunner (ADR-011, SR-032, SR-035)", () => {
   it("rejects requests from untrusted origins", async () => {
     const runner = createSafeActionRunner({
@@ -62,18 +71,12 @@ describe("createSafeActionRunner (ADR-011, SR-032, SR-035)", () => {
   });
 
   it("enforces allowed roles and returns FORBIDDEN for unauthorized role", async () => {
-    const runner = createSafeActionRunner({
-      getHeaders: () => new Headers({ origin: "http://localhost:3000" }),
-      getSessionUserId: () => "user-pemasok",
-      findUserRole: () => "pemasok",
-      getTrustedOrigins: () => ["http://localhost:3000"],
-      logSecurityEvent: () => {},
-    });
+    const runner = createAuthenticatedRunner("pemasok");
 
     const result = await runner.executeSafeAction(
       {
-        actionName: "decideSupplierVerification",
-        roles: ["admin"],
+        actionName: "createFreeRequest",
+        roles: ["peminta"],
         schema: sampleSchema,
         handler: async ({ input }) => await Promise.resolve(input),
       },
@@ -87,14 +90,64 @@ describe("createSafeActionRunner (ADR-011, SR-032, SR-035)", () => {
     }
   });
 
-  it("maps DomainError and masks unexpected internal errors (SR-024)", async () => {
-    const runner = createSafeActionRunner({
-      getHeaders: () => new Headers({ origin: "http://localhost:3000" }),
-      getSessionUserId: () => "admin-1",
-      findUserRole: () => "admin",
-      getTrustedOrigins: () => ["http://localhost:3000"],
-      logSecurityEvent: () => {},
+  it("allows Peminta and passes the schema-transformed input to the handler", async () => {
+    const runner = createAuthenticatedRunner("peminta");
+    const transformedSchema = z.strictObject({
+      quantity: z
+        .string()
+        .regex(/^[0-9]+$/u)
+        .transform((value) => Number(value)),
     });
+
+    const result = await runner.executeSafeAction(
+      {
+        actionName: "createFreeRequest",
+        roles: ["peminta"],
+        schema: transformedSchema,
+        handler: async ({ actor, input }) => ({
+          actorId: actor.userId,
+          role: actor.role,
+          quantity: input.quantity,
+        }),
+      },
+      { quantity: "12" },
+    );
+
+    expect(result).toEqual({
+      ok: true,
+      data: {
+        actorId: "user-1",
+        role: "peminta",
+        quantity: 12,
+      },
+    });
+  });
+
+  it("returns field errors for invalid schema input", async () => {
+    const runner = createAuthenticatedRunner("peminta");
+
+    const result = await runner.executeSafeAction(
+      {
+        actionName: "createFreeRequest",
+        roles: ["peminta"],
+        schema: sampleSchema,
+        handler: async ({ input }) => await Promise.resolve(input),
+      },
+      { name: "" },
+    );
+
+    expect(result.ok).toBe(false);
+
+    if (!result.ok) {
+      expect(result.error.code).toBe("VALIDATION_ERROR");
+      expect(result.error.fieldErrors?.name).toContain(
+        "Nama minimal 2 karakter",
+      );
+    }
+  });
+
+  it("maps DomainError and masks unexpected internal errors (SR-024)", async () => {
+    const runner = createAuthenticatedRunner("admin");
 
     const domainResult = await runner.executeSafeAction(
       {
@@ -104,9 +157,9 @@ describe("createSafeActionRunner (ADR-011, SR-032, SR-035)", () => {
         handler: async () =>
           await Promise.reject(
             new DomainError({
-              code: "ALREADY_DECIDED",
-              httpStatus: 409,
-              safeMessage: "Pengajuan verifikasi ini sudah diputuskan.",
+              code: "PROFILE_INCOMPLETE",
+              httpStatus: 403,
+              safeMessage: "Lengkapi profil Peminta terlebih dahulu.",
             }),
           ),
       },
@@ -127,9 +180,9 @@ describe("createSafeActionRunner (ADR-011, SR-032, SR-035)", () => {
     expect(domainResult.ok).toBe(false);
 
     if (!domainResult.ok) {
-      expect(domainResult.error.code).toBe("ALREADY_DECIDED");
+      expect(domainResult.error.code).toBe("PROFILE_INCOMPLETE");
       expect(domainResult.error.message).toBe(
-        "Pengajuan verifikasi ini sudah diputuskan.",
+        "Lengkapi profil Peminta terlebih dahulu.",
       );
     }
 
