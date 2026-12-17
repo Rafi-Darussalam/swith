@@ -7,12 +7,12 @@
 - **Keputusan:**
   1. **Adopsi Playwright (`@playwright/test`):** Ditetapkan sebagai framework standar untuk E2E testing di Swith.
   2. **Konfigurasi Browser (MVP 14 Hari):** Menjalankan **Chromium** dalam dua profil proyek — **Desktop** (`1280×720`) dan **Mobile** (`390×844`) — pada setiap Pull Request ke `master`. Pengujian Firefox/WebKit bersifat opsional pasca-MVP agar waktu eksekusi CI tetap efisien.
-  3. **Simulasi Payment Gateway Deterministik:** E2E test tidak memanggil sandbox iPaymu live. Lingkungan uji mengaktifkan **Mock `PaymentGatewayAdapter`** (`PAYMENT_ADAPTER=mock`, memanfaatkan abstraksi `ADR-004`) dan mengirim _signed webhook request_ terotentikasi ke `POST /api/v1/webhooks/payment` untuk memverifikasi transisi `pending_payment → paid → completed/refunded` secara deterministik.
+  3. **Simulasi Payment Gateway Deterministik:** E2E test tidak memanggil sandbox Xendit live. Lingkungan uji mengaktifkan **Mock `PaymentGatewayAdapter`** (`PAYMENT_ADAPTER=mock`, memanfaatkan abstraksi `ADR-004`) dan mengirim _authenticated webhook request_ (dengan header `x-callback-token` uji) ke `POST /api/v1/webhooks/payment` untuk memverifikasi transisi `pending_payment → paid → completed/refunded` secara deterministik.
   4. **Isolasi Database & Autentikasi:** Menggunakan database PostgreSQL uji terisolasi (service container CI / Docker lokal) yang di-reset dan di-seed ulang per suite (master wilayah `ADR-010` + akun seed Admin, Pemasok terverifikasi, Peminta profil lengkap). Sesi login disimpan ulang via `storageState` per peran untuk mempercepat eksekusi tanpa mengulang form login di setiap skenario.
   5. **Observabilitas Kegagalan:** Mengaktifkan _trace_, _screenshot_, dan _video_ dengan kebijakan `retain-on-failure` (diunggah sebagai artefak GitHub Actions saat gagal) untuk mempercepat debugging.
 - **Alternatif yang Dipertimbangkan:**
   1. _Cypress:_ Populer, tetapi dukungan multi-tab/multi-konteks peran paralel (misalnya Pemasok & Peminta berinteraksi dalam satu tes E4/E5) dan eksekusi headless CI lebih fleksibel di Playwright.
-  2. _E2E langsung menembak iPaymu Sandbox:_ Ditolak karena flaky, lambat, membutuhkan tunnel webhook publik ke runner CI, dan berisiko gagal akibat downtime eksternal.
+  2. _E2E langsung menembak Xendit Sandbox:_ Ditolak karena flaky, lambat, membutuhkan tunnel webhook publik ke runner CI, dan berisiko gagal akibat downtime eksternal.
   3. _E2E manual saja:_ Ditolak karena regresi lintas peran pada alur auth, escrow, dan akses kontrol berisiko lolos menjelang demo lomba.
 - **Konsekuensi:**
   - _Positif:_ Jaminan end-to-end bahwa alur kritis E1–E5 dan batasan akses antar peran bekerja pada aplikasi Next.js ter-build nyata; dukungan multi-context Playwright mempermudah pengujian interaksi Peminta–Pemasok–Admin.
