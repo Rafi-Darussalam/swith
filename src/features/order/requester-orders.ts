@@ -1,4 +1,3 @@
-import { headers } from "next/headers";
 import { z } from "zod";
 
 import type {
@@ -6,7 +5,6 @@ import type {
   SettlementStatus,
   SettlementType,
 } from "@/generated/prisma/enums";
-import { auth } from "@/lib/auth";
 import { DomainError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 
@@ -206,32 +204,4 @@ export const getRequesterOrders = async (params: {
       totalPages,
     },
   };
-};
-
-export const getAuthenticatedRequesterOrders = async (
-  query?: RequesterOrdersQuery,
-) => {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-
-  if (session === null) {
-    throw new DomainError({
-      code: "UNAUTHENTICATED",
-      httpStatus: 401,
-      safeMessage:
-        "Silakan login terlebih dahulu untuk melihat riwayat pesanan.",
-    });
-  }
-
-  const user = await prisma.user.findUnique({
-    where: { id: session.user.id },
-    select: { role: true },
-  });
-
-  return await getRequesterOrders({
-    requesterUserId: session.user.id,
-    role: user?.role,
-    query,
-  });
 };
