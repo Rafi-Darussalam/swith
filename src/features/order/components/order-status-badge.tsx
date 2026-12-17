@@ -37,7 +37,11 @@ const STATUS_STYLE: Record<OrderStatus, { label: string; tone: string }> = {
 const SETTLEMENT_STATUS_LABELS: Record<SettlementStatus, string> = {
   pending: "Menunggu",
   processing: "Diproses",
+  pending_compliance: "Menunggu Verifikasi Kepatuhan",
   failed: "Gagal",
+  rejected: "Ditolak",
+  reversed: "Dibatalkan Bank (Reversed)",
+  manual_review: "Menunggu Tinjauan Manual",
   succeeded: "Berhasil",
 };
 
@@ -48,13 +52,21 @@ const SETTLEMENT_TYPE_LABELS: Record<
   payout: {
     pending: "Pelepasan dana menunggu",
     processing: "Pelepasan dana diproses",
+    pending_compliance: "Pelepasan dana menunggu verifikasi kepatuhan",
     failed: "Pelepasan dana tertunda",
+    rejected: "Pelepasan dana ditolak",
+    reversed: "Pelepasan dana dibatalkan bank",
+    manual_review: "Pelepasan dana tinjauan manual",
     succeeded: "Dana dilepas",
   },
   refund: {
     pending: "Pengembalian dana menunggu",
     processing: "Pengembalian dana diproses",
+    pending_compliance: "Pengembalian dana menunggu verifikasi kepatuhan",
     failed: "Pengembalian dana tertunda",
+    rejected: "Pengembalian dana ditolak",
+    reversed: "Pengembalian dana dibatalkan bank",
+    manual_review: "Pengembalian dana tinjauan manual",
     succeeded: "Dana dikembalikan",
   },
 };

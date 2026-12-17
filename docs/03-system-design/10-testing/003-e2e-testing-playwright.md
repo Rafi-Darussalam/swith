@@ -8,11 +8,11 @@
 
 ## 1. Arsitektur E2E Testing
 
-Playwright menguji aplikasi **Next.js ter-build nyata** (`next build && next start`) yang terhubung ke **PostgreSQL uji terisolasi** dengan **Mock `PaymentGatewayAdapter`** (`PAYMENT_ADAPTER=mock`), sehingga seluruh lapisan — UI `shadcn/ui`, React Hook Form, RSC, Server Actions, TanStack Query, Route Handlers, Better Auth, dan Prisma 7 — teruji secara terpadu.
+Playwright menguji aplikasi **Next.js ter-build nyata** (`next build && next start`) yang terhubung ke **PostgreSQL uji terisolasi** dengan **Sandbox `PaymentGatewayAdapter`** (`PAYMENT_ADAPTER=sandbox`), sehingga seluruh lapisan — UI `shadcn/ui`, React Hook Form, RSC, Server Actions, TanStack Query, Route Handlers, Better Auth, dan Prisma 7 — teruji secara terpadu.
 
 ```mermaid
 flowchart LR
-    PW["Playwright Test Runner<br/>(Chromium Desktop + Mobile)"] -- "Browser Interaction + Cookie HttpOnly" --> APP["Next.js Production Build<br/>(NODE_ENV=test, PAYMENT_ADAPTER=mock)"]
+    PW["Playwright Test Runner<br/>(Chromium Desktop + Mobile)"] -- "Browser Interaction + Cookie HttpOnly" --> APP["Next.js Production Build<br/>(NODE_ENV=test, PAYMENT_ADAPTER=sandbox)"]
     PW -- "Signed Webhook POST<br/>(/api/v1/webhooks/payment)" --> APP
     PW -- "Cron Trigger POST<br/>(/api/internal/cron/tick)" --> APP
     APP -- "Prisma 7" --> TESTDB[("Isolated Test PostgreSQL<br/>(Seed per Suite)")]
@@ -78,5 +78,5 @@ Seluruh skenario E2E diturunkan langsung dari `002-user-story.md`, `003-acceptan
 Pada setiap Pull Request ke `master`:
 
 1. Jalankan _service container_ PostgreSQL 16 + `prisma migrate deploy`.
-2. Build aplikasi Next.js (`NODE_ENV=production`, `PAYMENT_ADAPTER=mock`) dan jalankan `npx playwright test`.
+2. Build aplikasi Next.js (`NODE_ENV=production`, `PAYMENT_ADAPTER=sandbox`) dan jalankan `npx playwright test`.
 3. Jika ada test gagal, unggah folder `playwright-report/` dan `test-results/` (berisi trace, screenshot, dan video `retain-on-failure`) sebagai _GitHub Actions Artifact_ dengan retensi 7 hari.

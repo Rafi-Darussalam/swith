@@ -10,6 +10,8 @@ import type { SecurityLogEntry } from "@/lib/logger";
 import { MAX_SETTLEMENT_RETRIES } from "./order-schema";
 import { createPaymentGatewayAdapter } from "./payment-gateway";
 import type { PaymentGatewayAdapter } from "./payment-gateway";
+import { executePayoutWithGateway } from "./payout-service";
+import { executeRefundWithGateway } from "./refund-service";
 
 const DEFAULT_RETRY_BATCH_SIZE = 20;
 const CLAIM_LEASE_MS = 5 * 60 * 1000;
@@ -31,6 +33,10 @@ export const isSettlementEligibleForRetry = (params: {
 }) => {
   if (
     params.status === "succeeded" ||
+    params.status === "rejected" ||
+    params.status === "reversed" ||
+    params.status === "manual_review" ||
+    params.status === "pending_compliance" ||
     params.retryCount >= MAX_SETTLEMENT_RETRIES
   ) {
     return false;
@@ -55,8 +61,11 @@ interface ClaimedSettlementRow {
   settlement_type: SettlementType;
   trigger_source: SettlementTrigger;
   amount: bigint;
+  currency: string;
   status: SettlementStatus;
+  reference_id: string | null;
   idempotency_key: string;
+  provider_reference_id: string | null;
   retry_count: number;
   updated_at: Date;
 }
@@ -75,6 +84,7 @@ export interface SettlementServiceOptions {
   now?: () => Date;
   logEvent?: (entry: SecurityLogEntry) => void;
   requestId?: string;
+  payoutEnabled?: boolean;
 }
 
 const loadPrisma = async () => {
@@ -82,6 +92,14 @@ const loadPrisma = async () => {
 
   return prisma;
 };
+
+export const buildSettlementReferenceId = (params: {
+  settlementType: SettlementType;
+  orderId: string;
+}) =>
+  params.settlementType === "payout"
+    ? `po-${params.orderId}`
+    : `rfd-${params.orderId}`;
 
 const getNextOrderStatusForSucceededSettlement = (params: {
   settlementType: SettlementType;
@@ -178,102 +196,45 @@ const buildSettlementNotifications = (params: {
   ];
 };
 
-const runGatewayAndFinalizeSettlement = async (params: {
+export const applySettlementOutcome = async (params: {
   settlement: {
     id: string;
     orderId: string;
     settlementType: SettlementType;
     triggerSource: SettlementTrigger;
-    amount: bigint;
-    idempotencyKey: string;
     retryCount: number;
   };
-  gateway: PaymentGatewayAdapter;
-  nowFn: () => Date;
+  order: {
+    id: string;
+    orderCode: string;
+    status: OrderStatus;
+    listingTitleSnapshot: string;
+    requesterUserId: string;
+    supplierUserId: string;
+    hasDispute: boolean;
+  };
+  outcomeStatus: SettlementStatus;
+  providerReferenceId: string | null;
+  referenceId: string | null;
+  errorCode: string | null;
+  now: Date;
   logEvent: (entry: SecurityLogEntry) => void;
   requestId: string;
 }): Promise<ExecuteSettlementResult> => {
   const prisma = await loadPrisma();
-  const { settlement, gateway, nowFn, logEvent, requestId } = params;
+  const {
+    settlement,
+    order,
+    outcomeStatus,
+    providerReferenceId,
+    referenceId,
+    errorCode,
+    now,
+    logEvent,
+    requestId,
+  } = params;
 
-  const order = await prisma.order.findUnique({
-    where: { id: settlement.orderId },
-    select: {
-      id: true,
-      orderCode: true,
-      status: true,
-      listingTitleSnapshot: true,
-      requesterUserId: true,
-      supplierUserId: true,
-      paymentTransactions: {
-        where: { status: { in: ["paid", "late_paid"] } },
-        orderBy: { createdAt: "desc" },
-        take: 1,
-        select: { providerReferenceId: true },
-      },
-    },
-  });
-
-  if (order === null) {
-    await prisma.escrowSettlement.update({
-      where: { id: settlement.id },
-      data: {
-        status: "failed",
-        lastErrorCode: "ORDER_NOT_FOUND",
-        retryCount: { increment: 1 },
-      },
-    });
-
-    logEvent({
-      component: "settlement",
-      actorId: "system",
-      event: "settlement.order_missing",
-      outcome: "error",
-      requestId,
-      details: { settlementId: settlement.id, orderId: settlement.orderId },
-    });
-
-    return {
-      settlementId: settlement.id,
-      orderId: settlement.orderId,
-      orderStatus: "cancelled",
-      settlementStatus: "failed",
-      providerReferenceId: null,
-      errorCode: "ORDER_NOT_FOUND",
-    };
-  }
-
-  const gatewayInput = {
-    orderId: order.id,
-    orderCode: order.orderCode,
-    amount: Number(settlement.amount),
-    idempotencyKey: settlement.idempotencyKey,
-    providerPaymentReferenceId:
-      order.paymentTransactions.at(0)?.providerReferenceId ?? null,
-  };
-
-  let gatewayStatus: "succeeded" | "processing" | "failed" = "failed";
-  let providerReferenceId: string | null = null;
-  let errorCode: string | null = null;
-
-  try {
-    const result =
-      settlement.settlementType === "payout"
-        ? await gateway.triggerPayout(gatewayInput)
-        : await gateway.triggerRefund(gatewayInput);
-
-    gatewayStatus = result.status;
-    providerReferenceId = result.providerReferenceId;
-    errorCode = result.errorCode ?? null;
-  } catch (error) {
-    gatewayStatus = "failed";
-    errorCode =
-      error instanceof Error ? error.name.slice(0, 64) : "PROVIDER_ERROR";
-  }
-
-  const settledAt = nowFn();
-
-  if (gatewayStatus === "succeeded") {
+  if (outcomeStatus === "succeeded") {
     const nextOrderStatus = getNextOrderStatusForSucceededSettlement({
       settlementType: settlement.settlementType,
       triggerSource: settlement.triggerSource,
@@ -285,9 +246,10 @@ const runGatewayAndFinalizeSettlement = async (params: {
         where: { id: settlement.id },
         data: {
           status: "succeeded",
-          providerReferenceId,
+          ...(providerReferenceId !== null ? { providerReferenceId } : {}),
+          ...(referenceId !== null ? { referenceId } : {}),
           lastErrorCode: null,
-          settledAt,
+          settledAt: now,
         },
       });
 
@@ -299,9 +261,7 @@ const runGatewayAndFinalizeSettlement = async (params: {
           },
           data: {
             status: nextOrderStatus,
-            ...(nextOrderStatus === "completed"
-              ? { completedAt: settledAt }
-              : {}),
+            ...(nextOrderStatus === "completed" ? { completedAt: now } : {}),
           },
         });
       }
@@ -347,22 +307,92 @@ const runGatewayAndFinalizeSettlement = async (params: {
     };
   }
 
-  const nextRetryCount =
-    gatewayStatus === "failed"
-      ? settlement.retryCount + 1
-      : settlement.retryCount;
+  if (
+    outcomeStatus === "reversed" &&
+    settlement.settlementType === "payout" &&
+    order.status === "completed"
+  ) {
+    const revertedOrderStatus: OrderStatus = order.hasDispute
+      ? "disputed"
+      : "paid";
+
+    await prisma.$transaction(async (tx) => {
+      await tx.escrowSettlement.update({
+        where: { id: settlement.id },
+        data: {
+          status: "reversed",
+          ...(providerReferenceId !== null ? { providerReferenceId } : {}),
+          ...(referenceId !== null ? { referenceId } : {}),
+          lastErrorCode: errorCode ?? "PAYOUT_REVERSED",
+        },
+      });
+
+      await tx.order.updateMany({
+        where: { id: order.id, status: "completed" },
+        data: {
+          status: revertedOrderStatus,
+          completedAt: null,
+        },
+      });
+
+      await tx.notification.createMany({
+        data: [
+          {
+            recipientUserId: order.supplierUserId,
+            category: "order_payout_reversed",
+            entityType: "order",
+            entityId: order.id,
+            dedupKey: `order:${order.id}:payout_reversed:supplier`,
+            title: "Pencairan Dana Dibatalkan Bank",
+            body: `Pencairan dana untuk pesanan ${order.orderCode} mengalami pengembalian (reversed) dan sedang diperiksa ulang.`,
+          },
+        ],
+        skipDuplicates: true,
+      });
+    });
+
+    logEvent({
+      component: "settlement",
+      actorId: "system",
+      event: "settlement.payout_reversed",
+      outcome: "error",
+      requestId,
+      details: {
+        settlementId: settlement.id,
+        orderId: order.id,
+        revertedOrderStatus,
+        errorCode,
+      },
+    });
+
+    return {
+      settlementId: settlement.id,
+      orderId: order.id,
+      orderStatus: revertedOrderStatus,
+      settlementStatus: "reversed",
+      providerReferenceId,
+      errorCode,
+    };
+  }
+
+  const shouldIncrementRetry =
+    outcomeStatus === "failed" && errorCode !== "PAYOUT_FEATURE_DISABLED";
+  const nextRetryCount = shouldIncrementRetry
+    ? settlement.retryCount + 1
+    : settlement.retryCount;
 
   await prisma.escrowSettlement.update({
     where: { id: settlement.id },
     data: {
-      status: gatewayStatus,
+      status: outcomeStatus,
       ...(providerReferenceId !== null ? { providerReferenceId } : {}),
+      ...(referenceId !== null ? { referenceId } : {}),
       lastErrorCode: errorCode,
-      ...(gatewayStatus === "failed" ? { retryCount: { increment: 1 } } : {}),
+      ...(shouldIncrementRetry ? { retryCount: { increment: 1 } } : {}),
     },
   });
 
-  if (nextRetryCount >= MAX_SETTLEMENT_RETRIES) {
+  if (shouldIncrementRetry && nextRetryCount >= MAX_SETTLEMENT_RETRIES) {
     logEvent({
       component: "settlement",
       actorId: "system",
@@ -381,8 +411,13 @@ const runGatewayAndFinalizeSettlement = async (params: {
     logEvent({
       component: "settlement",
       actorId: "system",
-      event: `settlement.${settlement.settlementType}_${gatewayStatus}`,
-      outcome: gatewayStatus === "failed" ? "error" : "success",
+      event: `settlement.${settlement.settlementType}_${outcomeStatus}`,
+      outcome:
+        outcomeStatus === "failed" ||
+        outcomeStatus === "rejected" ||
+        outcomeStatus === "reversed"
+          ? "error"
+          : "success",
       requestId,
       details: {
         settlementId: settlement.id,
@@ -397,10 +432,204 @@ const runGatewayAndFinalizeSettlement = async (params: {
     settlementId: settlement.id,
     orderId: order.id,
     orderStatus: order.status,
-    settlementStatus: gatewayStatus,
+    settlementStatus: outcomeStatus,
     providerReferenceId,
     errorCode,
   };
+};
+
+const runGatewayAndFinalizeSettlement = async (params: {
+  settlement: {
+    id: string;
+    orderId: string;
+    settlementType: SettlementType;
+    triggerSource: SettlementTrigger;
+    amount: bigint;
+    currency: string;
+    referenceId: string | null;
+    idempotencyKey: string;
+    providerReferenceId: string | null;
+    retryCount: number;
+  };
+  gateway: PaymentGatewayAdapter;
+  nowFn: () => Date;
+  logEvent: (entry: SecurityLogEntry) => void;
+  requestId: string;
+  payoutEnabled?: boolean;
+}): Promise<ExecuteSettlementResult> => {
+  const prisma = await loadPrisma();
+  const { settlement, gateway, nowFn, logEvent, requestId } = params;
+
+  const order = await prisma.order.findUnique({
+    where: { id: settlement.orderId },
+    select: {
+      id: true,
+      orderCode: true,
+      status: true,
+      listingTitleSnapshot: true,
+      requesterUserId: true,
+      supplierUserId: true,
+      dispute: { select: { id: true } },
+      paymentTransactions: {
+        where: { status: { in: ["paid", "late_paid"] } },
+        orderBy: { createdAt: "desc" },
+        take: 1,
+        select: {
+          paymentId: true,
+          paymentSessionId: true,
+          paymentRequestId: true,
+          providerReferenceId: true,
+        },
+      },
+      supplier: {
+        select: {
+          supplierProfile: {
+            select: {
+              verificationStatus: true,
+              activeSubmission: {
+                select: {
+                  status: true,
+                  payoutChannel: true,
+                  payoutAccountNumber: true,
+                  payoutAccountHolder: true,
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+
+  if (order === null) {
+    await prisma.escrowSettlement.update({
+      where: { id: settlement.id },
+      data: {
+        status: "failed",
+        lastErrorCode: "ORDER_NOT_FOUND",
+        retryCount: { increment: 1 },
+      },
+    });
+
+    logEvent({
+      component: "settlement",
+      actorId: "system",
+      event: "settlement.order_missing",
+      outcome: "error",
+      requestId,
+      details: { settlementId: settlement.id, orderId: settlement.orderId },
+    });
+
+    return {
+      settlementId: settlement.id,
+      orderId: settlement.orderId,
+      orderStatus: "cancelled",
+      settlementStatus: "failed",
+      providerReferenceId: null,
+      errorCode: "ORDER_NOT_FOUND",
+    };
+  }
+
+  const referenceId =
+    settlement.referenceId ??
+    buildSettlementReferenceId({
+      settlementType: settlement.settlementType,
+      orderId: order.id,
+    });
+
+  let outcomeStatus: SettlementStatus = "failed";
+  let providerReferenceId: string | null = settlement.providerReferenceId;
+  let errorCode: string | null = null;
+
+  try {
+    if (settlement.providerReferenceId !== null) {
+      if (settlement.settlementType === "payout") {
+        const statusResult = await gateway.getPayoutStatus({
+          payoutId: settlement.providerReferenceId,
+          referenceId,
+        });
+
+        outcomeStatus = statusResult.status;
+        providerReferenceId = statusResult.payoutId;
+        errorCode = statusResult.errorCode ?? null;
+      } else {
+        const statusResult = await gateway.getRefundStatus({
+          refundId: settlement.providerReferenceId,
+          referenceId,
+        });
+
+        outcomeStatus = statusResult.status;
+        providerReferenceId = statusResult.refundId;
+        errorCode = statusResult.errorCode ?? null;
+      }
+    } else if (settlement.settlementType === "payout") {
+      const payoutResult = await executePayoutWithGateway(
+        {
+          orderId: order.id,
+          orderCode: order.orderCode,
+          amount: Number(settlement.amount),
+          currency: settlement.currency,
+          referenceId,
+          idempotencyKey: settlement.idempotencyKey,
+          supplierProfile: order.supplier.supplierProfile,
+        },
+        gateway,
+        { payoutEnabled: params.payoutEnabled },
+      );
+
+      outcomeStatus = payoutResult.status;
+      providerReferenceId = payoutResult.providerReferenceId;
+      errorCode = payoutResult.errorCode;
+    } else {
+      const refundResult = await executeRefundWithGateway(
+        {
+          orderId: order.id,
+          orderCode: order.orderCode,
+          amount: Number(settlement.amount),
+          currency: settlement.currency,
+          referenceId,
+          idempotencyKey: settlement.idempotencyKey,
+          triggerSource: settlement.triggerSource,
+          paymentTransaction: order.paymentTransactions.at(0) ?? null,
+        },
+        gateway,
+      );
+
+      outcomeStatus = refundResult.status;
+      providerReferenceId = refundResult.providerReferenceId;
+      errorCode = refundResult.errorCode;
+    }
+  } catch (error) {
+    outcomeStatus = "failed";
+    errorCode =
+      error instanceof Error ? error.name.slice(0, 64) : "PROVIDER_ERROR";
+  }
+
+  return await applySettlementOutcome({
+    settlement: {
+      id: settlement.id,
+      orderId: settlement.orderId,
+      settlementType: settlement.settlementType,
+      triggerSource: settlement.triggerSource,
+      retryCount: settlement.retryCount,
+    },
+    order: {
+      id: order.id,
+      orderCode: order.orderCode,
+      status: order.status,
+      listingTitleSnapshot: order.listingTitleSnapshot,
+      requesterUserId: order.requesterUserId,
+      supplierUserId: order.supplierUserId,
+      hasDispute: order.dispute !== null,
+    },
+    outcomeStatus,
+    providerReferenceId,
+    referenceId,
+    errorCode,
+    now: nowFn(),
+    logEvent,
+    requestId,
+  });
 };
 
 export const executeSettlementById = async (
@@ -424,7 +653,9 @@ export const executeSettlementById = async (
         settlementType: true,
         triggerSource: true,
         amount: true,
+        currency: true,
         status: true,
+        referenceId: true,
         idempotencyKey: true,
         providerReferenceId: true,
         lastErrorCode: true,
@@ -438,7 +669,12 @@ export const executeSettlementById = async (
       return null;
     }
 
-    if (existing.status === "succeeded") {
+    if (
+      existing.status === "succeeded" ||
+      existing.status === "rejected" ||
+      existing.status === "reversed" ||
+      existing.status === "manual_review"
+    ) {
       return {
         claimed: false as const,
         snapshot: existing,
@@ -446,7 +682,8 @@ export const executeSettlementById = async (
     }
 
     if (
-      existing.status === "processing" &&
+      (existing.status === "processing" ||
+        existing.status === "pending_compliance") &&
       existing.updatedAt > staleLeaseCutoff
     ) {
       return {
@@ -461,7 +698,7 @@ export const executeSettlementById = async (
         OR: [
           { status: { in: ["pending", "failed"] } },
           {
-            status: "processing",
+            status: { in: ["processing", "pending_compliance"] },
             updatedAt: { lte: staleLeaseCutoff },
           },
         ],
@@ -507,13 +744,17 @@ export const executeSettlementById = async (
       settlementType: claimResult.snapshot.settlementType,
       triggerSource: claimResult.snapshot.triggerSource,
       amount: claimResult.snapshot.amount,
+      currency: claimResult.snapshot.currency,
+      referenceId: claimResult.snapshot.referenceId,
       idempotencyKey: claimResult.snapshot.idempotencyKey,
+      providerReferenceId: claimResult.snapshot.providerReferenceId,
       retryCount: claimResult.snapshot.retryCount,
     },
     gateway,
     nowFn,
     logEvent,
     requestId,
+    payoutEnabled: options?.payoutEnabled,
   });
 };
 
@@ -523,6 +764,7 @@ export const retryPendingSettlements = async (params?: {
   gateway?: PaymentGatewayAdapter;
   logEvent?: (entry: SecurityLogEntry) => void;
   requestId?: string;
+  payoutEnabled?: boolean;
 }) => {
   const prisma = await loadPrisma();
   const batchSize = params?.batchSize ?? DEFAULT_RETRY_BATCH_SIZE;
@@ -540,8 +782,11 @@ export const retryPendingSettlements = async (params?: {
         settlement_type,
         trigger_source,
         amount,
+        currency,
         status,
+        reference_id,
         idempotency_key,
+        provider_reference_id,
         retry_count,
         updated_at
       FROM "escrow_settlements"
@@ -595,13 +840,17 @@ export const retryPendingSettlements = async (params?: {
           settlementType: row.settlement_type,
           triggerSource: row.trigger_source,
           amount: BigInt(row.amount),
+          currency: row.currency,
+          referenceId: row.reference_id,
           idempotencyKey: row.idempotency_key,
+          providerReferenceId: row.provider_reference_id,
           retryCount: Number(row.retry_count),
         },
         gateway,
         nowFn: () => params?.now ?? new Date(),
         logEvent,
         requestId,
+        payoutEnabled: params?.payoutEnabled,
       });
 
       if (result.settlementStatus === "succeeded") {

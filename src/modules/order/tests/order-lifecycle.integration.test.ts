@@ -327,7 +327,7 @@ describe("Order Lifecycle US-402..US-406 (PostgreSQL integration)", () => {
     // Fail-closed: if provider verification returns verified=false, order stays pending_payment
     const failingVerifierGateway: PaymentGatewayAdapter = {
       ...sandbox,
-      verifyPaymentStatus: async () =>
+      getPaymentStatus: async () =>
         await Promise.resolve({
           verified: false,
           status: "unknown",
@@ -347,6 +347,7 @@ describe("Order Lifecycle US-402..US-406 (PostgreSQL integration)", () => {
             eventType: "payment.succeeded",
             orderId: order.id,
             providerReferenceId: payment.providerReferenceId,
+            currency: "IDR",
             amount: 30000,
           },
         },
@@ -370,6 +371,7 @@ describe("Order Lifecycle US-402..US-406 (PostgreSQL integration)", () => {
         eventType: "payment.succeeded" as const,
         orderId: order.id,
         providerReferenceId: payment.providerReferenceId,
+        currency: "IDR",
         amount: 30000,
       },
     };
@@ -411,6 +413,7 @@ describe("Order Lifecycle US-402..US-406 (PostgreSQL integration)", () => {
           eventType: "payment.failed",
           orderId: failedOrder.id,
           providerReferenceId: failedPayment.providerReferenceId,
+          currency: "IDR",
           amount: 40000,
         },
       },
@@ -433,6 +436,7 @@ describe("Order Lifecycle US-402..US-406 (PostgreSQL integration)", () => {
           eventType: "payment.succeeded",
           orderId: failedOrder.id,
           providerReferenceId: failedPayment.providerReferenceId,
+          currency: "IDR",
           amount: 40000,
         },
       },
@@ -507,6 +511,7 @@ describe("Order Lifecycle US-402..US-406 (PostgreSQL integration)", () => {
           eventType: "payment.succeeded",
           orderId: order.id,
           providerReferenceId: paySession.providerReferenceId,
+          currency: "IDR",
           amount: 50000,
         },
       },
@@ -546,8 +551,9 @@ describe("Order Lifecycle US-402..US-406 (PostgreSQL integration)", () => {
     // US-403: Failing payout keeps order status = paid (SR-402-05)
     const failingPayoutGateway: PaymentGatewayAdapter = {
       ...sandbox,
-      triggerPayout: vi.fn().mockResolvedValue({
+      createPayout: vi.fn().mockResolvedValue({
         status: "failed",
+        payoutId: null,
         providerReferenceId: `fail_${RUN_TAG}`,
         errorCode: "GATEWAY_DOWN",
       }),
@@ -623,6 +629,7 @@ describe("Order Lifecycle US-402..US-406 (PostgreSQL integration)", () => {
           eventType: "payment.succeeded",
           orderId: order.id,
           providerReferenceId: paySession.providerReferenceId,
+          currency: "IDR",
           amount: 48000,
         },
       },

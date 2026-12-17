@@ -274,27 +274,63 @@ type ActionResult<T> =
 }
 ```
 
-### 2.10 Webhook Pembayaran Xendit (`POST /api/v1/webhooks/payment` — `ADR-004`, `SR-402-03`–`05`)
+### 2.10 Webhook Xendit (`POST /api/v1/webhooks/payment`, `/refund`, `/payout` — `ADR-004`, `SR-402-03`–`05`)
 
-- **Header Keamanan:** Header `x-callback-token` dari Xendit (diverifikasi secara *constant-time* dan *fail-closed* terhadap `PAYMENT_PROVIDER_WEBHOOK_TOKEN` sebelum memproses body; bila tidak valid/hilang → `401 Unauthorized`).
-- **Payload Callback Invoice (Xendit Sandbox / Adapter):**
+- **Header Keamanan:** Header `x-callback-token` dari Xendit (diverifikasi secara *constant-time* dan *fail-closed* terhadap token per kategori endpoint: `XENDIT_WEBHOOK_TOKEN_PAYMENT`, `XENDIT_WEBHOOK_TOKEN_REFUND`, `XENDIT_WEBHOOK_TOKEN_PAYOUT`; bila tidak valid/hilang → `401 Unauthorized`).
+- **Payload Callback Payment Session (`POST /api/v1/webhooks/payment` — `payment_session.completed` / `payment_session.expired`):**
 
 ```json
 {
-  "id": "675304a1b2c3d4e5f6071829",
-  "external_id": "SW-20261206-84K2",
-  "status": "PAID",
-  "amount": 150000,
-  "paid_amount": 150000,
-  "paid_at": "2026-12-06T04:15:30.000Z",
-  "currency": "IDR",
-  "payment_method": "BANK_TRANSFER",
-  "payment_channel": "BCA"
+  "event": "payment_session.completed",
+  "business_id": "62440e322008e87fb29c1fd0",
+  "created": "2026-12-06T04:15:30.000Z",
+  "data": {
+    "payment_session_id": "ps-67527107dda8b2513acdaef0",
+    "payment_request_id": "pr-1102feb0-bb79-47ae-9d1e-e69394d3949c",
+    "payment_id": "py-1402feb0-8b79-85ae-9d1e-e69394d3949c",
+    "reference_id": "SW-20261206-84K2-ATT-1",
+    "status": "COMPLETED",
+    "currency": "IDR",
+    "amount": 150000
+  }
+}
+```
+
+- **Payload Callback Refund V3 (`POST /api/v1/webhooks/refund` — `refund.succeeded` / `refund.failed`):**
+
+```json
+{
+  "event": "refund.succeeded",
+  "data": {
+    "refund_id": "rfd-1402feb0-8b79-85ae-9d1e-e69394d3949c",
+    "reference_id": "rfd-0193d8c1-44aa-7120-8c33-9f8e7d6c5b4a",
+    "payment_id": "py-1402feb0-8b79-85ae-9d1e-e69394d3949c",
+    "status": "SUCCEEDED",
+    "amount": 150000,
+    "currency": "IDR"
+  }
+}
+```
+
+- **Payload Callback Payout V3 (`POST /api/v1/webhooks/payout` — `v3_payout.succeeded` / `failed` / `rejected` / `reversed` / `pending_compliance`):**
+
+```json
+{
+  "event": "v3_payout.succeeded",
+  "data": {
+    "payout_id": "po-1402feb0-8b79-85ae-9d1e-e69394d3949c",
+    "reference_id": "po-0193d8c1-44aa-7120-8c33-9f8e7d6c5b4a",
+    "status": "SUCCEEDED",
+    "payout_details": {
+      "destination_amount": 150000,
+      "destination_currency": "IDR"
+    }
+  }
 }
 ```
 
 - **Aturan Pemrosesan:**
-  - Server wajib memverifikasi ulang status invoice/transaksi ke API Xendit (`GET /v2/invoices/{id}` melalui `PaymentGatewayAdapter`) sebelum mengubah status pesanan ke `paid` (`ADR-004`).
+  - Server wajib memverifikasi ulang status pembayaran ke API Xendit (`GET /v3/payment_requests/{payment_request_id}` atau `GET /sessions/{payment_session_id}` melalui `PaymentGatewayAdapter`), mencocokkan `reference_id`, `amount`, dan `currency`, serta menyimpan `payment_id` asli sebelum mengubah status pesanan ke `paid` (`ADR-004`).
   - Idempoten lewat tabel `webhook_events` (`provider_event_id` unik): duplikat callback tetap mengembalikan `200 OK` tanpa memicu mutasi ulang (`SR-402-04`).
 
 **Response (`200 OK`):**

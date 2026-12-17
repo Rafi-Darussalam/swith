@@ -29,7 +29,10 @@ import {
   resolveAppBaseUrl,
 } from "./payment-gateway";
 import type { PaymentGatewayAdapter } from "./payment-gateway";
-import { executeSettlementById } from "./settlement-service";
+import {
+  buildSettlementReferenceId,
+  executeSettlementById,
+} from "./settlement-service";
 
 const HTTP_FORBIDDEN = 403;
 const HTTP_NOT_FOUND = 404;
@@ -134,16 +137,23 @@ export const initiateOrderPayment = async (
         requesterUserId: true,
         quantity: true,
         listingTitleSnapshot: true,
+        requesterNameSnapshot: true,
+        requesterWhatsappSnapshot: true,
         status: true,
         totalAmount: true,
         paymentExpiresAt: true,
+        requester: {
+          select: { email: true },
+        },
         paymentTransactions: {
           orderBy: { createdAt: "desc" },
           select: {
             id: true,
             status: true,
             providerReferenceId: true,
+            paymentSessionId: true,
             checkoutUrl: true,
+            paymentLinkUrl: true,
           },
         },
       },
@@ -189,8 +199,8 @@ export const initiateOrderPayment = async (
     const activeInitiated = order.paymentTransactions.find(
       (txRow) =>
         txRow.status === "initiated" &&
-        txRow.checkoutUrl !== null &&
-        txRow.providerReferenceId !== null,
+        (txRow.paymentLinkUrl !== null || txRow.checkoutUrl !== null) &&
+        (txRow.paymentSessionId !== null || txRow.providerReferenceId !== null),
     );
 
     if (activeInitiated !== undefined) {
@@ -198,20 +208,62 @@ export const initiateOrderPayment = async (
         reused: true as const,
         orderId: order.id,
         paymentTransactionId: activeInitiated.id,
-        providerReferenceId: activeInitiated.providerReferenceId ?? "",
-        checkoutUrl: activeInitiated.checkoutUrl ?? "",
+        providerReferenceId:
+          activeInitiated.paymentSessionId ??
+          activeInitiated.providerReferenceId ??
+          "",
+        checkoutUrl:
+          activeInitiated.paymentLinkUrl ?? activeInitiated.checkoutUrl ?? "",
       };
     }
 
+    const inflightInitiated = order.paymentTransactions.find(
+      (txRow) => txRow.status === "initiated",
+    );
+
+    if (inflightInitiated !== undefined) {
+      throw new DomainError({
+        code: "INVALID_STATE_TRANSITION",
+        httpStatus: HTTP_CONFLICT,
+        safeMessage:
+          "Permintaan pembayaran sebelumnya sedang diproses atau menunggu rekonsiliasi. Silakan muat ulang dalam beberapa saat.",
+      });
+    }
+
     const attemptNumber = order.paymentTransactions.length + 1;
+    const referenceId = `${order.orderCode}-ATT-${attemptNumber}`;
+    const idempotencyKey = `pay:${order.id}:${attemptNumber}`;
+
+    const attemptRecord = await tx.paymentTransaction.create({
+      data: {
+        orderId: order.id,
+        referenceId,
+        provider: gateway.provider,
+        idempotencyKey,
+        amount: order.totalAmount,
+        currency: "IDR",
+        status: "initiated",
+      },
+      select: { id: true },
+    });
 
     return {
       reused: false as const,
+      paymentTransactionId: attemptRecord.id,
       orderId: order.id,
       orderCode: order.orderCode,
+      referenceId,
       listingTitle: order.listingTitleSnapshot,
       amount: order.totalAmount,
-      idempotencyKey: `pay:${order.id}:${attemptNumber}`,
+      idempotencyKey,
+      customer: {
+        referenceId: order.requesterUserId,
+        name: order.requesterNameSnapshot,
+        email: order.requester.email,
+        phoneNumber: order.requesterWhatsappSnapshot.startsWith("+")
+          ? order.requesterWhatsappSnapshot
+          : `+${order.requesterWhatsappSnapshot}`,
+      },
     };
   });
 
@@ -225,53 +277,126 @@ export const initiateOrderPayment = async (
   }
 
   const appBaseUrl = resolveAppBaseUrl();
-  const session = await gateway.createPaymentSession({
-    orderId: prepared.orderId,
-    orderCode: prepared.orderCode,
-    listingTitle: prepared.listingTitle,
-    amount: Number(prepared.amount),
-    idempotencyKey: prepared.idempotencyKey,
-    returnUrl: `${appBaseUrl}/orders/${prepared.orderId}`,
-    notifyUrl: `${appBaseUrl}/api/v1/webhooks/payment`,
-  });
+  let session: Awaited<
+    ReturnType<PaymentGatewayAdapter["createCheckoutSession"]>
+  >;
 
-  const createdTx = await prisma.paymentTransaction.create({
-    data: {
+  try {
+    session = await gateway.createCheckoutSession({
       orderId: prepared.orderId,
-      provider: session.provider,
-      providerReferenceId: session.providerReferenceId,
+      orderCode: prepared.orderCode,
+      referenceId: prepared.referenceId,
+      listingTitle: prepared.listingTitle,
+      amount: Number(prepared.amount),
+      currency: "IDR",
       idempotencyKey: prepared.idempotencyKey,
-      amount: prepared.amount,
-      status: "initiated",
-      checkoutUrl: session.checkoutUrl,
-    },
-    select: {
-      id: true,
-      providerReferenceId: true,
-      checkoutUrl: true,
-    },
-  });
+      successReturnUrl: `${appBaseUrl}/orders/${prepared.orderId}?payment=return`,
+      cancelReturnUrl: `${appBaseUrl}/orders/${prepared.orderId}?payment=cancelled`,
+      customer: prepared.customer,
+    });
+  } catch (error) {
+    const safeReason =
+      error instanceof Error
+        ? error.name.slice(0, 64)
+        : "CHECKOUT_SESSION_FAILED";
 
-  logEvent({
-    component: "order",
-    actorId: actor.userId,
-    event: "initiate_payment.created",
-    outcome: "success",
-    requestId,
-    details: {
+    try {
+      await prisma.paymentTransaction.update({
+        where: { id: prepared.paymentTransactionId },
+        data: {
+          status: "failed",
+          failureReason: safeReason,
+        },
+      });
+    } catch {
+      // Preserve original provider error if updating attempt status also fails.
+    }
+
+    logEvent({
+      component: "order",
+      actorId: actor.userId,
+      event: "initiate_payment.gateway_failed",
+      outcome: "error",
+      requestId,
+      details: {
+        orderId: prepared.orderId,
+        paymentTransactionId: prepared.paymentTransactionId,
+        referenceId: prepared.referenceId,
+        errorCode: safeReason,
+      },
+    });
+
+    throw new DomainError({
+      code: "INTERNAL_ERROR",
+      httpStatus: 502,
+      safeMessage:
+        "Gagal membuat sesi pembayaran pada penyedia pembayaran. Silakan coba lagi.",
+    });
+  }
+
+  try {
+    const updatedTx = await prisma.paymentTransaction.update({
+      where: { id: prepared.paymentTransactionId },
+      data: {
+        provider: session.provider,
+        providerReferenceId: session.providerReferenceId,
+        paymentSessionId: session.paymentSessionId,
+        paymentRequestId: session.paymentRequestId,
+        paymentId: session.paymentId,
+        paymentLinkUrl: session.paymentLinkUrl,
+        checkoutUrl: session.checkoutUrl,
+      },
+      select: {
+        id: true,
+        providerReferenceId: true,
+        checkoutUrl: true,
+      },
+    });
+
+    logEvent({
+      component: "order",
+      actorId: actor.userId,
+      event: "initiate_payment.created",
+      outcome: "success",
+      requestId,
+      details: {
+        orderId: prepared.orderId,
+        provider: session.provider,
+        paymentTransactionId: updatedTx.id,
+        referenceId: prepared.referenceId,
+      },
+    });
+
+    return {
       orderId: prepared.orderId,
-      provider: session.provider,
-      paymentTransactionId: createdTx.id,
-    },
-  });
+      paymentTransactionId: updatedTx.id,
+      providerReferenceId:
+        updatedTx.providerReferenceId ?? session.providerReferenceId,
+      checkoutUrl: updatedTx.checkoutUrl ?? session.checkoutUrl,
+    };
+  } catch (error) {
+    logEvent({
+      component: "order",
+      actorId: actor.userId,
+      event: "initiate_payment.persist_response_failed",
+      outcome: "error",
+      requestId,
+      details: {
+        orderId: prepared.orderId,
+        paymentTransactionId: prepared.paymentTransactionId,
+        referenceId: prepared.referenceId,
+        paymentSessionId: session.paymentSessionId,
+        errorName: error instanceof Error ? error.name : "UnknownError",
+      },
+    });
 
-  return {
-    orderId: prepared.orderId,
-    paymentTransactionId: createdTx.id,
-    providerReferenceId:
-      createdTx.providerReferenceId ?? session.providerReferenceId,
-    checkoutUrl: createdTx.checkoutUrl ?? session.checkoutUrl,
-  };
+    throw new DomainError({
+      code: "INTERNAL_ERROR",
+      httpStatus: 500,
+      safeMessage:
+        "Sesi pembayaran dibuat, namun gagal menyimpan respons. Sistem akan melakukan rekonsiliasi.",
+    });
+  }
 };
 
 export const cancelOrder = async (
@@ -507,7 +632,12 @@ export const confirmOrderReceipt = async (
         settlementType: "payout",
         triggerSource: "manual_confirm",
         amount: order.totalAmount,
+        currency: "IDR",
         status: "pending",
+        referenceId: buildSettlementReferenceId({
+          settlementType: "payout",
+          orderId: order.id,
+        }),
         idempotencyKey: `payout:${order.id}`,
       },
       select: { id: true },

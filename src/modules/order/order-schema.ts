@@ -207,32 +207,200 @@ export const sandboxWebhookPayloadSchema = z.strictObject({
   eventType: z.enum(["payment.succeeded", "payment.failed", "payment.expired"]),
   orderId: z.uuid(),
   providerReferenceId: z.string().trim().min(1).max(128),
+  referenceId: z.string().trim().min(1).max(128).optional(),
+  paymentSessionId: z.string().trim().min(1).max(128).optional(),
+  paymentRequestId: z.string().trim().min(1).max(128).optional(),
+  paymentId: z.string().trim().min(1).max(128).optional(),
+  currency: z.string().trim().min(1).max(10).default("IDR"),
   amount: z.number().int().min(1),
 });
 
-export const ipaymuWebhookPayloadSchema = z.object({
-  trx_id: z.union([z.string().trim().min(1), z.number().int().positive()]),
-  sid: z.string().trim().min(1).max(128),
-  reference_id: z.string().trim().min(1).max(64),
+export const xenditPaymentWebhookSchema = z.discriminatedUnion("event", [
+  z.object({
+    event: z.literal("payment_session.completed"),
+    id: z.string().trim().min(1).optional(),
+    business_id: z.string().trim().min(1).optional(),
+    created: z.string().trim().min(1).optional(),
+    data: z.object({
+      payment_session_id: z.string().trim().min(1).max(128),
+      payment_request_id: z.string().trim().min(1).max(128).optional(),
+      payment_id: z.string().trim().min(1).max(128).optional(),
+      reference_id: z.string().trim().min(1).max(128),
+      status: z.string().trim().min(1).max(64),
+      currency: z.string().trim().min(1).max(10),
+      amount: z.coerce.number().int().min(1),
+    }),
+  }),
+  z.object({
+    event: z.literal("payment_session.expired"),
+    id: z.string().trim().min(1).optional(),
+    business_id: z.string().trim().min(1).optional(),
+    created: z.string().trim().min(1).optional(),
+    data: z.object({
+      payment_session_id: z.string().trim().min(1).max(128),
+      payment_request_id: z.string().trim().min(1).max(128).optional(),
+      reference_id: z.string().trim().min(1).max(128),
+      status: z.string().trim().min(1).max(64),
+      currency: z.string().trim().min(1).max(10),
+      amount: z.coerce.number().int().min(1),
+    }),
+  }),
+  z.object({
+    event: z.enum(["payment.succeeded", "payment.failed", "payment.expired"]),
+    id: z.string().trim().min(1).optional(),
+    business_id: z.string().trim().min(1).optional(),
+    created: z.string().trim().min(1).optional(),
+    data: z.object({
+      id: z.string().trim().min(1).max(128).optional(),
+      payment_id: z.string().trim().min(1).max(128).optional(),
+      payment_request_id: z.string().trim().min(1).max(128).optional(),
+      payment_session_id: z.string().trim().min(1).max(128).optional(),
+      reference_id: z.string().trim().min(1).max(128),
+      status: z.string().trim().min(1).max(64),
+      currency: z.string().trim().min(1).max(10),
+      amount: z.coerce.number().int().min(1),
+    }),
+  }),
+]);
+
+const xenditRefundWebhookDataSchema = z.object({
+  id: z.string().trim().min(1).max(128).optional(),
+  refund_id: z.string().trim().min(1).max(128).optional(),
+  reference_id: z.string().trim().min(1).max(128),
+  payment_id: z.string().trim().min(1).max(128).optional(),
+  payment_request_id: z.string().trim().min(1).max(128).optional(),
   status: z.string().trim().min(1).max(64),
-  status_code: z.coerce.number().int(),
   amount: z.coerce.number().int().min(1),
+  currency: z.string().trim().min(1).max(10),
+  failure_code: z.string().trim().nullable().optional(),
 });
 
+export const xenditRefundWebhookSchema = z.discriminatedUnion("event", [
+  z.object({
+    event: z.literal("refund.succeeded"),
+    id: z.string().trim().min(1).optional(),
+    business_id: z.string().trim().min(1).optional(),
+    created: z.string().trim().min(1).optional(),
+    data: xenditRefundWebhookDataSchema,
+  }),
+  z.object({
+    event: z.literal("refund.failed"),
+    id: z.string().trim().min(1).optional(),
+    business_id: z.string().trim().min(1).optional(),
+    created: z.string().trim().min(1).optional(),
+    data: xenditRefundWebhookDataSchema,
+  }),
+]);
+
+const xenditPayoutWebhookDataSchema = z.object({
+  id: z.string().trim().min(1).max(128).optional(),
+  payout_id: z.string().trim().min(1).max(128).optional(),
+  reference_id: z.string().trim().min(1).max(128),
+  status: z.string().trim().min(1).max(64),
+  failure_code: z.string().trim().nullable().optional(),
+  amount: z.coerce.number().int().min(1).optional(),
+  currency: z.string().trim().min(1).max(10).optional(),
+  payout_details: z
+    .object({
+      destination_amount: z.coerce.number().int().min(1).optional(),
+      destination_currency: z.string().trim().min(1).max(10).optional(),
+    })
+    .optional(),
+});
+
+export const xenditPayoutWebhookSchema = z.discriminatedUnion("event", [
+  z.object({
+    event: z.literal("v3_payout.succeeded"),
+    id: z.string().trim().min(1).optional(),
+    business_id: z.string().trim().min(1).optional(),
+    created: z.string().trim().min(1).optional(),
+    data: xenditPayoutWebhookDataSchema,
+  }),
+  z.object({
+    event: z.literal("v3_payout.failed"),
+    id: z.string().trim().min(1).optional(),
+    business_id: z.string().trim().min(1).optional(),
+    created: z.string().trim().min(1).optional(),
+    data: xenditPayoutWebhookDataSchema,
+  }),
+  z.object({
+    event: z.literal("v3_payout.rejected"),
+    id: z.string().trim().min(1).optional(),
+    business_id: z.string().trim().min(1).optional(),
+    created: z.string().trim().min(1).optional(),
+    data: xenditPayoutWebhookDataSchema,
+  }),
+  z.object({
+    event: z.literal("v3_payout.reversed"),
+    id: z.string().trim().min(1).optional(),
+    business_id: z.string().trim().min(1).optional(),
+    created: z.string().trim().min(1).optional(),
+    data: xenditPayoutWebhookDataSchema,
+  }),
+  z.object({
+    event: z.literal("v3_payout.pending_compliance"),
+    id: z.string().trim().min(1).optional(),
+    business_id: z.string().trim().min(1).optional(),
+    created: z.string().trim().min(1).optional(),
+    data: xenditPayoutWebhookDataSchema,
+  }),
+]);
+
 export type SandboxWebhookPayload = z.infer<typeof sandboxWebhookPayloadSchema>;
-export type IpaymuWebhookPayload = z.infer<typeof ipaymuWebhookPayloadSchema>;
+export type XenditPaymentWebhookPayload = z.infer<
+  typeof xenditPaymentWebhookSchema
+>;
+export type XenditRefundWebhookPayload = z.infer<
+  typeof xenditRefundWebhookSchema
+>;
+export type XenditPayoutWebhookPayload = z.infer<
+  typeof xenditPayoutWebhookSchema
+>;
 
 export type NormalizedWebhookEventType =
   "payment.succeeded" | "payment.failed" | "payment.expired";
 
 export interface NormalizedPaymentWebhook {
-  provider: "sandbox" | "ipaymu";
+  provider: "sandbox" | "xendit";
   providerEventId: string;
   eventType: NormalizedWebhookEventType;
   orderId?: string;
   orderCode?: string;
+  referenceId?: string;
+  paymentSessionId?: string;
+  paymentRequestId?: string;
+  paymentId?: string;
   providerReferenceId: string;
+  currency: string;
   amount: number;
+}
+
+export interface NormalizedRefundWebhook {
+  provider: "sandbox" | "xendit";
+  providerEventId: string;
+  eventType: "refund.succeeded" | "refund.failed";
+  refundId: string;
+  referenceId: string;
+  paymentId?: string;
+  currency: string;
+  amount: number;
+  failureCode?: string | null;
+}
+
+export interface NormalizedPayoutWebhook {
+  provider: "sandbox" | "xendit";
+  providerEventId: string;
+  eventType:
+    | "v3_payout.succeeded"
+    | "v3_payout.failed"
+    | "v3_payout.rejected"
+    | "v3_payout.reversed"
+    | "v3_payout.pending_compliance";
+  payoutId: string;
+  referenceId: string;
+  currency?: string;
+  amount?: number;
+  failureCode?: string | null;
 }
 
 export interface OrderSettlementSummary {

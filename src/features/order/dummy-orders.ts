@@ -1,3 +1,5 @@
+import type { SettlementStatus } from "@/generated/prisma/enums";
+
 export type OrderStatus =
   | "pending_payment"
   | "paid"
@@ -8,7 +10,7 @@ export type OrderStatus =
 
 export interface OrderSettlement {
   type: "payout" | "refund";
-  status: "pending" | "processing" | "failed" | "succeeded";
+  status: SettlementStatus;
   settledAt?: string;
 }
 

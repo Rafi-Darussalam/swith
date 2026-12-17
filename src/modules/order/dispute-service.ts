@@ -13,7 +13,10 @@ import type {
 } from "./order-schema";
 import { createPaymentGatewayAdapter } from "./payment-gateway";
 import type { PaymentGatewayAdapter } from "./payment-gateway";
-import { executeSettlementById } from "./settlement-service";
+import {
+  buildSettlementReferenceId,
+  executeSettlementById,
+} from "./settlement-service";
 
 const HTTP_FORBIDDEN = 403;
 const HTTP_NOT_FOUND = 404;
@@ -468,17 +471,23 @@ export const decideOrderDispute = async (
     }
 
     const isRelease = input.decision === "release_to_supplier";
-    const idempotencyKey = `dispute:${order.id}:${isRelease ? "payout" : "refund"}`;
+    const settlementType = isRelease ? "payout" : "refund";
+    const idempotencyKey = `dispute:${order.id}:${settlementType}`;
 
     const settlement = await tx.escrowSettlement.create({
       data: {
         orderId: order.id,
-        settlementType: isRelease ? "payout" : "refund",
+        settlementType,
         triggerSource: isRelease
           ? "admin_dispute_release"
           : "admin_dispute_refund",
         amount: order.totalAmount,
+        currency: "IDR",
         status: "pending",
+        referenceId: buildSettlementReferenceId({
+          settlementType,
+          orderId: order.id,
+        }),
         idempotencyKey,
       },
       select: { id: true },

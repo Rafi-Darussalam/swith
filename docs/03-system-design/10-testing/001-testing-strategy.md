@@ -36,6 +36,6 @@ flowchart TB
 
 - **Database Uji Terdedikasi:** Menggunakan `TEST_DATABASE_URL` (instance PostgreSQL terpisah melalui Docker Compose lokal atau _service container_ di GitHub Actions) — **tidak pernah** menyentuh database staging atau produksi.
 - **Adapter Eksternal Terisolasi:**
-  - `PAYMENT_ADAPTER=mock` mengaktifkan implementasi deterministik dari `PaymentGatewayAdapter` (`ADR-004`).
+  - `PAYMENT_ADAPTER=sandbox` mengaktifkan implementasi deterministik dari `PaymentGatewayAdapter` (`ADR-004`).
   - `STORAGE_ADAPTER=local-test` (atau bucket uji terisolasi) untuk verifikasi upload/download berkas tanpa ketergantungan jaringan eksternal.
 - **Pemisahan Rahasia Uji:** Menggunakan nilai `.env.test` khusus CI (`TEST_WEBHOOK_SECRET`, `TEST_CRON_SECRET`, `TEST_AUTH_SECRET`), terpisah total dari rahasia produksi (`07-infrastructure/002-environment-configuration.md`).

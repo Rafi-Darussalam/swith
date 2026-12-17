@@ -33,23 +33,32 @@ test.describe("Order routes & API security guards (US-401..US-406)", () => {
     expect(response.headers()["cache-control"]).toContain("no-store");
   });
 
-  test("rejects invalid webhook signature fail-closed with 401", async ({
+  test("rejects invalid or missing x-callback-token fail-closed with 401 across webhook endpoints", async ({
     request,
   }) => {
-    const response = await request.post("/api/v1/webhooks/payment", {
-      data: {
-        eventId: "evt_e2e_invalid",
-        eventType: "payment.succeeded",
-        orderId: "550e8400-e29b-41d4-a716-446655440000",
-        providerReferenceId: "sbx_fake",
-        amount: 10000,
-      },
-      headers: {
-        "x-webhook-signature": "invalid-signature",
-      },
-    });
+    for (const webhookPath of [
+      "/api/v1/webhooks/payment",
+      "/api/v1/webhooks/refund",
+      "/api/v1/webhooks/payout",
+    ]) {
+      const response = await request.post(webhookPath, {
+        data: {
+          event: "payment_session.completed",
+          data: {
+            payment_session_id: "ps_fake",
+            reference_id: "SW-FAKE-ATT-1",
+            status: "COMPLETED",
+            currency: "IDR",
+            amount: 10000,
+          },
+        },
+        headers: {
+          "x-callback-token": "invalid-token",
+        },
+      });
 
-    expect(response.status()).toBe(401);
+      expect(response.status()).toBe(401);
+    }
   });
 
   test("rejects unauthorized POST /api/internal/cron/tick with 401", async ({
