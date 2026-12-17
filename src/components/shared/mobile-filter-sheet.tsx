@@ -104,9 +104,11 @@ export const MobileFilterSheet = ({
                     {group.label}
                   </Label>
                   <Select
-                    value={group.value}
+                    value={group.value || "__all__"}
                     onValueChange={(nextValue) =>
-                      group.onChange(nextValue ?? "")
+                      group.onChange(
+                        nextValue === "__all__" ? "" : (nextValue ?? ""),
+                      )
                     }
                     disabled={group.disabled}
                   >
@@ -123,7 +125,9 @@ export const MobileFilterSheet = ({
                       />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">Semua {group.label}</SelectItem>
+                      <SelectItem value="__all__">
+                        Semua {group.label}
+                      </SelectItem>
                       {group.options.map((option) => (
                         <SelectItem key={option.value} value={option.value}>
                           {option.label}
