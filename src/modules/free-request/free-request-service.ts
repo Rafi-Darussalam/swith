@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { DomainError } from "@/lib/errors";
-import type { SecurityLogEntry } from "@/lib/logger";
+import type { SecurityLogDetailValue, SecurityLogEntry } from "@/lib/logger";
 import type { RateLimitCheckInput, RateLimitResult } from "@/lib/rate-limit";
 import type { LockedFreeRequestListing } from "@/modules/listing";
 import type {
@@ -12,12 +12,15 @@ import type { AppUserRole } from "@/shared/schemas/auth.schema";
 import { isRequesterProfileComplete } from "@/shared/schemas/profile";
 import type { CreateFreeRequestInput } from "@/shared/schemas/free-request";
 
+const HTTP_BAD_REQUEST = 400;
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_FORBIDDEN = 403;
 const HTTP_NOT_FOUND = 404;
 const HTTP_CONFLICT = 409;
-const HTTP_TOO_MANY_REQUESTS = 429;
 const HTTP_UNPROCESSABLE_ENTITY = 422;
+const HTTP_TOO_MANY_REQUESTS = 429;
+const PENDING_PAIR_UNIQUE_CONSTRAINT =
+  "uq_free_req_one_pending_per_requester_listing";
 
 const RATE_LIMIT = 10;
 const RATE_LIMIT_WINDOW_SECONDS = 10 * 60;
@@ -205,11 +208,78 @@ const isRequesterProfileCompleteForRequest = (
     whatsappNumber: profile.whatsappNumber,
   });
 
-const isUniqueConstraintError = (error: unknown): error is { code: string } =>
-  typeof error === "object" &&
-  error !== null &&
-  "code" in error &&
-  (error.code === "P2002" || error.code === "23505");
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null;
+
+const matchesPendingPairConstraint = (constraint: unknown): boolean => {
+  if (typeof constraint === "string") {
+    return constraint === PENDING_PAIR_UNIQUE_CONSTRAINT;
+  }
+
+  if (isRecord(constraint) && typeof constraint.index === "string") {
+    return constraint.index === PENDING_PAIR_UNIQUE_CONSTRAINT;
+  }
+
+  return false;
+};
+
+const matchesPendingPairTarget = (target: unknown): boolean => {
+  if (typeof target === "string") {
+    return target === PENDING_PAIR_UNIQUE_CONSTRAINT;
+  }
+
+  if (!Array.isArray(target)) {
+    return false;
+  }
+
+  if (target.length === 1 && target[0] === PENDING_PAIR_UNIQUE_CONSTRAINT) {
+    return true;
+  }
+
+  return (
+    target.length === 2 &&
+    ((target[0] === "requester_user_id" && target[1] === "listing_id") ||
+      (target[0] === "requesterUserId" && target[1] === "listingId"))
+  );
+};
+
+const isPendingPairUniqueConstraintError = (error: unknown): boolean => {
+  if (!isRecord(error) || typeof error.code !== "string") {
+    return false;
+  }
+
+  if (error.code === "23505") {
+    return matchesPendingPairConstraint(error.constraint);
+  }
+
+  if (error.code !== "P2002" || !isRecord(error.meta)) {
+    return false;
+  }
+
+  const { meta } = error;
+
+  if (matchesPendingPairConstraint(meta.constraint)) {
+    return true;
+  }
+
+  if (matchesPendingPairTarget(meta.target)) {
+    return meta.table === undefined || meta.table === "free_requests";
+  }
+
+  if (isRecord(meta.driverAdapterError)) {
+    const { cause } = meta.driverAdapterError;
+
+    if (
+      isRecord(cause) &&
+      cause.kind === "UniqueConstraintViolation" &&
+      matchesPendingPairConstraint(cause.constraint)
+    ) {
+      return true;
+    }
+  }
+
+  return false;
+};
 
 const createProfileIncompleteError = () =>
   new DomainError({
@@ -222,9 +292,29 @@ const createProfileIncompleteError = () =>
 const createQuotaExceededError = (message: string) =>
   new DomainError({
     code: "QUOTA_EXCEEDED",
-    httpStatus: HTTP_CONFLICT,
+    httpStatus: HTTP_UNPROCESSABLE_ENTITY,
     safeMessage: message,
   });
+
+type CreationTransactionOutcome =
+  | { ok: true; data: FreeRequestOutput }
+  | {
+      ok: false;
+      event: string;
+      details: Record<string, SecurityLogDetailValue>;
+      error: DomainError;
+    };
+
+const rejectTransaction = (
+  event: string,
+  details: Record<string, SecurityLogDetailValue>,
+  error: DomainError,
+): CreationTransactionOutcome => ({
+  ok: false,
+  event,
+  details,
+  error,
+});
 
 export const createFreeRequestService = (
   deps: FreeRequestServiceDependencies,
@@ -234,7 +324,24 @@ export const createFreeRequestService = (
     input: CreateFreeRequestInput,
     requestId: string,
   ): Promise<FreeRequestOutput> => {
+    const logDenied = (
+      event: string,
+      details?: Record<string, SecurityLogDetailValue>,
+      actorId: string = actor.userId,
+    ) => {
+      deps.logSecurityEvent({
+        component: "free-request",
+        actorId,
+        event,
+        outcome: "denied",
+        requestId,
+        details,
+      });
+    };
+
     if (actor.userId.trim().length === 0) {
+      logDenied("free_request.create.unauthenticated", undefined, "anonymous");
+
       throw new DomainError({
         code: "UNAUTHENTICATED",
         httpStatus: HTTP_UNAUTHORIZED,
@@ -243,6 +350,8 @@ export const createFreeRequestService = (
     }
 
     if (actor.role !== "peminta") {
+      logDenied("free_request.create.forbidden_role", { role: actor.role });
+
       throw new DomainError({
         code: "FORBIDDEN",
         httpStatus: HTTP_FORBIDDEN,
@@ -266,9 +375,13 @@ export const createFreeRequestService = (
         normalizedNote.length > 0 &&
         (normalizedNote.length < 2 || normalizedNote.length > 300))
     ) {
+      logDenied("free_request.create.validation_failed", {
+        hasValidListingId: listingIdResult.success,
+      });
+
       throw new DomainError({
         code: "VALIDATION_ERROR",
-        httpStatus: HTTP_UNPROCESSABLE_ENTITY,
+        httpStatus: HTTP_BAD_REQUEST,
         safeMessage: "Data permintaan barang gratis tidak valid.",
       });
     }
@@ -283,7 +396,18 @@ export const createFreeRequestService = (
         requestId,
         actorId: actor.userId,
       });
-    } catch {
+    } catch (error) {
+      deps.logSecurityEvent({
+        component: "free-request",
+        actorId: actor.userId,
+        event: "free_request.create.rate_limit_check_failed",
+        outcome: "error",
+        requestId,
+        details: {
+          errorName: error instanceof Error ? error.name : "UnknownError",
+        },
+      });
+
       rateLimit = {
         allowed: false,
         unavailable: true,
@@ -306,193 +430,244 @@ export const createFreeRequestService = (
     }
 
     try {
-      const transactionResult = await deps.withCreationUnitOfWork(
-        listingIdResult.data,
-        async (unitOfWork) => {
-          // Lock order: listing row (owned by listing module), then requester
-          // profile row, then stale free-request rows. Listing closure already
-          // locks the listing row before changing related requests.
-          const listing = unitOfWork.listing;
+      const transactionResult: CreationTransactionOutcome =
+        await deps.withCreationUnitOfWork(
+          listingIdResult.data,
+          async (unitOfWork) => {
+            // Lock order: listing row (owned by listing module), then requester
+            // profile row, then stale free-request rows. Listing closure already
+            // locks the listing row before changing related requests.
+            const listing = unitOfWork.listing;
 
-          if (listing === null) {
-            throw new DomainError({
-              code: "NOT_FOUND",
-              httpStatus: HTTP_NOT_FOUND,
-              safeMessage: "Barang tidak ditemukan.",
+            if (listing === null) {
+              logDenied("free_request.create.listing_not_found", {
+                listingId: listingIdResult.data,
+              });
+
+              throw new DomainError({
+                code: "NOT_FOUND",
+                httpStatus: HTTP_NOT_FOUND,
+                safeMessage: "Barang tidak ditemukan.",
+              });
+            }
+
+            const requesterProfile = await unitOfWork.loadRequesterProfile(
+              actor.userId,
+            );
+
+            if (
+              requesterProfile === null ||
+              !isRequesterProfileCompleteForRequest(requesterProfile)
+            ) {
+              logDenied("free_request.create.profile_incomplete", {
+                listingId: listing.id,
+              });
+
+              throw createProfileIncompleteError();
+            }
+
+            if (listing.listingType !== "free") {
+              logDenied("free_request.create.listing_not_free", {
+                listingId: listing.id,
+                listingType: listing.listingType,
+              });
+
+              throw new DomainError({
+                code: "INVALID_STATE_TRANSITION",
+                httpStatus: HTTP_CONFLICT,
+                safeMessage:
+                  "Permintaan hanya dapat diajukan pada barang gratis.",
+              });
+            }
+
+            if (listing.status === "closed") {
+              logDenied("free_request.create.listing_closed", {
+                listingId: listing.id,
+                listingStatus: listing.status,
+              });
+
+              throw new DomainError({
+                code: "INVALID_STATE_TRANSITION",
+                httpStatus: HTTP_CONFLICT,
+                safeMessage:
+                  "Barang sudah ditutup dan tidak menerima permintaan baru.",
+              });
+            }
+
+            if (listing.status === "out_of_stock") {
+              logDenied("free_request.create.listing_out_of_stock", {
+                listingId: listing.id,
+                listingStatus: listing.status,
+              });
+
+              throw new DomainError({
+                code: "INVALID_STATE_TRANSITION",
+                httpStatus: HTTP_CONFLICT,
+                safeMessage: "Barang sedang tidak menerima permintaan baru.",
+              });
+            }
+
+            if (
+              listing.stockQuantity <= 0 ||
+              input.quantity > listing.stockQuantity
+            ) {
+              logDenied("free_request.create.stock_insufficient", {
+                listingId: listing.id,
+                requestedQuantity: input.quantity,
+                stockQuantity: listing.stockQuantity,
+              });
+
+              throw new DomainError({
+                code: "STOCK_INSUFFICIENT",
+                httpStatus: HTTP_CONFLICT,
+                safeMessage:
+                  "Stok barang tidak mencukupi untuk jumlah permintaan ini.",
+              });
+            }
+
+            const supplierVerification =
+              await unitOfWork.findSupplierVerification(listing.supplierUserId);
+
+            if (
+              supplierVerification === null ||
+              supplierVerification.verificationStatus !== "verified" ||
+              !supplierVerification.hasActiveSubmission
+            ) {
+              logDenied("free_request.create.supplier_unverified", {
+                listingId: listing.id,
+                verificationStatus:
+                  supplierVerification?.verificationStatus ?? "unsubmitted",
+              });
+
+              throw new DomainError({
+                code: "FORBIDDEN",
+                httpStatus: HTTP_FORBIDDEN,
+                safeMessage:
+                  "Barang dari Pemasok yang belum terverifikasi tidak menerima permintaan.",
+              });
+            }
+
+            const now = deps.now();
+            const expiryCutoff = new Date(
+              now.getTime() -
+                REQUEST_EXPIRY_DAYS * SECONDS_PER_DAY * MS_PER_SECOND,
+            );
+
+            await unitOfWork.expirePendingRequests({
+              requesterUserId: actor.userId,
+              listingId: listing.id,
+              cutoff: expiryCutoff,
+              expiredAt: now,
             });
-          }
 
-          const requesterProfile = await unitOfWork.loadRequesterProfile(
-            actor.userId,
-          );
-
-          if (
-            requesterProfile === null ||
-            !isRequesterProfileCompleteForRequest(requesterProfile)
-          ) {
-            throw createProfileIncompleteError();
-          }
-
-          if (listing.listingType !== "free") {
-            throw new DomainError({
-              code: "INVALID_STATE_TRANSITION",
-              httpStatus: HTTP_CONFLICT,
-              safeMessage:
-                "Permintaan hanya dapat diajukan pada barang gratis.",
-            });
-          }
-
-          if (listing.status === "closed") {
-            throw new DomainError({
-              code: "INVALID_STATE_TRANSITION",
-              httpStatus: HTTP_CONFLICT,
-              safeMessage:
-                "Barang sudah ditutup dan tidak menerima permintaan baru.",
-            });
-          }
-
-          if (listing.status === "out_of_stock") {
-            throw new DomainError({
-              code: "INVALID_STATE_TRANSITION",
-              httpStatus: HTTP_CONFLICT,
-              safeMessage: "Barang sedang tidak menerima permintaan baru.",
-            });
-          }
-
-          if (
-            listing.stockQuantity <= 0 ||
-            input.quantity > listing.stockQuantity
-          ) {
-            throw new DomainError({
-              code: "STOCK_INSUFFICIENT",
-              httpStatus: HTTP_CONFLICT,
-              safeMessage:
-                "Stok barang tidak mencukupi untuk jumlah permintaan ini.",
-            });
-          }
-
-          const supplierVerification =
-            await unitOfWork.findSupplierVerification(listing.supplierUserId);
-
-          if (
-            supplierVerification === null ||
-            supplierVerification.verificationStatus !== "verified" ||
-            !supplierVerification.hasActiveSubmission
-          ) {
-            throw new DomainError({
-              code: "FORBIDDEN",
-              httpStatus: HTTP_FORBIDDEN,
-              safeMessage:
-                "Barang dari Pemasok yang belum terverifikasi tidak menerima permintaan.",
-            });
-          }
-
-          const now = deps.now();
-          const expiryCutoff = new Date(
-            now.getTime() -
-              REQUEST_EXPIRY_DAYS * SECONDS_PER_DAY * MS_PER_SECOND,
-          );
-
-          await unitOfWork.expirePendingRequests({
-            requesterUserId: actor.userId,
-            listingId: listing.id,
-            cutoff: expiryCutoff,
-            expiredAt: now,
-          });
-
-          // Return business rejections instead of throwing inside the
-          // transaction. This lets valid expiry transitions commit even when
-          // the new request is denied by a quota or cooldown.
-          const pendingForPair = await unitOfWork.countPendingForPair(
-            actor.userId,
-            listing.id,
-          );
-
-          if (pendingForPair > 0) {
-            return {
-              ok: false as const,
-              error: createQuotaExceededError(
-                "Anda sudah memiliki permintaan Menunggu untuk barang ini.",
-              ),
-            };
-          }
-
-          const pendingForRequester = await unitOfWork.countPendingForRequester(
-            actor.userId,
-          );
-
-          if (pendingForRequester >= MAX_PENDING_PER_REQUESTER) {
-            return {
-              ok: false as const,
-              error: createQuotaExceededError(
-                "Maksimal 5 permintaan Menunggu dapat dimiliki sekaligus.",
-              ),
-            };
-          }
-
-          const pendingForListing = await unitOfWork.countPendingForListing(
-            listing.id,
-          );
-
-          if (pendingForListing >= MAX_PENDING_PER_LISTING) {
-            return {
-              ok: false as const,
-              error: createQuotaExceededError(
-                "Barang ini sudah mencapai batas 20 permintaan Menunggu.",
-              ),
-            };
-          }
-
-          const lastCancellation =
-            await unitOfWork.findLatestRequesterCancellation(
+            // Return business rejections instead of throwing inside the
+            // transaction. This lets valid expiry transitions commit even when
+            // the new request is denied by a quota or cooldown.
+            const pendingForPair = await unitOfWork.countPendingForPair(
               actor.userId,
               listing.id,
             );
 
-          if (lastCancellation !== null) {
-            const elapsedMs =
-              now.getTime() - lastCancellation.cancelledAt.getTime();
-            const cooldownMs =
-              REQUESTER_CANCEL_COOLDOWN_SECONDS * MS_PER_SECOND;
-            const remainingMs = cooldownMs - elapsedMs;
-
-            if (remainingMs > 0) {
-              return {
-                ok: false as const,
-                error: new DomainError({
-                  code: "COOLDOWN_ACTIVE",
-                  httpStatus: HTTP_TOO_MANY_REQUESTS,
-                  safeMessage:
-                    "Tunggu 10 menit setelah membatalkan permintaan sebelum mengajukan kembali pada barang ini.",
-                  retryAfterSeconds: Math.max(
-                    1,
-                    Math.ceil(remainingMs / MS_PER_SECOND),
-                  ),
-                }),
-              };
+            if (pendingForPair > 0) {
+              return rejectTransaction(
+                "free_request.create.duplicate_pending_pair",
+                { listingId: listing.id },
+                createQuotaExceededError(
+                  "Anda sudah memiliki permintaan Menunggu untuk barang ini.",
+                ),
+              );
             }
-          }
 
-          const expiresAt = new Date(
-            now.getTime() +
-              REQUEST_EXPIRY_DAYS * SECONDS_PER_DAY * MS_PER_SECOND,
-          );
+            const pendingForRequester =
+              await unitOfWork.countPendingForRequester(actor.userId);
 
-          const created = await unitOfWork.createPendingRequest({
-            listing,
-            requesterUserId: actor.userId,
-            requesterProfile,
-            quantity: input.quantity,
-            note: normalizedNote === "" ? null : normalizedNote,
-            createdAt: now,
-            expiresAt,
-          });
+            if (pendingForRequester >= MAX_PENDING_PER_REQUESTER) {
+              return rejectTransaction(
+                "free_request.create.requester_quota_exceeded",
+                {
+                  listingId: listing.id,
+                  pendingCount: pendingForRequester,
+                },
+                createQuotaExceededError(
+                  "Maksimal 5 permintaan Menunggu dapat dimiliki sekaligus.",
+                ),
+              );
+            }
 
-          return { ok: true as const, data: created };
-        },
-      );
+            const pendingForListing = await unitOfWork.countPendingForListing(
+              listing.id,
+            );
+
+            if (pendingForListing >= MAX_PENDING_PER_LISTING) {
+              return rejectTransaction(
+                "free_request.create.listing_quota_exceeded",
+                {
+                  listingId: listing.id,
+                  pendingCount: pendingForListing,
+                },
+                createQuotaExceededError(
+                  "Barang ini sudah mencapai batas 20 permintaan Menunggu.",
+                ),
+              );
+            }
+
+            const lastCancellation =
+              await unitOfWork.findLatestRequesterCancellation(
+                actor.userId,
+                listing.id,
+              );
+
+            if (lastCancellation !== null) {
+              const elapsedMs =
+                now.getTime() - lastCancellation.cancelledAt.getTime();
+              const cooldownMs =
+                REQUESTER_CANCEL_COOLDOWN_SECONDS * MS_PER_SECOND;
+              const remainingMs = cooldownMs - elapsedMs;
+
+              if (remainingMs > 0) {
+                const retryAfterSeconds = Math.max(
+                  1,
+                  Math.ceil(remainingMs / MS_PER_SECOND),
+                );
+
+                return rejectTransaction(
+                  "free_request.create.cooldown_active",
+                  {
+                    listingId: listing.id,
+                    retryAfterSeconds,
+                  },
+                  new DomainError({
+                    code: "COOLDOWN_ACTIVE",
+                    httpStatus: HTTP_UNPROCESSABLE_ENTITY,
+                    safeMessage:
+                      "Tunggu 10 menit setelah membatalkan permintaan sebelum mengajukan kembali pada barang ini.",
+                    retryAfterSeconds,
+                  }),
+                );
+              }
+            }
+
+            const expiresAt = new Date(
+              now.getTime() +
+                REQUEST_EXPIRY_DAYS * SECONDS_PER_DAY * MS_PER_SECOND,
+            );
+
+            const created = await unitOfWork.createPendingRequest({
+              listing,
+              requesterUserId: actor.userId,
+              requesterProfile,
+              quantity: input.quantity,
+              note: normalizedNote === "" ? null : normalizedNote,
+              createdAt: now,
+              expiresAt,
+            });
+
+            return { ok: true as const, data: created };
+          },
+        );
 
       if (!transactionResult.ok) {
+        logDenied(transactionResult.event, transactionResult.details);
         throw transactionResult.error;
       }
 
@@ -510,15 +685,18 @@ export const createFreeRequestService = (
         },
       });
 
-      // Notification aggregation is intentionally left to US504. The
-      // successful transaction result is the integration point for that task.
       return created;
     } catch (error) {
       if (error instanceof DomainError) {
         throw error;
       }
 
-      if (isUniqueConstraintError(error)) {
+      if (isPendingPairUniqueConstraintError(error)) {
+        logDenied("free_request.create.duplicate_pending_pair", {
+          listingId: listingIdResult.data,
+          viaConstraint: true,
+        });
+
         throw createQuotaExceededError(
           "Permintaan Menunggu untuk barang ini sudah ada.",
         );
