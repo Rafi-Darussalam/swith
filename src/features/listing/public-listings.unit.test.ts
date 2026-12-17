@@ -98,6 +98,15 @@ describe("getPublicListings", () => {
       publicListingsQuerySchema.parse({ cursor: "not-a-cursor" }),
     ).toThrow();
 
+    queryMocks.findPublicListings.mockResolvedValueOnce({
+      listings: [],
+      hasNextPage: true,
+      nextCursorPosition: {
+        id: "00000000-0000-4000-8000-000000000001",
+        createdAt: "2026-12-17T07:17:30.123456Z",
+      },
+    });
+
     const firstPage = await getPublicListings({
       ...defaultQuery(),
       q: "kardus",

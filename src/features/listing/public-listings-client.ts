@@ -3,9 +3,13 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 
-import type { ListingCategory, ListingType } from "@/generated/prisma/enums";
 import { ApiClientError, toApiClientError } from "@/lib/api-client";
 import { LISTING_CATEGORIES } from "@/shared/schemas/listing";
+import {
+  listingKeys,
+  regionKeys,
+  type PublicListingsFilters,
+} from "@/features/listing/public-listing-keys";
 
 const PUBLIC_LISTING_TYPES = ["paid", "free"] as const;
 const BUSINESS_TYPES = ["pabrik", "toko", "bengkel", "lainnya"] as const;
@@ -59,67 +63,6 @@ export type PublicListingsResponse = z.infer<
   typeof publicListingsResponseSchema
 >;
 export type PublicRegion = z.infer<typeof regionsResponseSchema>["data"][number];
-
-export interface PublicListingsFilters {
-  q?: string;
-  category?: ListingCategory;
-  type?: ListingType;
-  regencyId?: string;
-  districtId?: string;
-  limit: 20;
-  sort: "newest";
-}
-
-export interface PublicListingsFilterInput {
-  q?: string;
-  category?: string;
-  listingTypes?: string[];
-  regencyId?: string;
-  districtId?: string;
-}
-
-export const DEFAULT_PUBLIC_LISTINGS_FILTERS: PublicListingsFilters = {
-  limit: 20,
-  sort: "newest",
-};
-
-export const normalizePublicListingsFilters = (
-  input: PublicListingsFilterInput,
-): PublicListingsFilters => {
-  const query = input.q?.trim();
-  const listingTypes = input.listingTypes ?? [];
-  const type =
-    listingTypes.length === 1 &&
-    (listingTypes[0] === "paid" || listingTypes[0] === "free")
-      ? listingTypes[0]
-      : undefined;
-
-  return {
-    q: query === "" ? undefined : query,
-    category:
-      input.category !== undefined &&
-      LISTING_CATEGORIES.includes(
-        input.category as (typeof LISTING_CATEGORIES)[number],
-      )
-        ? (input.category as ListingCategory)
-        : undefined,
-    type: type as ListingType | undefined,
-    regencyId: input.regencyId || undefined,
-    districtId: input.districtId || undefined,
-    limit: 20,
-    sort: "newest",
-  };
-};
-
-export const listingKeys = {
-  all: ["listings"] as const,
-  infinite: (filters: PublicListingsFilters) =>
-    ["listings", "infinite", filters] as const,
-};
-
-export const regionKeys = {
-  all: ["regions"] as const,
-};
 
 const parseResponse = async <T,>(
   response: Response,

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { BadgeCheck, PackageOpen } from "lucide-react";
 import Link from "next/link";
 
@@ -59,11 +60,13 @@ export const ListingCard = ({
         <div className="relative mb-3 sm:mb-4">
           <div className="bg-muted relative flex h-[140px] items-center justify-center overflow-hidden rounded-lg sm:h-[180px] md:h-[220px]">
             {imageUrl ? (
-              <img
+              <Image
                 src={imageUrl}
                 alt={name}
-                loading="lazy"
-                className="h-full w-full object-cover"
+                fill
+                sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 50vw"
+                unoptimized
+                className="object-cover"
               />
             ) : (
               <div

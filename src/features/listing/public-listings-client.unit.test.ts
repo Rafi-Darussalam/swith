@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { fetchPublicListings } from "./public-listings-client";
 import {
-  fetchPublicListings,
   listingKeys,
   normalizePublicListingsFilters,
-} from "./public-listings-client";
+} from "./public-listing-keys";
 
 describe("public listings client", () => {
   beforeEach(() => {
