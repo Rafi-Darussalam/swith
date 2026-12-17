@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  AlertCircle,
-  Loader2,
-  PackageOpen,
-  RefreshCw,
-  SearchX,
-} from "lucide-react";
+import { AlertCircle, PackageOpen, RefreshCw, SearchX } from "lucide-react";
 import * as React from "react";
 
 import {
@@ -65,20 +59,34 @@ const countActiveFilters = (filters: CatalogFilterState) =>
   (filters.regencyId ? 1 : 0) +
   (filters.districtId ? 1 : 0);
 
-const LoadingGrid = () => (
-  <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3 lg:gap-5">
-    {Array.from({ length: 6 }, (_, index) => (
+const ListingSkeletonCards = ({ count = 6 }: { count?: number }) => (
+  <>
+    {Array.from({ length: count }, (_, index) => (
       <div
         key={index}
-        className="border-border flex flex-col gap-3 rounded-xl border p-3 sm:p-4"
+        className="border-border flex flex-col gap-3 rounded-lg border p-3 sm:p-4 md:p-5"
       >
-        <Skeleton className="h-[140px] w-full rounded-lg sm:h-[180px]" />
-        <Skeleton className="h-4 w-2/3" />
-        <Skeleton className="h-5 w-full" />
-        <Skeleton className="h-4 w-1/2" />
-        <Skeleton className="h-9 w-full" />
+        <Skeleton
+          shape="block"
+          className="h-[140px] w-full rounded-lg sm:h-[180px] md:h-[220px]"
+        />
+        <Skeleton shape="line" width="66%" height={16} />
+        <Skeleton shape="line" width="100%" height={20} />
+        <Skeleton shape="line" width="50%" height={16} />
+        <Skeleton
+          shape="block"
+          width="100%"
+          height={36}
+          className="rounded-md"
+        />
       </div>
     ))}
+  </>
+);
+
+const LoadingGrid = () => (
+  <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3 lg:gap-5">
+    <ListingSkeletonCards count={6} />
   </div>
 );
 
@@ -92,7 +100,19 @@ export const PublicListingsCatalog = () => {
     React.useState<CatalogFilterState>(EMPTY_FILTERS);
   const [mobileDraft, setMobileDraft] =
     React.useState<CatalogFilterState>(EMPTY_FILTERS);
+  const [isScrolled, setIsScrolled] = React.useState(false);
   const sentinelRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 8);
+    };
+
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
   const nextPageRequestRef = React.useRef(false);
 
   React.useEffect(() => {
@@ -227,12 +247,7 @@ export const PublicListingsCatalog = () => {
         nextPageRequestRef.current = false;
       }
     },
-    [
-      fetchNextPage,
-      hasNextPage,
-      isFetchingNextPage,
-      isFetchNextPageError,
-    ],
+    [fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError],
   );
 
   React.useEffect(() => {
@@ -269,229 +284,210 @@ export const PublicListingsCatalog = () => {
   const handleResetFilters = () => setFilters(EMPTY_FILTERS);
   const handleResetMobileDraft = () => setMobileDraft(EMPTY_FILTERS);
 
-  if (listingsQuery.isPending && listingsQuery.data === undefined) {
-    return (
-      <main
-        className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 pt-4 pb-24 md:px-6 md:py-6 lg:px-8"
-      >
-        <h1 className="text-lg font-semibold tracking-tight">Katalog</h1>
-        <LoadingGrid />
-      </main>
-    );
-  }
-
-  if (listingsQuery.isError && listingsQuery.data === undefined) {
-    return (
-      <main
-        className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 pt-4 pb-24 md:px-6 md:py-6 lg:px-8"
-      >
-        <h1 className="text-lg font-semibold tracking-tight">Katalog</h1>
-        <Alert variant="destructive">
-          <AlertCircle />
-          <AlertTitle>Listing gagal dimuat</AlertTitle>
-          <AlertDescription>{listingsQuery.error.message}</AlertDescription>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => void listingsQuery.refetch()}
-          >
-            <RefreshCw aria-hidden="true" />
-            Coba lagi
-          </Button>
-        </Alert>
-      </main>
-    );
-  }
-
   const catalogEmpty = listings.length === 0;
 
   return (
-    <main
-      className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 pt-4 pb-24 md:px-6 md:py-6 lg:px-8"
-    >
-      <div className="flex items-center gap-2">
-        <SearchInput
-          value={searchInput}
-          onValueChange={setSearchInput}
-          placeholder="Cari barang atau deskripsi..."
-          aria-label="Cari listing"
-          maxLength={100}
-          isLoading={
-            searchInput.trim() !== appliedSearch ||
-            (listingsQuery.isFetching && !listingsQuery.isFetchingNextPage)
-          }
-          className="flex-1"
-        />
-        <MobileFilterSheet
-          groups={mobileFilterGroups}
-          onReset={handleResetMobileDraft}
-          onOpenChange={(open) => {
-            if (open) {
-              setMobileDraft(filters);
+    <main className="flex w-full flex-col gap-6 pb-24 md:pb-6">
+      <div
+        className={
+          isScrolled
+            ? "bg-background border-border sticky top-14 z-30 w-full border-b transition-colors"
+            : "sticky top-14 z-30 w-full bg-transparent transition-colors"
+        }
+      >
+        <div className="mx-auto flex w-full max-w-7xl items-center gap-2 px-4 py-3 md:px-6 lg:px-8">
+          <SearchInput
+            value={searchInput}
+            onValueChange={setSearchInput}
+            placeholder="Cari barang atau deskripsi..."
+            aria-label="Cari listing"
+            maxLength={100}
+            isLoading={
+              searchInput.trim() !== appliedSearch ||
+              (listingsQuery.isFetching && !listingsQuery.isFetchingNextPage)
             }
-          }}
-          onApply={() => setFilters(mobileDraft)}
-          activeCount={countActiveFilters(mobileDraft)}
-          className="shrink-0 md:hidden"
-        />
-        <FilterDropdown
-          groups={desktopFilterGroups}
-          onReset={handleResetFilters}
-          activeCount={activeFilterCount}
-          className="hidden shrink-0 md:inline-flex"
-        />
+            className="flex-1"
+          />
+          <MobileFilterSheet
+            groups={mobileFilterGroups}
+            onReset={handleResetMobileDraft}
+            onOpenChange={(open) => {
+              if (open) {
+                setMobileDraft(filters);
+              }
+            }}
+            onApply={() => setFilters(mobileDraft)}
+            activeCount={countActiveFilters(mobileDraft)}
+            isLoading={regionsQuery.isPending}
+            isError={regionsQuery.isError}
+            errorMessage={regionsQuery.error?.message}
+            onRetry={() => void regionsQuery.refetch()}
+            className="shrink-0 md:hidden"
+          />
+          <FilterDropdown
+            groups={desktopFilterGroups}
+            onReset={handleResetFilters}
+            activeCount={activeFilterCount}
+            isLoading={regionsQuery.isPending}
+            isError={regionsQuery.isError}
+            errorMessage={regionsQuery.error?.message}
+            onRetry={() => void regionsQuery.refetch()}
+            className="hidden shrink-0 md:inline-flex"
+          />
+        </div>
       </div>
 
-      {regionsQuery.isError && (
-        <Alert variant="destructive">
-          <AlertCircle />
-          <AlertTitle>Filter wilayah tidak tersedia</AlertTitle>
-          <AlertDescription>{regionsQuery.error.message}</AlertDescription>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => void regionsQuery.refetch()}
-          >
-            Coba lagi
-          </Button>
-        </Alert>
-      )}
-
-      <section className="flex flex-col gap-3">
+      <section className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 md:px-6 lg:px-8">
         <div className="flex items-center justify-between gap-3">
           <h1 className="text-lg font-semibold tracking-tight">Katalog</h1>
-          <span className="text-muted-foreground text-xs">
-            {listings.length} item ditampilkan
-          </span>
         </div>
 
-        {listingsQuery.isRefetchError && (
+        {listingsQuery.isPending && listingsQuery.data === undefined ? (
+          <LoadingGrid />
+        ) : listingsQuery.isError && listingsQuery.data === undefined ? (
           <Alert variant="destructive">
-            <AlertCircle />
-            <AlertTitle>Pembaruan gagal</AlertTitle>
-            <AlertDescription>
-              Data yang sudah dimuat tetap tersedia.{" "}
-              {listingsQuery.error.message}
-            </AlertDescription>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => void listingsQuery.refetch()}
-            >
-              Coba lagi
-            </Button>
-          </Alert>
-        )}
-
-        {catalogEmpty ? (
-          <Empty className="border border-solid">
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                {hasActiveFilters ? <SearchX /> : <PackageOpen />}
-              </EmptyMedia>
-              <EmptyTitle>
-                {hasActiveFilters
-                  ? "Tidak ada hasil yang cocok"
-                  : "Belum ada listing tersedia"}
-              </EmptyTitle>
-              <EmptyDescription>
-                {hasActiveFilters
-                  ? "Coba ubah kata kunci atau reset filter yang aktif."
-                  : "Listing publik akan muncul di sini saat tersedia."}
-              </EmptyDescription>
-            </EmptyHeader>
-            {hasActiveFilters && (
-              <EmptyContent>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setSearchInput("");
-                    setAppliedSearch("");
-                    handleResetFilters();
-                  }}
-                >
-                  Reset pencarian &amp; filter
-                </Button>
-              </EmptyContent>
-            )}
-          </Empty>
-        ) : (
-          <div
-            className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3 lg:gap-5"
-          >
-            {listings.map((item) => (
-              <ListingCard
-                key={item.id}
-                id={item.id}
-                href={`/listings/${item.id}`}
-                name={item.title}
-                category={categoryLabel(item.category)}
-                listingType={item.listingType}
-                pricePerUnit={item.pricePerUnit ?? undefined}
-                unit={item.unit}
-                stock={item.stockQuantity}
-                city={item.location.regencyName}
-                district={item.location.districtName}
-                imageUrl={item.thumbnailUrl}
-                isVerifiedSupplier={item.supplier.isVerified}
-              />
-            ))}
-          </div>
-        )}
-
-        {!catalogEmpty && listingsQuery.isFetchingNextPage && (
-          <div
-            className="text-muted-foreground flex items-center justify-center gap-2 py-5 text-sm"
-            role="status"
-          >
-            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-            Memuat listing berikutnya...
-          </div>
-        )}
-
-        {!catalogEmpty && listingsQuery.isFetchNextPageError && (
-          <Alert variant="destructive">
-            <AlertCircle />
-            <AlertTitle>Gagal memuat listing berikutnya</AlertTitle>
-            <AlertDescription>
-              {listingsQuery.error.message}
-            </AlertDescription>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => void handleLoadNextPage(true)}
-            >
-              Coba muat lagi
-            </Button>
-          </Alert>
-        )}
-
-        {listingsQuery.hasNextPage && !listingsQuery.isFetchNextPageError && (
-          <>
-            <div ref={sentinelRef} aria-hidden="true" className="h-px w-full" />
-            <div className="flex justify-center">
+            <AlertCircle className="size-4" />
+            <AlertTitle>Gagal memuat listing</AlertTitle>
+            <AlertDescription className="flex items-center justify-between gap-4">
+              <span>{listingsQuery.error.message}</span>
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => void handleLoadNextPage()}
-                disabled={listingsQuery.isFetchingNextPage}
+                size="sm"
+                onClick={() => void listingsQuery.refetch()}
               >
-                Muat lebih banyak
+                <RefreshCw className="size-3.5" aria-hidden="true" />
+                <span>Coba lagi</span>
               </Button>
-            </div>
-          </>
-        )}
+            </AlertDescription>
+          </Alert>
+        ) : (
+          <>
+            {listingsQuery.isRefetchError && (
+              <Alert variant="destructive">
+                <AlertCircle className="size-4" />
+                <AlertTitle>Pembaruan gagal</AlertTitle>
+                <AlertDescription className="flex items-center justify-between gap-4">
+                  <span>
+                    Data yang sudah dimuat tetap tersedia.{" "}
+                    {listingsQuery.error.message}
+                  </span>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => void listingsQuery.refetch()}
+                  >
+                    Coba lagi
+                  </Button>
+                </AlertDescription>
+              </Alert>
+            )}
 
-        {!listingsQuery.hasNextPage && !catalogEmpty && (
-          <p className="text-muted-foreground py-5 text-center text-xs">
-            Semua listing sudah ditampilkan.
-          </p>
+            {catalogEmpty ? (
+              <Empty className="border border-solid">
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    {hasActiveFilters ? <SearchX /> : <PackageOpen />}
+                  </EmptyMedia>
+                  <EmptyTitle>
+                    {hasActiveFilters
+                      ? "Tidak ada hasil yang cocok"
+                      : "Belum ada listing tersedia"}
+                  </EmptyTitle>
+                  <EmptyDescription>
+                    {hasActiveFilters
+                      ? "Coba ubah kata kunci atau reset filter yang aktif."
+                      : "Listing publik akan muncul di sini saat tersedia."}
+                  </EmptyDescription>
+                </EmptyHeader>
+                {hasActiveFilters && (
+                  <EmptyContent>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setSearchInput("");
+                        setAppliedSearch("");
+                        handleResetFilters();
+                      }}
+                    >
+                      Reset pencarian &amp; filter
+                    </Button>
+                  </EmptyContent>
+                )}
+              </Empty>
+            ) : (
+              <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3 lg:gap-5">
+                {listings.map((item) => (
+                  <ListingCard
+                    key={item.id}
+                    id={item.id}
+                    href={`/listings/${item.id}`}
+                    name={item.title}
+                    category={categoryLabel(item.category)}
+                    listingType={item.listingType}
+                    pricePerUnit={item.pricePerUnit ?? undefined}
+                    unit={item.unit}
+                    stock={item.stockQuantity}
+                    city={item.location.regencyName}
+                    district={item.location.districtName}
+                    imageUrl={item.thumbnailUrl}
+                    isVerifiedSupplier={item.supplier.isVerified}
+                  />
+                ))}
+                {listingsQuery.isFetchingNextPage && (
+                  <ListingSkeletonCards count={3} />
+                )}
+              </div>
+            )}
+
+            {!catalogEmpty && listingsQuery.isFetchNextPageError && (
+              <Alert variant="destructive">
+                <AlertCircle />
+                <AlertTitle>Gagal memuat listing berikutnya</AlertTitle>
+                <AlertDescription>
+                  {listingsQuery.error.message}
+                </AlertDescription>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void handleLoadNextPage(true)}
+                >
+                  Coba muat lagi
+                </Button>
+              </Alert>
+            )}
+
+            {listingsQuery.hasNextPage &&
+              !listingsQuery.isFetchNextPageError && (
+                <>
+                  <div
+                    ref={sentinelRef}
+                    aria-hidden="true"
+                    className="h-px w-full"
+                  />
+                  <div className="flex justify-center">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => void handleLoadNextPage()}
+                      disabled={listingsQuery.isFetchingNextPage}
+                    >
+                      Muat lebih banyak
+                    </Button>
+                  </div>
+                </>
+              )}
+
+            {!listingsQuery.hasNextPage && !catalogEmpty && (
+              <p className="text-muted-foreground py-5 text-center text-xs">
+                Semua listing sudah ditampilkan.
+              </p>
+            )}
+          </>
         )}
       </section>
     </main>

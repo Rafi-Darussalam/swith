@@ -76,6 +76,12 @@ export default function ListingsEtalasePage() {
   const [listingTypes, setListingTypes] = React.useState<string[]>([]);
   const [city, setCity] = React.useState("");
   const [district, setDistrict] = React.useState("");
+  const [filterDropdownState, setFilterDropdownState] = React.useState<
+    "default" | "loading" | "error"
+  >("default");
+  const [mobileFilterState, setMobileFilterState] = React.useState<
+    "default" | "loading" | "error"
+  >("default");
   const [resultsState, setResultsState] = React.useState<
     | "success"
     | "loading"
@@ -286,11 +292,33 @@ export default function ListingsEtalasePage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
+            <div className="flex flex-wrap gap-2">
+              {(
+                [
+                  ["default", "Default"],
+                  ["loading", "Loading"],
+                  ["error", "Error"],
+                ] as const
+              ).map(([key, label]) => (
+                <Button
+                  key={key}
+                  type="button"
+                  size="sm"
+                  variant={filterDropdownState === key ? "default" : "outline"}
+                  onClick={() => setFilterDropdownState(key)}
+                >
+                  {label}
+                </Button>
+              ))}
+            </div>
             <div className="flex flex-wrap items-center gap-3">
               <FilterDropdown
                 groups={filterGroups}
                 onReset={handleResetFilters}
                 activeCount={activeFilterCount}
+                isLoading={filterDropdownState === "loading"}
+                isError={filterDropdownState === "error"}
+                onRetry={() => setFilterDropdownState("default")}
               />
             </div>
             <div className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-xs">
@@ -559,12 +587,36 @@ export default function ListingsEtalasePage() {
               pilihan filter, lalu klik Terapkan atau Reset.
             </CardDescription>
           </CardHeader>
-          <CardContent className="flex items-center gap-3">
-            <MobileFilterSheet
-              groups={filterGroups}
-              onReset={handleResetFilters}
-              activeCount={activeFilterCount}
-            />
+          <CardContent className="flex flex-col gap-3">
+            <div className="flex flex-wrap gap-2">
+              {(
+                [
+                  ["default", "Default"],
+                  ["loading", "Loading"],
+                  ["error", "Error"],
+                ] as const
+              ).map(([key, label]) => (
+                <Button
+                  key={key}
+                  type="button"
+                  size="sm"
+                  variant={mobileFilterState === key ? "default" : "outline"}
+                  onClick={() => setMobileFilterState(key)}
+                >
+                  {label}
+                </Button>
+              ))}
+            </div>
+            <div>
+              <MobileFilterSheet
+                groups={filterGroups}
+                onReset={handleResetFilters}
+                activeCount={activeFilterCount}
+                isLoading={mobileFilterState === "loading"}
+                isError={mobileFilterState === "error"}
+                onRetry={() => setMobileFilterState("default")}
+              />
+            </div>
           </CardContent>
         </Card>
       </section>
