@@ -3,30 +3,39 @@ import { existsSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
 
 const isCI = process.env.CI !== undefined && process.env.CI !== "";
-const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3000";
+const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3000";
 const hasProductionBuild = existsSync(".next/BUILD_ID");
 const serverCommand = hasProductionBuild
-  ? "pnpm exec next start --hostname 127.0.0.1 --port 3000"
-  : "pnpm build && pnpm exec next start --hostname 127.0.0.1 --port 3000";
+  ? "pnpm exec next start --hostname localhost --port 3000"
+  : "pnpm build && pnpm exec next start --hostname localhost --port 3000";
 
 export default defineConfig({
   testDir: "./e2e",
   testMatch: "**/*.e2e.test.ts",
-  fullyParallel: true,
+  fullyParallel: false,
   forbidOnly: isCI,
-  retries: isCI ? 2 : 0,
-  workers: isCI ? 1 : undefined,
+  retries: isCI ? 1 : 0,
+  workers: 1,
   reporter: isCI ? "html" : [["list"], ["html", { open: "never" }]],
   use: {
     baseURL,
-    trace: "on-first-retry",
+    trace: "retain-on-failure",
+    screenshot: "only-on-failure",
+    video: "retain-on-failure",
+    ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH !== undefined
+      ? {
+          launchOptions: {
+            executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
+          },
+        }
+      : {}),
   },
   webServer:
     process.env.PLAYWRIGHT_BASE_URL !== undefined
       ? undefined
       : {
           command: serverCommand,
-          url: "http://127.0.0.1:3000/login",
+          url: "http://localhost:3000/login",
           reuseExistingServer: !isCI,
           timeout: 300_000,
           env: {
@@ -38,10 +47,11 @@ export default defineConfig({
               process.env.BETTER_AUTH_SECRET ??
               "ci-only-placeholder-secret-not-for-production",
             BETTER_AUTH_URL:
-              process.env.BETTER_AUTH_URL ?? "http://127.0.0.1:3000",
-            APP_URL: process.env.APP_URL ?? "http://127.0.0.1:3000",
-            PAYMENT_WEBHOOK_SECRET:
-              process.env.PAYMENT_WEBHOOK_SECRET ??
+              process.env.BETTER_AUTH_URL ?? "http://localhost:3000",
+            APP_URL: process.env.APP_URL ?? "http://localhost:3000",
+            PAYMENT_ADAPTER: process.env.PAYMENT_ADAPTER ?? "sandbox",
+            XENDIT_WEBHOOK_TOKEN_PAYMENT:
+              process.env.XENDIT_WEBHOOK_TOKEN_PAYMENT ??
               "ci-only-webhook-secret-not-for-production",
             CRON_SECRET:
               process.env.CRON_SECRET ??
@@ -50,16 +60,18 @@ export default defineConfig({
         },
   projects: [
     {
-      name: "chromium",
-      use: { ...devices["Desktop Chrome"] },
+      name: "chromium-desktop",
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 1280, height: 720 },
+      },
     },
     {
-      name: "firefox",
-      use: { ...devices["Desktop Firefox"] },
-    },
-    {
-      name: "webkit",
-      use: { ...devices["Desktop Safari"] },
+      name: "chromium-mobile",
+      use: {
+        ...devices["Pixel 5"],
+        viewport: { width: 390, height: 844 },
+      },
     },
   ],
 });

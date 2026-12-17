@@ -7,16 +7,13 @@ import { useMemo, useState } from "react";
 import { OrderOne } from "@/components/commercn/orders/order-01";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { toast } from "@/components/ui/toast";
-import { OrderDetailSheet } from "@/features/order/components/order-detail-sheet";
-import { OrderDisputeSheet } from "@/features/order/components/order-dispute-sheet";
-import type { OrderListItem, OrderStatus } from "@/features/order/dummy-orders";
+import type { OrderCardItem } from "@/features/order/utils/order-ui-utils";
+import type { OrderStatus } from "@/generated/prisma/enums";
 import { cn } from "@/lib/utils";
 
 type StatusFilter = "all" | OrderStatus;
 
 const PAGE_SIZE = 5;
-const AUTO_CONFIRM_MS = 7 * 24 * 60 * 60 * 1000;
 
 const STATUS_TABS: readonly { value: StatusFilter; label: string }[] = [
   { value: "all", label: "Semua" },
@@ -31,17 +28,14 @@ const STATUS_TABS: readonly { value: StatusFilter; label: string }[] = [
 export const OrdersPageClient = ({
   initialOrders,
 }: {
-  initialOrders: OrderListItem[];
+  initialOrders: OrderCardItem[];
 }) => {
-  const [orders, setOrders] = useState(initialOrders);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [page, setPage] = useState(1);
-  const [detailOrderId, setDetailOrderId] = useState<string | null>(null);
-  const [disputeOrderId, setDisputeOrderId] = useState<string | null>(null);
 
   const counts = useMemo(() => {
     const result: Record<StatusFilter, number> = {
-      all: orders.length,
+      all: initialOrders.length,
       pending_payment: 0,
       paid: 0,
       disputed: 0,
@@ -50,98 +44,25 @@ export const OrdersPageClient = ({
       cancelled: 0,
     };
 
-    for (const order of orders) {
+    for (const order of initialOrders) {
       result[order.status] += 1;
     }
 
     return result;
-  }, [orders]);
+  }, [initialOrders]);
 
   const visibleOrders = useMemo(
     () =>
       statusFilter === "all"
-        ? orders
-        : orders.filter((order) => order.status === statusFilter),
-    [orders, statusFilter],
+        ? initialOrders
+        : initialOrders.filter((order) => order.status === statusFilter),
+    [initialOrders, statusFilter],
   );
 
   const totalPages = Math.max(1, Math.ceil(visibleOrders.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
   const start = (safePage - 1) * PAGE_SIZE;
   const pageItems = visibleOrders.slice(start, start + PAGE_SIZE);
-
-  const updateOrder = (
-    id: string,
-    updater: (item: OrderListItem) => OrderListItem,
-  ) => {
-    setOrders((prev) =>
-      prev.map((item) => (item.id === id ? updater(item) : item)),
-    );
-  };
-
-  const handlePay = (target: OrderListItem) => {
-    updateOrder(target.id, (item) => ({
-      ...item,
-      status: "paid",
-      autoConfirmAt: new Date(Date.now() + AUTO_CONFIRM_MS).toISOString(),
-      supplierWhatsapp: item.supplierWhatsapp ?? "081290001122",
-    }));
-    toast.add({
-      title: "Pembayaran dikonfirmasi",
-      description: `Dana ${target.orderCode} tertahan di escrow dan kontak pemasok terbuka.`,
-      type: "success",
-    });
-  };
-
-  const handleCancel = (target: OrderListItem) => {
-    updateOrder(target.id, (item) => ({
-      ...item,
-      status: "cancelled",
-      cancelledAt: new Date().toISOString(),
-      cancelReason: "Dibatalkan secara manual oleh peminta.",
-      supplierWhatsapp: undefined,
-    }));
-    toast.add({
-      title: "Pesanan dibatalkan",
-      description: `${target.orderCode} dibatalkan dan stok barang dikembalikan.`,
-      type: "info",
-    });
-  };
-
-  const handleConfirmReceipt = (target: OrderListItem) => {
-    const now = new Date().toISOString();
-
-    updateOrder(target.id, (item) => ({
-      ...item,
-      status: "completed",
-      completedAt: now,
-      settlement: { type: "payout", status: "succeeded", settledAt: now },
-    }));
-    toast.add({
-      title: "Barang dikonfirmasi diterima",
-      description: `Dana ${target.orderCode} dilepas ke ${target.supplierName}.`,
-      type: "success",
-    });
-  };
-
-  const handleSubmitDispute = (target: OrderListItem, reason: string) => {
-    updateOrder(target.id, (item) => ({
-      ...item,
-      status: "disputed",
-      autoConfirmAt: undefined,
-      dispute: { reason, createdAt: new Date().toISOString() },
-    }));
-    setDisputeOrderId(null);
-    toast.add({
-      title: "Laporan masalah dikirim",
-      description: `Dana ${target.orderCode} ditahan sementara hingga keputusan Admin.`,
-      type: "info",
-    });
-  };
-
-  const detailOrder = orders.find((item) => item.id === detailOrderId) ?? null;
-  const disputeOrder =
-    orders.find((item) => item.id === disputeOrderId) ?? null;
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pt-4 pb-28 md:px-6 md:pt-8 md:pb-12">
@@ -239,18 +160,7 @@ export const OrdersPageClient = ({
           <ul className="space-y-4">
             {pageItems.map((order) => (
               <li key={order.id}>
-                <OrderOne
-                  order={order}
-                  onPay={handlePay}
-                  onCancel={handleCancel}
-                  onConfirmReceipt={handleConfirmReceipt}
-                  onReportIssue={(selected) => {
-                    setDisputeOrderId(selected.id);
-                  }}
-                  onViewDetail={(selected) => {
-                    setDetailOrderId(selected.id);
-                  }}
-                />
+                <OrderOne order={order} />
               </li>
             ))}
           </ul>
@@ -292,25 +202,6 @@ export const OrdersPageClient = ({
           </div>
         ) : null}
       </div>
-
-      <OrderDetailSheet
-        order={detailOrder}
-        onOpenChange={(open) => {
-          if (!open) {
-            setDetailOrderId(null);
-          }
-        }}
-      />
-
-      <OrderDisputeSheet
-        order={disputeOrder}
-        onOpenChange={(open) => {
-          if (!open) {
-            setDisputeOrderId(null);
-          }
-        }}
-        onSubmitDispute={handleSubmitDispute}
-      />
     </div>
   );
 };

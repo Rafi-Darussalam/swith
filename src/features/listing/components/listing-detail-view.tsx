@@ -1,19 +1,17 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, ArrowLeft, ChevronRight, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 
 import { ProductDetailOne } from "@/components/commercn/product-details/product-detail-01";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
-import {
-  CATEGORY_LABELS,
-  formatRupiah,
-} from "@/features/explore/dummy-listings";
+import { CATEGORY_LABELS } from "@/features/explore/dummy-listings";
 import { hasActiveExploreReturnState } from "@/features/explore/explore-scroll";
 import { fetchPublicListingDetail } from "@/features/explore/queries/fetchers";
 import { exploreQueryKeys } from "@/features/explore/queries/keys";
@@ -22,12 +20,26 @@ import {
   type ExploreListingDetail,
   formatLocationLabel,
 } from "@/features/listing/listing-detail-utils";
+import {
+  OrderConfirmationDialog,
+  type OrderCreateErrorState,
+} from "@/features/order/components/checkout/order-confirmation-dialog";
+import { fetchCurrentUserMe } from "@/features/order/queries/fetchers";
+import { useCreateOrder } from "@/features/order/queries/hooks";
 import { ApiClientError } from "@/lib/api-client";
 
 interface ListingDetailViewProps {
   listingId: string;
   initialDetail?: ExploreListingDetail | null;
   initialStatus?: "ready" | "not_found" | "fetch";
+}
+
+interface PreOrderGuardNotice {
+  title: string;
+  message: string;
+  actionLabel?: string;
+  actionHref?: string;
+  canRetry?: boolean;
 }
 
 const NOT_FOUND_MESSAGE = "Barang tidak ditemukan atau sudah tidak tersedia.";
@@ -62,13 +74,25 @@ export const ListingDetailView = ({
   initialStatus = "fetch",
 }: ListingDetailViewProps) => {
   const router = useRouter();
+  const queryClient = useQueryClient();
+  const createOrderMutation = useCreateOrder();
   const shouldFetchClient = initialStatus === "fetch" && initialDetail === null;
+
+  const [isCheckingAccount, setIsCheckingAccount] = useState(false);
+  const [preOrderNotice, setPreOrderNotice] =
+    useState<PreOrderGuardNotice | null>(null);
+  const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
+  const [pendingQuantity, setPendingQuantity] = useState(1);
+  const [confirmedUnitPrice, setConfirmedUnitPrice] = useState<number>(0);
+  const [orderErrorState, setOrderErrorState] =
+    useState<OrderCreateErrorState | null>(null);
 
   const detailQuery = useQuery({
     queryKey: exploreQueryKeys.listings.detail(listingId),
     queryFn: ({ signal }) => fetchPublicListingDetail(listingId, signal),
-    enabled: shouldFetchClient,
+    enabled: shouldFetchClient || initialStatus === "ready",
     initialData: initialDetail ?? undefined,
+    staleTime: 30_000,
   });
 
   const detail = detailQuery.data ?? initialDetail;
@@ -94,6 +118,69 @@ export const ListingDetailView = ({
     router.push("/");
   };
 
+  const startPaidOrderFlow = async (
+    item: ExploreListingDetail,
+    quantity: number,
+  ) => {
+    if (isCheckingAccount || createOrderMutation.isPending) {
+      return;
+    }
+
+    setPendingQuantity(quantity);
+    setPreOrderNotice(null);
+    setOrderErrorState(null);
+    setIsCheckingAccount(true);
+
+    try {
+      const me = await fetchCurrentUserMe();
+
+      if (me.role !== "peminta") {
+        setPreOrderNotice({
+          title: "Akun bukan Peminta",
+          message:
+            "Hanya pengguna dengan peran Peminta yang dapat membuat pesanan berbayar.",
+        });
+
+        return;
+      }
+
+      if (me.isProfileComplete !== true) {
+        setPreOrderNotice({
+          title: "Profil Peminta belum lengkap",
+          message:
+            "Lengkapi nama, wilayah, dan nomor WhatsApp pada profil Peminta terlebih dahulu sebelum membuat pesanan.",
+          actionLabel: "Lengkapi Profil",
+          actionHref: "/profile",
+        });
+
+        return;
+      }
+
+      setPendingQuantity(quantity);
+      setConfirmedUnitPrice(item.pricePerUnit ?? 0);
+      setConfirmDialogOpen(true);
+    } catch (error) {
+      if (error instanceof ApiClientError && error.status === 401) {
+        router.push(
+          `/login?callbackUrl=${encodeURIComponent(`/listings/${item.id}`)}`,
+        );
+
+        return;
+      }
+
+      setPreOrderNotice({
+        title: "Gagal memeriksa status akun",
+        message:
+          error instanceof Error
+            ? error.message
+            : "Tidak dapat terhubung ke server. Periksa koneksi Anda.",
+        canRetry: true,
+      });
+    } finally {
+      setIsCheckingAccount(false);
+    }
+  };
+
   const handlePrimaryAction = (
     item: ExploreListingDetail,
     quantity: number,
@@ -110,21 +197,72 @@ export const ListingDetailView = ({
       return;
     }
 
-    const total = (item.pricePerUnit ?? 0) * quantity;
-
-    toast.add({
-      title: "Ringkasan pembelian disiapkan",
-      description: `${quantity} ${item.unit} · Estimasi ${formatRupiah(total)}`,
-      type: "success",
-    });
+    void startPaidOrderFlow(item, quantity);
   };
 
-  const handleAddToCart = (item: ExploreListingDetail, quantity: number) => {
-    toast.add({
-      title: "Ditambahkan ke keranjang",
-      description: `${item.title} (${quantity} ${item.unit})`,
-      type: "success",
-    });
+  const handleConfirmCreateOrder = async () => {
+    if (detail === null || createOrderMutation.isPending) {
+      return;
+    }
+
+    setOrderErrorState(null);
+
+    try {
+      const result = await createOrderMutation.mutateAsync({
+        listingId: detail.id,
+        quantity: pendingQuantity,
+        expectedUnitPrice: confirmedUnitPrice,
+      });
+
+      if (!result.ok) {
+        const rawUpdatedPrice = result.error.details?.currentUnitPrice;
+        const updatedUnitPrice =
+          typeof rawUpdatedPrice === "number" &&
+          Number.isFinite(rawUpdatedPrice)
+            ? rawUpdatedPrice
+            : undefined;
+
+        if (
+          result.error.code === "PRICE_CHANGED" &&
+          updatedUnitPrice !== undefined
+        ) {
+          setConfirmedUnitPrice(updatedUnitPrice);
+          await queryClient.invalidateQueries({
+            queryKey: exploreQueryKeys.listings.detail(detail.id),
+          });
+        }
+
+        if (result.error.code === "STOCK_INSUFFICIENT") {
+          await detailQuery.refetch();
+        }
+
+        if (result.error.code === "UNAUTHENTICATED") {
+          router.push(
+            `/login?callbackUrl=${encodeURIComponent(`/listings/${detail.id}`)}`,
+          );
+
+          return;
+        }
+
+        setOrderErrorState({
+          code: result.error.code,
+          message: result.error.message,
+          updatedUnitPrice,
+        });
+
+        return;
+      }
+
+      setConfirmDialogOpen(false);
+      router.push(`/orders/${result.data.id}`);
+    } catch {
+      setOrderErrorState({
+        code: "NETWORK_ERROR",
+        message:
+          "Koneksi terputus saat membuat pesanan. Periksa internet Anda lalu coba lagi.",
+        isNetworkError: true,
+      });
+    }
   };
 
   let mainContent: React.ReactNode = null;
@@ -172,36 +310,104 @@ export const ListingDetailView = ({
     );
   } else if (detail !== null) {
     mainContent = (
-      <ProductDetailOne
-        title={detail.title}
-        categoryLabel={CATEGORY_LABELS[detail.category]}
-        categoryHref={
-          detail.category === "bahan_sisa_makanan"
-            ? "/"
-            : `/?category=${detail.category}`
-        }
-        description={detail.description}
-        listingType={detail.listingType}
-        pricePerUnit={detail.pricePerUnit}
-        stockQuantity={detail.stockQuantity}
-        unit={detail.unit}
-        locationLabel={formatLocationLabel(
-          detail.location.districtName,
-          detail.location.regencyName,
-        )}
-        photos={detail.photos}
-        supplier={{
-          businessName: detail.supplier.businessName,
-          businessTypeLabel: BUSINESS_TYPE_LABELS[detail.supplier.businessType],
-          locationLabel: formatLocationLabel(
-            detail.supplier.districtName,
-            detail.supplier.regencyName,
-          ),
-          isVerified: detail.supplier.isVerified,
-        }}
-        onPrimaryAction={(quantity) => handlePrimaryAction(detail, quantity)}
-        onAddToCart={(quantity) => handleAddToCart(detail, quantity)}
-      />
+      <>
+        {preOrderNotice !== null ? (
+          <Alert variant="destructive">
+            <AlertCircle className="size-4" aria-hidden="true" />
+            <AlertTitle>{preOrderNotice.title}</AlertTitle>
+            <AlertDescription className="mt-1 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <span>{preOrderNotice.message}</span>
+              <div className="flex shrink-0 flex-wrap gap-2">
+                {preOrderNotice.actionHref !== undefined &&
+                preOrderNotice.actionLabel !== undefined ? (
+                  <Link
+                    href={preOrderNotice.actionHref}
+                    className={buttonVariants({
+                      size: "sm",
+                      variant: "outline",
+                    })}
+                  >
+                    {preOrderNotice.actionLabel}
+                  </Link>
+                ) : null}
+                {preOrderNotice.canRetry === true ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      void startPaidOrderFlow(detail, pendingQuantity);
+                    }}
+                  >
+                    <RotateCcw className="size-3.5" aria-hidden="true" />
+                    <span>Coba lagi</span>
+                  </Button>
+                ) : null}
+              </div>
+            </AlertDescription>
+          </Alert>
+        ) : null}
+
+        <ProductDetailOne
+          title={detail.title}
+          categoryLabel={CATEGORY_LABELS[detail.category]}
+          categoryHref={
+            detail.category === "bahan_sisa_makanan"
+              ? "/"
+              : `/?category=${detail.category}`
+          }
+          description={detail.description}
+          listingType={detail.listingType}
+          pricePerUnit={detail.pricePerUnit}
+          stockQuantity={detail.stockQuantity}
+          unit={detail.unit}
+          locationLabel={formatLocationLabel(
+            detail.location.districtName,
+            detail.location.regencyName,
+          )}
+          photos={detail.photos}
+          supplier={{
+            businessName: detail.supplier.businessName,
+            businessTypeLabel:
+              BUSINESS_TYPE_LABELS[detail.supplier.businessType],
+            locationLabel: formatLocationLabel(
+              detail.supplier.districtName,
+              detail.supplier.regencyName,
+            ),
+            isVerified: detail.supplier.isVerified,
+          }}
+          isPrimaryActionPending={
+            isCheckingAccount || createOrderMutation.isPending
+          }
+          onPrimaryAction={(quantity) => handlePrimaryAction(detail, quantity)}
+        />
+
+        {detail.listingType === "paid" && detail.pricePerUnit !== null ? (
+          <OrderConfirmationDialog
+            open={confirmDialogOpen}
+            onOpenChange={(nextOpen) => {
+              setConfirmDialogOpen(nextOpen);
+
+              if (!nextOpen) {
+                setOrderErrorState(null);
+              }
+            }}
+            listing={detail}
+            quantity={pendingQuantity}
+            confirmedUnitPrice={confirmedUnitPrice}
+            isSubmitting={createOrderMutation.isPending}
+            errorState={orderErrorState}
+            onConfirm={() => {
+              void handleConfirmCreateOrder();
+            }}
+            onRefreshListing={() => {
+              void detailQuery.refetch();
+              setConfirmDialogOpen(false);
+              setOrderErrorState(null);
+            }}
+          />
+        ) : null}
+      </>
     );
   }
 

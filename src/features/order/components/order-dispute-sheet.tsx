@@ -13,15 +13,15 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
-import type { OrderListItem } from "@/features/order/dummy-orders";
+import type { OrderCardItem } from "@/features/order/utils/order-ui-utils";
 
 const MIN_LENGTH = 10;
 const MAX_LENGTH = 500;
 
 interface OrderDisputeSheetProps {
-  order: OrderListItem | null;
+  order: OrderCardItem | null;
   onOpenChange: (open: boolean) => void;
-  onSubmitDispute: (order: OrderListItem, reason: string) => void;
+  onSubmitDispute: (order: OrderCardItem, reason: string) => void;
 }
 
 export const OrderDisputeSheet = ({

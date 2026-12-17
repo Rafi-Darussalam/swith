@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 
+import { Skeleton } from "@/components/ui/skeleton";
 import { OrderDetailView } from "@/features/order/components/order-detail-view";
 import { auth } from "@/lib/auth";
 import { DomainError } from "@/lib/errors";
@@ -10,6 +11,23 @@ import { prisma } from "@/lib/prisma";
 import { getOrderDetail } from "@/modules/order/order-lifecycle-service";
 
 const orderIdSchema = z.uuid();
+
+const OrderDetailFallback = () => (
+  <div className="space-y-6">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="space-y-2">
+        <Skeleton className="h-4 w-28" />
+        <Skeleton className="h-8 w-64" />
+      </div>
+      <div className="flex gap-2">
+        <Skeleton className="h-6 w-36 rounded-full" />
+        <Skeleton className="h-8 w-32 rounded-md" />
+      </div>
+    </div>
+    <Skeleton className="h-56 w-full rounded-xl" />
+    <Skeleton className="h-28 w-full rounded-xl" />
+  </div>
+);
 
 const OrderDetailContent = async ({
   params,
@@ -74,13 +92,7 @@ export default function OrderDetailPage({
 }) {
   return (
     <div className="mx-auto w-full max-w-4xl px-4 pt-4 pb-28 md:px-6 md:pt-8 md:pb-12">
-      <Suspense
-        fallback={
-          <div className="text-muted-foreground text-sm">
-            Memuat detail pesanan...
-          </div>
-        }
-      >
+      <Suspense fallback={<OrderDetailFallback />}>
         <OrderDetailContent params={params} />
       </Suspense>
     </div>

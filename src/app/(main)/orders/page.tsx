@@ -3,15 +3,12 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
+import { Skeleton } from "@/components/ui/skeleton";
 import { OrdersPageClient } from "@/features/order/components/orders-page-client";
-import {
-  DUMMY_ORDERS,
-  type OrderListItem,
-} from "@/features/order/dummy-orders";
+import { toOrderCardItem } from "@/features/order/utils/order-ui-utils";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { listRequesterOrders } from "@/modules/order/order-lifecycle-service";
-import type { RequesterOrderListItem } from "@/modules/order/order-schema";
 
 export const metadata: Metadata = {
   title: "Pesanan Saya | Swith",
@@ -19,39 +16,19 @@ export const metadata: Metadata = {
     "Pantau pembayaran escrow, konfirmasi penerimaan barang, dan riwayat transaksi Anda di Swith.",
 };
 
-const toOrderListItem = (order: RequesterOrderListItem): OrderListItem => ({
-  id: order.id,
-  orderCode: order.orderCode,
-  listingTitle: order.listingTitleSnapshot,
-  listingUnit: order.listingUnitSnapshot,
-  quantity: order.quantity,
-  unitPrice: order.unitPriceSnapshot,
-  totalAmount: order.totalAmount,
-  supplierName: "Pemasok Swith",
-  supplierLocation: "Indonesia",
-  supplierVerified: true,
-  status: order.status,
-  createdAt: order.createdAt,
-  paymentExpiresAt: order.paymentExpiresAt,
-  autoConfirmAt: order.autoConfirmAt ?? undefined,
-  completedAt: order.completedAt ?? undefined,
-  cancelledAt: order.cancelledAt ?? undefined,
-  settlement:
-    order.settlementStatus !== null
-      ? {
-          type: order.status === "refunded" ? "refund" : "payout",
-          status: order.settlementStatus,
-        }
-      : undefined,
-  dispute:
-    order.disputeDecision !== null
-      ? {
-          reason: "Laporan masalah pesanan",
-          createdAt: order.createdAt,
-          decision: order.disputeDecision,
-        }
-      : undefined,
-});
+const OrdersPageFallback = () => (
+  <div className="mx-auto w-full max-w-7xl space-y-6 px-4 pt-4 pb-28 md:px-6 md:pt-8 md:pb-12">
+    <div className="space-y-2">
+      <Skeleton className="h-7 w-44" />
+      <Skeleton className="h-4 w-80 max-w-full" />
+    </div>
+    <Skeleton className="h-10 w-full" />
+    <div className="space-y-4">
+      <Skeleton className="h-48 w-full rounded-xl" />
+      <Skeleton className="h-48 w-full rounded-xl" />
+    </div>
+  </div>
+);
 
 const RequesterOrdersContent = async () => {
   const session = await auth.api.getSession({ headers: await headers() });
@@ -82,21 +59,14 @@ const RequesterOrdersContent = async () => {
     { page: 1, limit: 30 },
   );
 
-  const initialOrders =
-    result.data.length > 0 ? result.data.map(toOrderListItem) : DUMMY_ORDERS;
+  const initialOrders = result.data.map(toOrderCardItem);
 
   return <OrdersPageClient initialOrders={initialOrders} />;
 };
 
 export default function OrdersPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="text-muted-foreground mx-auto w-full max-w-5xl px-4 py-8 text-sm md:px-6">
-          Memuat daftar pesanan...
-        </div>
-      }
-    >
+    <Suspense fallback={<OrdersPageFallback />}>
       <RequesterOrdersContent />
     </Suspense>
   );
