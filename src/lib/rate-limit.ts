@@ -128,6 +128,19 @@ export const createRateLimiter = (deps: RateLimiterDependencies) => {
           Math.ceil(remainingMs / MS_PER_SECOND),
         );
 
+        logEvent({
+          component: "rate-limit",
+          actorId: input.actorId,
+          event: "rate_limit.exceeded",
+          outcome: "denied",
+          requestId: input.requestId,
+          details: {
+            key: input.key,
+            limit: input.limit,
+            retryAfterSeconds,
+          },
+        });
+
         return {
           allowed: false,
           unavailable: false,

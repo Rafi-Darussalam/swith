@@ -301,3 +301,158 @@ type ActionResult<T> =
   "ok": true
 }
 ```
+
+### 2.11 Mengajukan Permintaan Barang Gratis (`createFreeRequestAction` — Server Action, `US-501`, `SR-044`, `SR-049`, `SR-053`)
+
+**Input mentah (`z.input<typeof createFreeRequestSchema>`):**
+
+```json
+{
+  "listingId": "0193d8b4-7c2a-7b10-9e4f-1a2b3c4d5e6f",
+  "quantity": "12",
+  "note": "Untuk kebutuhan produksi"
+}
+```
+
+- **Aturan validasi & transformasi (`z.strictObject`):**
+  - `listingId`: string UUID valid.
+  - `quantity`: dikirim sebagai string digit ASCII (`/^[0-9]+$/`, ditolak bila berupa angka JSON langsung, `0`, negatif, desimal, notasi `1e3`, atau digit non-ASCII) lalu ditransformasikan oleh Zod menjadi `number` bilangan bulat aman (`1..1_000_000`).
+  - `note`: string opsional; di-trim oleh Zod. Jika kosong (`""` atau spasi saja) disimpan sebagai `null`, jika terisi harus sepanjang `2..300` karakter dan diperlakukan sebagai teks biasa (`SR-029`).
+  - Properti tambahan di luar `listingId`, `quantity`, dan `note` ditolak (`VALIDATION_ERROR`).
+
+**Return (`ActionResult<FreeRequestOutput>` — Sukses):**
+
+```json
+{
+  "ok": true,
+  "data": {
+    "id": "0193d920-5555-7000-8000-998877665544",
+    "listingId": "0193d8b4-7c2a-7b10-9e4f-1a2b3c4d5e6f",
+    "quantity": 12,
+    "note": "Untuk kebutuhan produksi",
+    "status": "pending",
+    "expiresAt": "2026-12-31T04:00:00Z",
+    "createdAt": "2026-12-17T04:00:00Z"
+  }
+}
+```
+
+**Return (`ActionResult` — Error Kontrak, konsisten dengan [004-error-handling.md](./004-error-handling.md)):**
+
+- **`VALIDATION_ERROR` (status ekuivalen `400`):**
+  ```json
+  {
+    "ok": false,
+    "error": {
+      "code": "VALIDATION_ERROR",
+      "message": "Jumlah harus berupa digit ASCII tanpa tanda, spasi, atau pecahan",
+      "fieldErrors": {
+        "quantity": [
+          "Jumlah harus berupa digit ASCII tanpa tanda, spasi, atau pecahan"
+        ]
+      }
+    }
+  }
+  ```
+- **`UNAUTHENTICATED` (`401`):**
+  ```json
+  {
+    "ok": false,
+    "error": {
+      "code": "UNAUTHENTICATED",
+      "message": "Silakan login terlebih dahulu."
+    }
+  }
+  ```
+- **`FORBIDDEN` (`403` — peran bukan `peminta` atau Pemasok belum terverifikasi):**
+  ```json
+  {
+    "ok": false,
+    "error": {
+      "code": "FORBIDDEN",
+      "message": "Barang dari Pemasok yang belum terverifikasi tidak menerima permintaan."
+    }
+  }
+  ```
+- **`PROFILE_INCOMPLETE` (`403`):**
+  ```json
+  {
+    "ok": false,
+    "error": {
+      "code": "PROFILE_INCOMPLETE",
+      "message": "Lengkapi profil Peminta sebelum mengajukan permintaan barang gratis."
+    }
+  }
+  ```
+- **`NOT_FOUND` (`404`):**
+  ```json
+  {
+    "ok": false,
+    "error": {
+      "code": "NOT_FOUND",
+      "message": "Barang tidak ditemukan."
+    }
+  }
+  ```
+- **`INVALID_STATE_TRANSITION` (`409` — listing berbayar, `closed`, atau `out_of_stock`):**
+  ```json
+  {
+    "ok": false,
+    "error": {
+      "code": "INVALID_STATE_TRANSITION",
+      "message": "Permintaan hanya dapat diajukan pada barang gratis."
+    }
+  }
+  ```
+- **`STOCK_INSUFFICIENT` (`409`):**
+  ```json
+  {
+    "ok": false,
+    "error": {
+      "code": "STOCK_INSUFFICIENT",
+      "message": "Stok barang tidak mencukupi untuk jumlah permintaan ini."
+    }
+  }
+  ```
+- **`QUOTA_EXCEEDED` (`422` — permintaan `pending` duplikat per pasangan, batas 5/Peminta, atau batas 20/barang):**
+  ```json
+  {
+    "ok": false,
+    "error": {
+      "code": "QUOTA_EXCEEDED",
+      "message": "Maksimal 5 permintaan Menunggu dapat dimiliki sekaligus."
+    }
+  }
+  ```
+- **`COOLDOWN_ACTIVE` (`422` — jeda 10 menit pasca pembatalan Peminta):**
+  ```json
+  {
+    "ok": false,
+    "error": {
+      "code": "COOLDOWN_ACTIVE",
+      "message": "Tunggu 10 menit setelah membatalkan permintaan sebelum mengajukan kembali pada barang ini.",
+      "retryAfterSeconds": 600
+    }
+  }
+  ```
+- **`RATE_LIMITED` (`429` — batas laju terlampaui atau penyimpanan rate limit tidak tersedia):**
+  ```json
+  {
+    "ok": false,
+    "error": {
+      "code": "RATE_LIMITED",
+      "message": "Batas pengajuan tercapai. Silakan coba lagi setelah beberapa saat.",
+      "retryAfterSeconds": 600
+    }
+  }
+  ```
+- **`INTERNAL_ERROR` (`500`):**
+  ```json
+  {
+    "ok": false,
+    "error": {
+      "code": "INTERNAL_ERROR",
+      "message": "Permintaan barang gratis belum dapat dibuat. Silakan coba lagi."
+    }
+  }
+  ```

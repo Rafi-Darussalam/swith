@@ -27,6 +27,9 @@ const TERMINAL_STATUS_LISTING_IDS = Array.from({ length: 3 }, () =>
 );
 const PAIR_LISTING_ID = randomUUID();
 const ACCOUNT_QUOTA_LISTING_IDS = Array.from({ length: 6 }, () => randomUUID());
+const NOTIFICATION_LISTING_ID = randomUUID();
+const NOTIFICATION_CONCURRENT_LISTING_ID = randomUUID();
+const NOTIFICATION_ROLLBACK_LISTING_ID = randomUUID();
 const SUPPLIER_SUBMISSION_ID = randomUUID();
 const RATE_LIMIT_BUCKET_KEYS = REQUESTER_USER_IDS.map(
   (userId) => `free-request:create:user:${hashIdentifier(userId)}`,
@@ -147,6 +150,18 @@ describe("Free Request creation (integration, US501)", () => {
         `Free request account quota ${index + 1}`,
       );
     }
+    await createFreeListing(
+      NOTIFICATION_LISTING_ID,
+      "Free request notification aggregation",
+    );
+    await createFreeListing(
+      NOTIFICATION_CONCURRENT_LISTING_ID,
+      "Free request concurrent notification",
+    );
+    await createFreeListing(
+      NOTIFICATION_ROLLBACK_LISTING_ID,
+      "Free request notification rollback",
+    );
 
     await prisma.rateLimitBucket.deleteMany({
       where: { bucketKey: { in: RATE_LIMIT_BUCKET_KEYS } },
@@ -163,7 +178,14 @@ describe("Free Request creation (integration, US501)", () => {
       ...TERMINAL_STATUS_LISTING_IDS,
       PAIR_LISTING_ID,
       ...ACCOUNT_QUOTA_LISTING_IDS,
+      NOTIFICATION_LISTING_ID,
+      NOTIFICATION_CONCURRENT_LISTING_ID,
+      NOTIFICATION_ROLLBACK_LISTING_ID,
     ];
+
+    await prisma.notification.deleteMany({
+      where: { recipientUserId: SUPPLIER_USER_ID },
+    });
 
     await prisma.freeRequestStatusHistory.deleteMany({
       where: {
@@ -645,5 +667,213 @@ describe("Free Request creation (integration, US501)", () => {
         "fr-cooldown-different-listing",
       ),
     ).resolves.toMatchObject({ status: "pending" });
+  });
+
+  it("creates, aggregates, and respects read state for incoming supplier notifications (US501, US504)", async () => {
+    const prisma = getTestPrisma();
+    const requesterOne = REQUESTER_USER_IDS[7];
+    const requesterTwo = REQUESTER_USER_IDS[8];
+    const requesterThree = REQUESTER_USER_IDS[9];
+
+    if (
+      requesterOne === undefined ||
+      requesterTwo === undefined ||
+      requesterThree === undefined
+    ) {
+      throw new Error("Requester fixtures are missing");
+    }
+
+    await freeRequestService.createFreeRequest(
+      { userId: requesterOne, role: "peminta" },
+      { listingId: NOTIFICATION_LISTING_ID, quantity: 1 },
+      "fr-notif-1",
+    );
+
+    const firstNotifications = await prisma.notification.findMany({
+      where: {
+        recipientUserId: SUPPLIER_USER_ID,
+        entityId: NOTIFICATION_LISTING_ID,
+      },
+      orderBy: { createdAt: "asc" },
+    });
+
+    expect(firstNotifications).toHaveLength(1);
+    const firstNotification = firstNotifications[0];
+
+    expect(firstNotification).toMatchObject({
+      recipientUserId: SUPPLIER_USER_ID,
+      category: "free_request_incoming",
+      entityType: "listing",
+      entityId: NOTIFICATION_LISTING_ID,
+      aggregatedCount: 1,
+      isRead: false,
+    });
+    expect(firstNotification?.body).not.toContain("6281234567890");
+    expect(firstNotification?.body).not.toContain("UMKM Requester");
+
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    await freeRequestService.createFreeRequest(
+      { userId: requesterTwo, role: "peminta" },
+      { listingId: NOTIFICATION_LISTING_ID, quantity: 1 },
+      "fr-notif-2",
+    );
+
+    const aggregatedNotifications = await prisma.notification.findMany({
+      where: {
+        recipientUserId: SUPPLIER_USER_ID,
+        entityId: NOTIFICATION_LISTING_ID,
+      },
+    });
+
+    expect(aggregatedNotifications).toHaveLength(1);
+    expect(aggregatedNotifications[0]?.aggregatedCount).toBe(2);
+    expect(
+      aggregatedNotifications[0]?.updatedAt.getTime(),
+    ).toBeGreaterThanOrEqual(firstNotification?.updatedAt.getTime() ?? 0);
+
+    await prisma.notification.update({
+      where: { id: aggregatedNotifications[0]?.id },
+      data: { isRead: true, readAt: new Date() },
+    });
+
+    await freeRequestService.createFreeRequest(
+      { userId: requesterThree, role: "peminta" },
+      { listingId: NOTIFICATION_LISTING_ID, quantity: 1 },
+      "fr-notif-3",
+    );
+
+    const afterReadNotifications = await prisma.notification.findMany({
+      where: {
+        recipientUserId: SUPPLIER_USER_ID,
+        entityId: NOTIFICATION_LISTING_ID,
+      },
+      orderBy: { createdAt: "asc" },
+    });
+
+    expect(afterReadNotifications).toHaveLength(2);
+    expect(afterReadNotifications[0]?.isRead).toBe(true);
+    expect(afterReadNotifications[0]?.aggregatedCount).toBe(2);
+    expect(afterReadNotifications[1]?.isRead).toBe(false);
+    expect(afterReadNotifications[1]?.aggregatedCount).toBe(1);
+
+    await expect(
+      freeRequestService.createFreeRequest(
+        { userId: requesterThree, role: "peminta" },
+        { listingId: NOTIFICATION_LISTING_ID, quantity: 1 },
+        "fr-notif-4-failed-duplicate",
+      ),
+    ).rejects.toMatchObject({ code: "QUOTA_EXCEEDED", httpStatus: 422 });
+
+    const afterFailureNotifications = await prisma.notification.findMany({
+      where: {
+        recipientUserId: SUPPLIER_USER_ID,
+        entityId: NOTIFICATION_LISTING_ID,
+      },
+      orderBy: { createdAt: "asc" },
+    });
+
+    expect(afterFailureNotifications).toHaveLength(2);
+    expect(afterFailureNotifications[1]?.aggregatedCount).toBe(1);
+  });
+
+  it("aggregates concurrent incoming requests into one unread notification row", async () => {
+    const prisma = getTestPrisma();
+    const requesterOne = REQUESTER_USER_IDS[10];
+    const requesterTwo = REQUESTER_USER_IDS[11];
+
+    if (requesterOne === undefined || requesterTwo === undefined) {
+      throw new Error("Requester fixtures are missing");
+    }
+
+    const results = await Promise.all([
+      freeRequestService.createFreeRequest(
+        { userId: requesterOne, role: "peminta" },
+        { listingId: NOTIFICATION_CONCURRENT_LISTING_ID, quantity: 1 },
+        "fr-notif-conc-1",
+      ),
+      freeRequestService.createFreeRequest(
+        { userId: requesterTwo, role: "peminta" },
+        { listingId: NOTIFICATION_CONCURRENT_LISTING_ID, quantity: 1 },
+        "fr-notif-conc-2",
+      ),
+    ]);
+
+    expect(results).toHaveLength(2);
+
+    const notifications = await prisma.notification.findMany({
+      where: {
+        recipientUserId: SUPPLIER_USER_ID,
+        entityId: NOTIFICATION_CONCURRENT_LISTING_ID,
+        isRead: false,
+      },
+    });
+
+    expect(notifications).toHaveLength(1);
+    expect(notifications[0]?.aggregatedCount).toBe(2);
+  });
+
+  it("rolls back the entire free-request transaction if writing the notification fails", async () => {
+    const prisma = getTestPrisma();
+    const requesterUserId = REQUESTER_USER_IDS[12];
+
+    if (requesterUserId === undefined) {
+      throw new Error("Requester fixture is missing");
+    }
+
+    const fnName = `fail_notif_${RUN_TAG.replace(/-/gu, "_")}`;
+    const triggerName = `trg_${fnName}`;
+
+    await prisma.$executeRawUnsafe(`
+      CREATE OR REPLACE FUNCTION "${fnName}"()
+      RETURNS trigger AS $$
+      BEGIN
+        IF NEW.entity_id = '${NOTIFICATION_ROLLBACK_LISTING_ID}'::uuid THEN
+          RAISE EXCEPTION 'Simulated notification write failure';
+        END IF;
+        RETURN NEW;
+      END;
+      $$ LANGUAGE plpgsql;
+    `);
+    await prisma.$executeRawUnsafe(`
+      CREATE TRIGGER "${triggerName}"
+      BEFORE INSERT ON "notifications"
+      FOR EACH ROW
+      EXECUTE FUNCTION "${fnName}"();
+    `);
+
+    try {
+      await expect(
+        freeRequestService.createFreeRequest(
+          { userId: requesterUserId, role: "peminta" },
+          { listingId: NOTIFICATION_ROLLBACK_LISTING_ID, quantity: 1 },
+          "fr-notif-rollback",
+        ),
+      ).rejects.toMatchObject({ code: "INTERNAL_ERROR", httpStatus: 500 });
+
+      const [requestsCount, historiesCount, notificationsCount] =
+        await Promise.all([
+          prisma.freeRequest.count({
+            where: { listingId: NOTIFICATION_ROLLBACK_LISTING_ID },
+          }),
+          prisma.freeRequestStatusHistory.count({
+            where: {
+              freeRequest: { listingId: NOTIFICATION_ROLLBACK_LISTING_ID },
+            },
+          }),
+          prisma.notification.count({
+            where: { entityId: NOTIFICATION_ROLLBACK_LISTING_ID },
+          }),
+        ]);
+
+      expect(requestsCount).toBe(0);
+      expect(historiesCount).toBe(0);
+      expect(notificationsCount).toBe(0);
+    } finally {
+      await prisma.$executeRawUnsafe(
+        `DROP TRIGGER IF EXISTS "${triggerName}" ON "notifications"`,
+      );
+      await prisma.$executeRawUnsafe(`DROP FUNCTION IF EXISTS "${fnName}"()`);
+    }
   });
 });

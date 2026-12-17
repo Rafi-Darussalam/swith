@@ -107,10 +107,10 @@ describe("createRateLimiter (unit)", () => {
     });
   });
 
-  it("denies requests once the limit is exceeded", async () => {
+  it("denies requests and logs a denied security event once the limit is exceeded", async () => {
     const currentMs = BASE_TIMESTAMP_MS;
     const store = createInMemoryRateLimitStore(() => currentMs);
-    const { limiter } = createUnitHarness(store, () => currentMs);
+    const { limiter, loggedEvents } = createUnitHarness(store, () => currentMs);
 
     await limiter.checkRateLimit({
       key: "sign-up:ip:beta",
@@ -139,6 +139,20 @@ describe("createRateLimiter (unit)", () => {
     expect(blocked.allowed).toBe(false);
     expect(blocked.unavailable).toBe(false);
     expect(blocked.retryAfterSeconds).toBe(900);
+    expect(loggedEvents).toEqual([
+      {
+        component: "rate-limit",
+        actorId: "ip:beta",
+        event: "rate_limit.exceeded",
+        outcome: "denied",
+        requestId: "req-3",
+        details: {
+          key: "sign-up:ip:beta",
+          limit: 2,
+          retryAfterSeconds: 900,
+        },
+      },
+    ]);
   });
 
   it("resets the bucket after the window expires", async () => {

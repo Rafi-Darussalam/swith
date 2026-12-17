@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { createRateLimiter } from "@/lib/rate-limit";
 import type { LockedFreeRequestListing } from "@/modules/listing";
 import type { RequesterProfileForFreeRequest } from "@/modules/profile";
 
@@ -231,7 +232,7 @@ describe("createFreeRequestService.createFreeRequest (US501)", () => {
     expect(state.events.at(-1)?.event).toBe("free_request.create.succeeded");
   });
 
-  it("checks authorization before rate limiting or database work", async () => {
+  it("checks authorization before rate limiting or database work and logs denials", async () => {
     const { service, state } = createHarness();
 
     await expect(
@@ -239,6 +240,14 @@ describe("createFreeRequestService.createFreeRequest (US501)", () => {
         { userId: "supplier-1", role: "pemasok" },
         VALID_INPUT,
         "request-2",
+      ),
+    ).rejects.toMatchObject({ code: "FORBIDDEN", httpStatus: 403 });
+
+    await expect(
+      service.createFreeRequest(
+        { userId: "admin-1", role: "admin" },
+        VALID_INPUT,
+        "request-2b",
       ),
     ).rejects.toMatchObject({ code: "FORBIDDEN", httpStatus: 403 });
 
@@ -252,9 +261,32 @@ describe("createFreeRequestService.createFreeRequest (US501)", () => {
 
     expect(state.rateLimitInputs).toHaveLength(0);
     expect(state.listingIds).toHaveLength(0);
+    expect(state.events).toEqual([
+      expect.objectContaining({
+        component: "free-request",
+        actorId: "supplier-1",
+        event: "free_request.create.forbidden_role",
+        outcome: "denied",
+        requestId: "request-2",
+      }),
+      expect.objectContaining({
+        component: "free-request",
+        actorId: "admin-1",
+        event: "free_request.create.forbidden_role",
+        outcome: "denied",
+        requestId: "request-2b",
+      }),
+      expect.objectContaining({
+        component: "free-request",
+        actorId: "anonymous",
+        event: "free_request.create.unauthenticated",
+        outcome: "denied",
+        requestId: "request-3",
+      }),
+    ]);
   });
 
-  it("rejects an incomplete requester profile", async () => {
+  it("rejects an incomplete requester profile without leaking whatsapp details", async () => {
     const { service, state } = createHarness({
       requesterProfile: {
         ...REQUESTER_PROFILE,
@@ -268,14 +300,30 @@ describe("createFreeRequestService.createFreeRequest (US501)", () => {
 
     expect(state.expiryCalls).toHaveLength(0);
     expect(state.createCalls).toHaveLength(0);
+    expect(state.events).toContainEqual(
+      expect.objectContaining({
+        event: "free_request.create.profile_incomplete",
+        outcome: "denied",
+        requestId: "request-4",
+      }),
+    );
+    expect(JSON.stringify(state.events)).not.toContain("whatsappNumber");
   });
 
   it("rejects a missing listing", async () => {
-    const { service } = createHarness({ listing: null });
+    const { service, state } = createHarness({ listing: null });
 
     await expect(
       service.createFreeRequest(REQUESTER, VALID_INPUT, "request-5"),
     ).rejects.toMatchObject({ code: "NOT_FOUND", httpStatus: 404 });
+
+    expect(state.events).toContainEqual(
+      expect.objectContaining({
+        event: "free_request.create.listing_not_found",
+        outcome: "denied",
+        requestId: "request-5",
+      }),
+    );
   });
 
   it.each([
@@ -283,36 +331,56 @@ describe("createFreeRequestService.createFreeRequest (US501)", () => {
       label: "a paid listing",
       listing: { ...LISTING, listingType: "paid" as const },
       code: "INVALID_STATE_TRANSITION",
+      httpStatus: 409,
+      event: "free_request.create.listing_not_free",
     },
     {
       label: "a closed listing",
       listing: { ...LISTING, status: "closed" as const },
       code: "INVALID_STATE_TRANSITION",
+      httpStatus: 409,
+      event: "free_request.create.listing_closed",
     },
     {
       label: "an out-of-stock listing",
       listing: { ...LISTING, status: "out_of_stock" as const },
       code: "INVALID_STATE_TRANSITION",
+      httpStatus: 409,
+      event: "free_request.create.listing_out_of_stock",
     },
     {
       label: "a listing with zero stock",
       listing: { ...LISTING, stockQuantity: 0 },
       code: "STOCK_INSUFFICIENT",
+      httpStatus: 409,
+      event: "free_request.create.stock_insufficient",
     },
     {
       label: "a listing with insufficient stock",
       listing: { ...LISTING, stockQuantity: 2 },
       code: "STOCK_INSUFFICIENT",
+      httpStatus: 409,
+      event: "free_request.create.stock_insufficient",
     },
-  ])("rejects $label", async ({ listing, code }) => {
-    const { service, state } = createHarness({ listing });
+  ])(
+    "rejects $label and logs a denied event",
+    async ({ listing, code, httpStatus, event }) => {
+      const { service, state } = createHarness({ listing });
 
-    await expect(
-      service.createFreeRequest(REQUESTER, VALID_INPUT, "request-6"),
-    ).rejects.toMatchObject({ code });
+      await expect(
+        service.createFreeRequest(REQUESTER, VALID_INPUT, "request-6"),
+      ).rejects.toMatchObject({ code, httpStatus });
 
-    expect(state.createCalls).toHaveLength(0);
-  });
+      expect(state.createCalls).toHaveLength(0);
+      expect(state.events).toContainEqual(
+        expect.objectContaining({
+          event,
+          outcome: "denied",
+          requestId: "request-6",
+        }),
+      );
+    },
+  );
 
   it("rejects a listing owned by an unverified supplier", async () => {
     const { service, state } = createHarness({
@@ -327,6 +395,13 @@ describe("createFreeRequestService.createFreeRequest (US501)", () => {
     ).rejects.toMatchObject({ code: "FORBIDDEN", httpStatus: 403 });
 
     expect(state.createCalls).toHaveLength(0);
+    expect(state.events).toContainEqual(
+      expect.objectContaining({
+        event: "free_request.create.supplier_unverified",
+        outcome: "denied",
+        requestId: "request-7",
+      }),
+    );
   });
 
   it("runs expiry before counting pending requests and records its cutoff", async () => {
@@ -353,17 +428,32 @@ describe("createFreeRequestService.createFreeRequest (US501)", () => {
 
     await expect(
       service.createFreeRequest(REQUESTER, VALID_INPUT, "request-9"),
-    ).rejects.toMatchObject({ code: "QUOTA_EXCEEDED", httpStatus: 409 });
+    ).rejects.toMatchObject({ code: "QUOTA_EXCEEDED", httpStatus: 422 });
 
     expect(state.createCalls).toHaveLength(0);
+    expect(state.events).toContainEqual(
+      expect.objectContaining({
+        event: "free_request.create.duplicate_pending_pair",
+        outcome: "denied",
+        requestId: "request-9",
+      }),
+    );
   });
 
   it("enforces the five-pending-requests-per-requester quota", async () => {
-    const { service } = createHarness({ pendingForRequester: 5 });
+    const { service, state } = createHarness({ pendingForRequester: 5 });
 
     await expect(
       service.createFreeRequest(REQUESTER, VALID_INPUT, "request-10"),
-    ).rejects.toMatchObject({ code: "QUOTA_EXCEEDED" });
+    ).rejects.toMatchObject({ code: "QUOTA_EXCEEDED", httpStatus: 422 });
+
+    expect(state.events).toContainEqual(
+      expect.objectContaining({
+        event: "free_request.create.requester_quota_exceeded",
+        outcome: "denied",
+        requestId: "request-10",
+      }),
+    );
   });
 
   it("keeps runtime expiry transitions eligible to commit when a quota blocks creation", async () => {
@@ -373,7 +463,7 @@ describe("createFreeRequestService.createFreeRequest (US501)", () => {
 
     await expect(
       service.createFreeRequest(REQUESTER, VALID_INPUT, "request-10a"),
-    ).rejects.toMatchObject({ code: "QUOTA_EXCEEDED" });
+    ).rejects.toMatchObject({ code: "QUOTA_EXCEEDED", httpStatus: 422 });
 
     expect(state.expiryCalls).toHaveLength(1);
     expect(state.operationOrder.indexOf("expire-pending")).toBeLessThan(
@@ -382,11 +472,19 @@ describe("createFreeRequestService.createFreeRequest (US501)", () => {
   });
 
   it("enforces the twenty-pending-requests-per-listing quota", async () => {
-    const { service } = createHarness({ pendingForListing: 20 });
+    const { service, state } = createHarness({ pendingForListing: 20 });
 
     await expect(
       service.createFreeRequest(REQUESTER, VALID_INPUT, "request-11"),
-    ).rejects.toMatchObject({ code: "QUOTA_EXCEEDED" });
+    ).rejects.toMatchObject({ code: "QUOTA_EXCEEDED", httpStatus: 422 });
+
+    expect(state.events).toContainEqual(
+      expect.objectContaining({
+        event: "free_request.create.listing_quota_exceeded",
+        outcome: "denied",
+        requestId: "request-11",
+      }),
+    );
   });
 
   it("rejects a retry during the ten-minute cancellation cooldown", async () => {
@@ -400,10 +498,18 @@ describe("createFreeRequestService.createFreeRequest (US501)", () => {
       service.createFreeRequest(REQUESTER, VALID_INPUT, "request-12"),
     ).rejects.toMatchObject({
       code: "COOLDOWN_ACTIVE",
+      httpStatus: 422,
       retryAfterSeconds: 60,
     });
 
     expect(state.createCalls).toHaveLength(0);
+    expect(state.events).toContainEqual(
+      expect.objectContaining({
+        event: "free_request.create.cooldown_active",
+        outcome: "denied",
+        requestId: "request-12",
+      }),
+    );
   });
 
   it("allows a retry once the cancellation cooldown has elapsed", async () => {
@@ -448,12 +554,30 @@ describe("createFreeRequestService.createFreeRequest (US501)", () => {
     expect(state.listingIds).toHaveLength(0);
   });
 
-  it("returns retry information when the request rate limit is exceeded", async () => {
+  it("returns retry information and avoids duplicate logs when rate limiter logs exceeded", async () => {
+    const events: Parameters<
+      FreeRequestServiceDependencies["logSecurityEvent"]
+    >[0][] = [];
+
+    const rateLimiter = createRateLimiter({
+      store: {
+        upsertBucket: () => ({
+          hit_count: 11,
+          window_ends_at: new Date(NOW.getTime() + 42 * 1000),
+        }),
+      },
+      logSecurityEvent: (entry) => {
+        events.push(entry);
+      },
+      now: () => NOW.getTime(),
+    });
+
     const { service } = createHarness({
-      rateLimit: {
-        allowed: false,
-        unavailable: false,
-        retryAfterSeconds: 42,
+      dependencyOverrides: {
+        checkRateLimit: rateLimiter.checkRateLimit,
+        logSecurityEvent: (entry) => {
+          events.push(entry);
+        },
       },
     });
 
@@ -461,11 +585,64 @@ describe("createFreeRequestService.createFreeRequest (US501)", () => {
       service.createFreeRequest(REQUESTER, VALID_INPUT, "request-16"),
     ).rejects.toMatchObject({
       code: "RATE_LIMITED",
+      httpStatus: 429,
       retryAfterSeconds: 42,
+    });
+
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({
+      component: "rate-limit",
+      event: "rate_limit.exceeded",
+      outcome: "denied",
+      requestId: "request-16",
     });
   });
 
-  it("fails closed when the rate-limit dependency throws", async () => {
+  it("avoids duplicate error logs when rate-limit storage fails inside createRateLimiter", async () => {
+    const events: Parameters<
+      FreeRequestServiceDependencies["logSecurityEvent"]
+    >[0][] = [];
+
+    const rateLimiter = createRateLimiter({
+      store: {
+        upsertBucket: () => {
+          throw new Error("PostgreSQL connection refused");
+        },
+      },
+      logSecurityEvent: (entry) => {
+        events.push(entry);
+      },
+      now: () => NOW.getTime(),
+    });
+
+    const { service } = createHarness({
+      dependencyOverrides: {
+        checkRateLimit: rateLimiter.checkRateLimit,
+        logSecurityEvent: (entry) => {
+          events.push(entry);
+        },
+      },
+    });
+
+    await expect(
+      service.createFreeRequest(REQUESTER, VALID_INPUT, "request-16b"),
+    ).rejects.toMatchObject({
+      code: "RATE_LIMITED",
+      httpStatus: 429,
+      retryAfterSeconds: 600,
+    });
+
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({
+      component: "rate-limit",
+      event: "rate_limit.check_failed",
+      outcome: "error",
+      requestId: "request-16b",
+    });
+    expect(JSON.stringify(events)).not.toContain("connection refused");
+  });
+
+  it("fails closed and logs an error event when the rate-limit dependency throws", async () => {
     const { service, state } = createHarness({
       dependencyOverrides: {
         checkRateLimit: async () => {
@@ -478,33 +655,140 @@ describe("createFreeRequestService.createFreeRequest (US501)", () => {
       service.createFreeRequest(REQUESTER, VALID_INPUT, "request-16a"),
     ).rejects.toMatchObject({
       code: "RATE_LIMITED",
+      httpStatus: 429,
       retryAfterSeconds: 600,
     });
 
     expect(state.listingIds).toHaveLength(0);
+    expect(state.events).toEqual([
+      expect.objectContaining({
+        component: "free-request",
+        event: "free_request.create.rate_limit_check_failed",
+        outcome: "error",
+        requestId: "request-16a",
+      }),
+    ]);
   });
 
-  it("maps unique-index races into a quota error", async () => {
-    const { service } = createHarness({
+  it("maps the target pending-pair unique index race into QUOTA_EXCEEDED (422)", async () => {
+    const { service: prismaAdapterService, state: prismaState } = createHarness(
+      {
+        unitOfWorkOverrides: {
+          createPendingRequest: async () => {
+            throw Object.assign(new Error("unique constraint"), {
+              code: "P2002",
+              meta: {
+                table: "free_requests",
+                driverAdapterError: {
+                  cause: {
+                    kind: "UniqueConstraintViolation",
+                    constraint: {
+                      index: "uq_free_req_one_pending_per_requester_listing",
+                    },
+                  },
+                },
+              },
+            });
+          },
+        },
+      },
+    );
+
+    await expect(
+      prismaAdapterService.createFreeRequest(
+        REQUESTER,
+        VALID_INPUT,
+        "request-17",
+      ),
+    ).rejects.toMatchObject({ code: "QUOTA_EXCEEDED", httpStatus: 422 });
+
+    expect(prismaState.events).toContainEqual(
+      expect.objectContaining({
+        event: "free_request.create.duplicate_pending_pair",
+        outcome: "denied",
+        requestId: "request-17",
+      }),
+    );
+
+    const { service: pgErrorService } = createHarness({
       unitOfWorkOverrides: {
         createPendingRequest: async () => {
-          throw Object.assign(new Error("unique constraint"), {
-            code: "P2002",
+          throw Object.assign(new Error("duplicate key"), {
+            code: "23505",
+            constraint: "uq_free_req_one_pending_per_requester_listing",
           });
         },
       },
     });
 
     await expect(
-      service.createFreeRequest(REQUESTER, VALID_INPUT, "request-17"),
-    ).rejects.toMatchObject({ code: "QUOTA_EXCEEDED" });
+      pgErrorService.createFreeRequest(REQUESTER, VALID_INPUT, "request-17b"),
+    ).rejects.toMatchObject({ code: "QUOTA_EXCEEDED", httpStatus: 422 });
   });
 
-  it("maps unexpected persistence errors without exposing internals", async () => {
-    const { service } = createHarness({
+  it.each([
+    {
+      label: "another unique constraint on P2002",
+      error: Object.assign(new Error("unique constraint"), {
+        code: "P2002",
+        meta: {
+          table: "notifications",
+          driverAdapterError: {
+            cause: {
+              kind: "UniqueConstraintViolation",
+              constraint: {
+                index: "uq_notif_unread_free_req_per_listing",
+              },
+            },
+          },
+        },
+      }),
+    },
+    {
+      label: "P2002 without metadata",
+      error: Object.assign(new Error("unique constraint"), {
+        code: "P2002",
+      }),
+    },
+    {
+      label: "PostgreSQL 23505 for another constraint",
+      error: Object.assign(new Error("duplicate key"), {
+        code: "23505",
+        constraint: "notifications_dedup_key_key",
+      }),
+    },
+  ])("does not classify $label as QUOTA_EXCEEDED", async ({ error }) => {
+    const { service, state } = createHarness({
+      unitOfWorkOverrides: {
+        createPendingRequest: async () => {
+          throw error;
+        },
+      },
+    });
+
+    await expect(
+      service.createFreeRequest(REQUESTER, VALID_INPUT, "request-17c"),
+    ).rejects.toMatchObject({
+      code: "INTERNAL_ERROR",
+      httpStatus: 500,
+    });
+
+    expect(state.events).toContainEqual(
+      expect.objectContaining({
+        event: "free_request.create.failed",
+        outcome: "error",
+        requestId: "request-17c",
+      }),
+    );
+  });
+
+  it("maps unexpected persistence errors without exposing SQL, passwords, or DB details", async () => {
+    const { service, state } = createHarness({
       unitOfWorkOverrides: {
         countPendingForRequester: async () => {
-          throw new Error("database password and SQL details");
+          throw new Error(
+            "SELECT * FROM free_requests password=secret_db_pass",
+          );
         },
       },
     });
@@ -513,21 +797,32 @@ describe("createFreeRequestService.createFreeRequest (US501)", () => {
       service.createFreeRequest(REQUESTER, VALID_INPUT, "request-18"),
     ).rejects.toMatchObject({
       code: "INTERNAL_ERROR",
+      httpStatus: 500,
       safeMessage:
         "Permintaan barang gratis belum dapat dibuat. Silakan coba lagi.",
     });
+
+    expect(state.events).toContainEqual(
+      expect.objectContaining({
+        event: "free_request.create.failed",
+        outcome: "error",
+        requestId: "request-18",
+      }),
+    );
+    expect(JSON.stringify(state.events)).not.toContain("secret_db_pass");
+    expect(JSON.stringify(state.events)).not.toContain("SELECT *");
   });
 
-  it("validates the input before touching rate-limit or persistence dependencies", async () => {
+  it("validates the input before touching rate-limit or persistence dependencies and omits raw note from logs", async () => {
     const { service, state } = createHarness();
 
     await expect(
       service.createFreeRequest(
         REQUESTER,
-        { ...VALID_INPUT, quantity: 0 },
+        { ...VALID_INPUT, quantity: 0, note: "rahasia-catatan-sensitif" },
         "request-19",
       ),
-    ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+    ).rejects.toMatchObject({ code: "VALIDATION_ERROR", httpStatus: 400 });
 
     await expect(
       service.createFreeRequest(
@@ -535,9 +830,54 @@ describe("createFreeRequestService.createFreeRequest (US501)", () => {
         { ...VALID_INPUT, listingId: "not-a-uuid" },
         "request-20",
       ),
-    ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+    ).rejects.toMatchObject({ code: "VALIDATION_ERROR", httpStatus: 400 });
+
+    await expect(
+      service.createFreeRequest(
+        REQUESTER,
+        { ...VALID_INPUT, quantity: 1_000_001 },
+        "request-21",
+      ),
+    ).rejects.toMatchObject({ code: "VALIDATION_ERROR", httpStatus: 400 });
+
+    await expect(
+      service.createFreeRequest(
+        REQUESTER,
+        { ...VALID_INPUT, note: "A" },
+        "request-22",
+      ),
+    ).rejects.toMatchObject({ code: "VALIDATION_ERROR", httpStatus: 400 });
+
+    await expect(
+      service.createFreeRequest(
+        REQUESTER,
+        { ...VALID_INPUT, note: "A".repeat(301) },
+        "request-23",
+      ),
+    ).rejects.toMatchObject({ code: "VALIDATION_ERROR", httpStatus: 400 });
 
     expect(state.rateLimitInputs).toHaveLength(0);
     expect(state.listingIds).toHaveLength(0);
+    expect(state.events).toHaveLength(5);
+    expect(state.events[0]).toMatchObject({
+      event: "free_request.create.validation_failed",
+      outcome: "denied",
+      requestId: "request-19",
+    });
+    expect(JSON.stringify(state.events)).not.toContain(
+      "rahasia-catatan-sensitif",
+    );
+  });
+
+  it("normalizes whitespace-only notes to null", async () => {
+    const { service, state } = createHarness();
+
+    await service.createFreeRequest(
+      REQUESTER,
+      { ...VALID_INPUT, note: "   " },
+      "request-24",
+    );
+
+    expect(state.createCalls[0]?.note).toBeNull();
   });
 });

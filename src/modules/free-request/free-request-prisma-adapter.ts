@@ -8,6 +8,7 @@ import {
   findSupplierVerificationForFreeRequest,
   lockRequesterProfileForFreeRequest,
 } from "@/modules/profile";
+import { createFreeRequestIncomingNotification } from "@/modules/notification/notification-prisma-adapter";
 
 import { createFreeRequestService } from "./free-request-service";
 import type { FreeRequestCreationUnitOfWork } from "./free-request-service";
@@ -160,8 +161,13 @@ const createPrismaUnitOfWork = (
       },
     });
 
-    // US504 integration point: write/aggregate the supplier incoming-request
-    // notification here, inside this transaction, after request + history.
+    await createFreeRequestIncomingNotification(tx, {
+      recipientUserId: requestListing.supplierUserId,
+      listingId: requestListing.id,
+      listingTitleSnapshot: requestListing.title,
+      createdAt,
+    });
+
     return {
       id: created.id,
       listingId: created.listingId,
