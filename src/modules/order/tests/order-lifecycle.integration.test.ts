@@ -711,14 +711,27 @@ describe("Order Lifecycle US-402..US-406 (PostgreSQL integration)", () => {
 
   it("US-407: lists requester history with ownership, pagination, status filter, ordering, and safe WhatsApp/settlement mapping", async () => {
     const prisma = getTestPrisma();
-    const listing = await createPaidListing({
-      title: "Besi Sisa US407",
-      stockQuantity: 100,
-      pricePerUnit: 5000,
-    });
+    const listings = await Promise.all([
+      createPaidListing({
+        title: "Besi Sisa US407 A",
+        stockQuantity: 100,
+        pricePerUnit: 5000,
+      }),
+      createPaidListing({
+        title: "Besi Sisa US407 B",
+        stockQuantity: 100,
+        pricePerUnit: 5000,
+      }),
+      createPaidListing({
+        title: "Besi Sisa US407 C",
+        stockQuantity: 100,
+        pricePerUnit: 5000,
+      }),
+    ]);
 
     const createdOrders = [];
-    for (let i = 0; i < 3; i += 1) {
+
+    for (const listing of listings) {
       createdOrders.push(
         await orderService.createOrder(
           { userId: REQUESTER_1_ID, role: "peminta" },
@@ -735,6 +748,7 @@ describe("Order Lifecycle US-402..US-406 (PostgreSQL integration)", () => {
       { orderId: toPay.id },
       { gateway: sandbox },
     );
+
     await processPaymentWebhook(
       {
         rawBody: JSON.stringify({ eventId: `evt-407-paid-${RUN_TAG}` }),
@@ -744,6 +758,7 @@ describe("Order Lifecycle US-402..US-406 (PostgreSQL integration)", () => {
           eventType: "payment.succeeded",
           orderId: toPay.id,
           providerReferenceId: pay.providerReferenceId,
+          currency: "IDR",
           amount: 5000,
         },
       },
@@ -761,6 +776,7 @@ describe("Order Lifecycle US-402..US-406 (PostgreSQL integration)", () => {
       { orderId: toRefund.id },
       { gateway: sandbox },
     );
+
     await processPaymentWebhook(
       {
         rawBody: JSON.stringify({ eventId: `evt-407-paid2-${RUN_TAG}` }),
@@ -770,6 +786,7 @@ describe("Order Lifecycle US-402..US-406 (PostgreSQL integration)", () => {
           eventType: "payment.succeeded",
           orderId: toRefund.id,
           providerReferenceId: payRefund.providerReferenceId,
+          currency: "IDR",
           amount: 5000,
         },
       },
