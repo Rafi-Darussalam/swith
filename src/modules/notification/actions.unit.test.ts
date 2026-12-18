@@ -33,6 +33,7 @@ vi.mock("@/lib/prisma", () => ({
 import {
   markAllNotificationsReadAction,
   markNotificationReadAction,
+  markNotificationUnreadAction,
 } from "./actions";
 
 const VALID_NOTIFICATION_ID = "0193d930-7777-7000-8000-1234567890ab";
@@ -191,6 +192,54 @@ describe("markNotificationReadAction (US-408, SR-035, SR-402-01)", () => {
         }),
       }),
     );
+  });
+});
+
+describe("markNotificationUnreadAction", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    setTrustedRequesterSession();
+  });
+
+  it("marks an owned notification unread using only the session user identity", async () => {
+    mocks.prisma.notification.updateMany.mockResolvedValue({ count: 1 });
+
+    const result = await markNotificationUnreadAction({
+      notificationId: VALID_NOTIFICATION_ID,
+    });
+
+    expect(result).toEqual({
+      ok: true,
+      data: { updated: true },
+    });
+    expect(mocks.prisma.notification.updateMany).toHaveBeenCalledWith({
+      where: {
+        id: VALID_NOTIFICATION_ID,
+        recipientUserId: "user-requester-1",
+        isRead: true,
+      },
+      data: {
+        isRead: false,
+        readAt: null,
+      },
+    });
+    expect(mocks.prisma.notification.findUnique).not.toHaveBeenCalled();
+  });
+
+  it("returns NOT_FOUND for another user's notification", async () => {
+    mocks.prisma.notification.updateMany.mockResolvedValue({ count: 0 });
+    mocks.prisma.notification.findUnique.mockResolvedValue({
+      recipientUserId: "user-other",
+    });
+
+    const result = await markNotificationUnreadAction({
+      notificationId: VALID_NOTIFICATION_ID,
+    });
+
+    expect(result).toMatchObject({
+      ok: false,
+      error: { code: "NOT_FOUND" },
+    });
   });
 });
 

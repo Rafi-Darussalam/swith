@@ -54,6 +54,8 @@ export interface NotificationInboxProps extends Omit<
   subscribe?: (push: (items: InboxItem | InboxItem[]) => void) => () => void;
   /** Saves read state. Throw to put it back. */
   onRead?: (ids: string[], read: boolean) => Promise<unknown> | unknown;
+  /** Marks the entire inbox read, including notifications not loaded in the current page. */
+  onReadAll?: () => Promise<unknown> | unknown;
   onArchive?: (ids: string[]) => Promise<unknown> | unknown;
   /** Called when a notification is opened (after it's marked read). */
   onOpen?: (item: InboxItem) => void;
@@ -63,6 +65,8 @@ export interface NotificationInboxProps extends Omit<
   align?: "end" | "start";
   label?: string;
   defaultOpen?: boolean;
+  /** Total unread count from the server, including pages not loaded yet. */
+  unreadCount?: number;
 }
 
 type Phase = "closed" | "opening" | "open" | "closing";
@@ -217,12 +221,14 @@ export function NotificationInbox({
   onValueChange,
   subscribe,
   onRead,
+  onReadAll,
   onArchive,
   onOpen,
   loadMore,
   align = "end",
   label = "Inbox",
   defaultOpen = false,
+  unreadCount: unreadCountOverride,
   className = "",
   ...props
 }: NotificationInboxProps) {
@@ -265,7 +271,8 @@ export function NotificationInbox({
     [value, onValueChange],
   );
 
-  const unreadCount = items.filter((i) => !i.read).length;
+  const unreadCount =
+    unreadCountOverride ?? items.filter((i) => !i.read).length;
   const shown = items.filter(
     (i) => tab === "all" || !i.read || leaving.includes(i.id),
   );
@@ -430,8 +437,10 @@ export function NotificationInbox({
   const act = React.useRef<RowProps["act"]["current"]>(null!);
   React.useLayoutEffect(() => {
     act.current = {
-      open: (item) => {
-        if (!item.read) setRead([item.id], true);
+      open: async (item) => {
+        if (!item.read) {
+          await setRead([item.id], true);
+        }
         onOpen?.(item);
       },
       read: (item, read) => {
@@ -457,15 +466,41 @@ export function NotificationInbox({
   });
 
   const readAll = async () => {
-    const ids = latest.current.filter((i) => !i.read).map((i) => i.id);
-    if (!ids.length) return;
+    const before = latest.current;
+    const ids = before.filter((i) => !i.read).map((i) => i.id);
+    if (onReadAll ? !unreadCount : !ids.length) return;
     setMarkAll("pending");
+
     try {
-      await setRead(ids, true);
+      if (onReadAll) {
+        commit(before.map((item) => ({ ...item, read: true })));
+
+        if (ids.length > 0) {
+          setLeaving((current) => [...current, ...ids]);
+          window.setTimeout(
+            () =>
+              setLeaving((current) =>
+                current.filter((id) => !ids.includes(id)),
+              ),
+            900,
+          );
+        }
+
+        try {
+          await onReadAll();
+        } catch (error) {
+          commit(before);
+          throw error;
+        }
+      } else {
+        await setRead(ids, true);
+      }
+
       setMarkAll("success");
       setAnnounce("All marked read.");
     } catch {
       setMarkAll("error");
+      setAnnounce("That change couldn't be saved.");
     }
   };
 

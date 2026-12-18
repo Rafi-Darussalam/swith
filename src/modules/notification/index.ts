@@ -12,6 +12,7 @@ export {
   listNotificationsForRecipient,
   markAllNotificationsReadForRecipient,
   markNotificationReadForRecipient,
+  markNotificationUnreadForRecipient,
   notificationService,
 } from "./notification-prisma-adapter";
 

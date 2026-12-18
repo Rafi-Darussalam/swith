@@ -15,6 +15,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { toast } from "@/components/ui/toast";
+import { NotificationInboxConnected } from "@/features/notification/components/notification-inbox-connected";
 import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 
@@ -130,6 +131,7 @@ export const SiteHeader = () => {
 
           {!isPending && session?.user ? (
             <>
+              <NotificationInboxConnected />
               <span
                 aria-hidden
                 className="bg-border mx-1 hidden h-6 w-px self-center sm:block"

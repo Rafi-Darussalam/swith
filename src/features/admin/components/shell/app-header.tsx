@@ -1,4 +1,4 @@
-import { HelpCircleIcon, BellIcon } from "lucide-react";
+import { HelpCircleIcon } from "lucide-react";
 
 import {
   Breadcrumb,
@@ -11,6 +11,8 @@ import { Separator } from "@/components/ui/separator";
 
 import { navLinks } from "./app-shared";
 import { CustomTrigger } from "./custom-trigger";
+import { NotificationInboxConnected } from "@/features/notification/components/notification-inbox-connected";
+
 import { NavUser } from "./nav-user";
 
 export const AppHeader = ({ pathname }: { pathname?: string }) => {
@@ -32,9 +34,7 @@ export const AppHeader = ({ pathname }: { pathname?: string }) => {
         <Button size="icon-sm" variant="outline">
           <HelpCircleIcon />
         </Button>
-        <Button aria-label="Notifications" size="icon-sm" variant="outline">
-          <BellIcon />
-        </Button>
+        <NotificationInboxConnected />
         <Separator
           className="h-4 data-[orientation=vertical]:self-center"
           orientation="vertical"
