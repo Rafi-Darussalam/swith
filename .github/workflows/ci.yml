@@ -23,6 +23,11 @@ jobs:
         run: pnpm db:generate
       - name: Run lint and format check
         run: pnpm check
+      - name: Show exact Prettier diff for paid-order E2E
+        if: always()
+        run: |
+          pnpm exec prettier e2e/e4-paid-order-flow.e2e.test.ts > /tmp/e4-paid-order-formatted.ts
+          diff -u e2e/e4-paid-order-flow.e2e.test.ts /tmp/e4-paid-order-formatted.ts || true
 
   typecheck:
     name: TypeScript typecheck
