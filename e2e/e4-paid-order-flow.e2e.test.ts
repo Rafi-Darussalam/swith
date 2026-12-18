@@ -34,7 +34,7 @@ test.describe.serial("E4 Paid Order Frontend Journeys (US-401..US-404)", () => {
     page,
   }) => {
     await loginAsAccount(page, world.incompleteRequester);
-    await page.goto(`/listings/${world.primaryListingId}`);
+    await page.goto("/listings/" + world.primaryListingId);
 
     const quantityInput = page.getByLabel("Jumlah", { exact: true });
     const orderButton = page.getByRole("button", {
@@ -54,7 +54,6 @@ test.describe.serial("E4 Paid Order Frontend Journeys (US-401..US-404)", () => {
 
     await quantityInput.fill("2");
     await orderButton.click();
-    await page.waitForURL("**/profile");
     await expect(page).toHaveURL(/\/profile$/u);
   });
 
@@ -62,7 +61,7 @@ test.describe.serial("E4 Paid Order Frontend Journeys (US-401..US-404)", () => {
     page,
   }) => {
     await loginAsAccount(page, world.completeRequester);
-    await page.goto(`/listings/${world.priceChangeListingId}`);
+    await page.goto("/listings/" + world.priceChangeListingId);
 
     const quantityInput = page.getByLabel("Jumlah", { exact: true });
     const orderButton = page.getByRole("button", {
@@ -79,73 +78,11 @@ test.describe.serial("E4 Paid Order Frontend Journeys (US-401..US-404)", () => {
       page.getByText("Harga barang telah diperbarui", { exact: false }),
     ).toBeVisible();
     await expect(page).toHaveURL(
-      new RegExp(`/listings/${world.priceChangeListingId}import { randomUUID } from "node:crypto";
-
-import { expect, test } from "@playwright/test";
-
-import {
-  cleanupE4World,
-  disconnectE2eDb,
-  type E4SeedWorld,
-  loginAsAccount,
-  seedE4World,
-  seedPaginationOrdersForSupplier,
-  sendSignedPaymentWebhook,
-  updateListingPriceInDb,
-} from "./helpers/e4-db-fixture";
-
-test.describe.serial("E4 Paid Order Frontend Journeys (US-401..US-404)", () => {
-  let world: E4SeedWorld;
-
-  test.beforeAll(async () => {
-    const runTag = randomUUID().slice(0, 8);
-
-    world = await seedE4World(runTag);
-  });
-
-  test.afterAll(async () => {
-    if (world !== undefined) {
-      await cleanupE4World(world);
-    }
-
-    await disconnectE2eDb();
-  });
-
-  test("US-401: validates quantity bounds and redirects incomplete requester to /profile", async ({
-    page,
-  }) => {
-    await loginAsAccount(page, world.incompleteRequester);
-    await page.goto(`/listings/${world.primaryListingId}`);
-
-    const quantityInput = page.getByLabel("Jumlah", { exact: true });
-    const orderButton = page.getByRole("button", {
-      name: "Pesan",
-      exact: true,
-    });
-
-    await quantityInput.fill("0");
-    await orderButton.click();
-    await expect(page.getByText("Jumlah minimal 1.", { exact: true })).toBeVisible();
-
-    await quantityInput.fill("99");
-    await orderButton.click();
-    await expect(
-      page.getByText("Jumlah melebihi stok yang tersedia.", { exact: true }),
-    ).toBeVisible();
-
-    await quantityInput.fill("2");
-    await orderButton.click();
-    await page.waitForURL("**/profile");
-    await expect(page).toHaveURL(/\/profile$/u);
-  });
-
-, "u"),
+      new RegExp("/listings/" + world.priceChangeListingId + "$", "u"),
     );
 
     await page.getByRole("button", { name: "Gunakan harga terbaru" }).click();
-    await expect(
-      page.getByText("Harga berubah", { exact: true }),
-    ).toHaveCount(0);
+    await expect(page.getByText("Harga berubah", { exact: true })).toHaveCount(0);
 
     // The changed price is accepted only after the requester explicitly submits again.
     await orderButton.click();
