@@ -5,6 +5,7 @@ import type {
   ListingCategory,
   ListingType,
 } from "@/generated/prisma/enums";
+import { getSupabaseProjectUrl } from "@/lib/storage/supabase-storage-config";
 import { findPublicListingDetailById } from "@/modules/listing/public-listing-queries";
 
 const MAX_SAFE_PRICE = BigInt(Number.MAX_SAFE_INTEGER);
@@ -55,13 +56,19 @@ const buildPhotoUrl = (storageKey: string) => {
   }
 
   const normalizedStorageKey = storageKey.replace(/^\/+/, "");
-  const baseUrl = process.env.PUBLIC_STORAGE_BASE_URL ?? "";
+  const configuredBase = process.env.PUBLIC_STORAGE_BASE_URL?.trim();
 
-  if (baseUrl === "") {
-    return `/local-storage/public-listings/${normalizedStorageKey}`;
+  if (configuredBase !== undefined && configuredBase.length > 0) {
+    return `${configuredBase.replace(/\/+$/u, "")}/${normalizedStorageKey}`;
   }
 
-  return `${baseUrl.replace(/\/$/u, "")}/${normalizedStorageKey}`;
+  const projectUrl = getSupabaseProjectUrl();
+
+  if (projectUrl !== null) {
+    return `${projectUrl}/storage/v1/object/public/public-listings/${normalizedStorageKey}`;
+  }
+
+  return `/local-storage/public-listings/${normalizedStorageKey}`;
 };
 
 const toSafePriceNumber = (value: bigint | null) => {

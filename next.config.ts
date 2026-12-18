@@ -1,9 +1,27 @@
 import type { NextConfig } from "next";
 
-const publicStorageRemotePattern = (() => {
-  const baseUrl = process.env.PUBLIC_STORAGE_BASE_URL;
+const resolvePublicStorageBaseUrl = () => {
+  const configuredBaseUrl = process.env.PUBLIC_STORAGE_BASE_URL?.trim();
 
-  if (baseUrl === undefined || baseUrl.length === 0) {
+  if (configuredBaseUrl !== undefined && configuredBaseUrl.length > 0) {
+    return configuredBaseUrl;
+  }
+
+  const supabaseUrl = (
+    process.env.SUPABASE_URL ?? process.env.STORAGE_URL
+  )?.trim();
+
+  if (supabaseUrl !== undefined && supabaseUrl.length > 0) {
+    return `${supabaseUrl.replace(/\/+$/u, "")}/storage/v1/object/public/public-listings`;
+  }
+
+  return null;
+};
+
+const publicStorageRemotePattern = (() => {
+  const baseUrl = resolvePublicStorageBaseUrl();
+
+  if (baseUrl === null) {
     return null;
   }
 
