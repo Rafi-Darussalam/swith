@@ -1,6 +1,3 @@
-import { mkdir, writeFile } from "node:fs/promises";
-import path from "node:path";
-
 import { auth } from "@/lib/auth";
 import { logSecurityEvent } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
@@ -13,12 +10,6 @@ import { createListingPhotoUploadHandler } from "./handler";
 
 const PUBLIC_LISTINGS_BUCKET = "public-listings";
 
-const LOCAL_STORAGE_ROOT = path.join(
-  process.cwd(),
-  ".local-storage",
-  PUBLIC_LISTINGS_BUCKET,
-);
-
 const saveListingPhoto = async ({
   storageKey,
   bytes,
@@ -30,7 +21,11 @@ const saveListingPhoto = async ({
 }) => {
   const storageConfig = getSupabaseStorageConfig();
 
-  if (storageConfig !== null) {
+  if (storageConfig === null) {
+    throw new Error("Supabase Storage is not configured");
+  }
+
+  {
     const uploadUrl = `${storageConfig.url}/storage/v1/object/${PUBLIC_LISTINGS_BUCKET}/${storageKey}`;
 
     const response = await fetch(uploadUrl, {
@@ -52,14 +47,6 @@ const saveListingPhoto = async ({
     return;
   }
 
-  if (process.env.NODE_ENV === "production") {
-    throw new Error("Supabase Storage is not configured");
-  }
-
-  const targetPath = path.join(LOCAL_STORAGE_ROOT, storageKey);
-
-  await mkdir(path.dirname(targetPath), { recursive: true });
-  await writeFile(targetPath, bytes);
 };
 
 const handlers = createListingPhotoUploadHandler({
