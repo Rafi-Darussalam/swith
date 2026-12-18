@@ -29,9 +29,15 @@ describe("resolveListingPhotoUrl", () => {
     );
   });
 
-  it("uses the local development URL when Supabase is not configured", () => {
-    expect(resolveListingPhotoUrl(STORAGE_KEY, {})).toBe(
-      "/local-storage/public-listings/" + STORAGE_KEY,
+  it("fails explicitly when no public Supabase storage URL is configured", () => {
+    expect(() => resolveListingPhotoUrl(STORAGE_KEY, {})).toThrow(
+      "Supabase Storage public URL is not configured",
     );
+  });
+
+  it("preserves existing absolute public photo URLs", () => {
+    const url = "https://example.supabase.co/storage/v1/object/public/public-listings/" + STORAGE_KEY;
+
+    expect(resolveListingPhotoUrl(url, {})).toBe(url);
   });
 });
