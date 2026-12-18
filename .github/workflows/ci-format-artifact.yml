@@ -1,12 +1,17 @@
-name: Temporary Prettier artifact
+name: Temporary Prettier formatter
 on:
   pull_request:
     branches: [master]
+permissions:
+  contents: write
 jobs:
   format:
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -39,9 +44,13 @@ jobs:
             'src/modules/free-request/tests/free-request-requester.integration.test.ts' \
             'src/shared/schemas/free-request.ts' \
             'src/shared/schemas/free-request.unit.test.ts'
-      - name: Package formatted files
+      - name: Commit formatting changes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          tar -czf prettier-output.tar.gz \
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- \
             'src/app/(main)/listings/[id]/page.tsx' \
             'src/app/(main)/listings/page.tsx' \
             'src/app/api/v1/files/listing-photos/route.ts' \
@@ -64,7 +73,9 @@ jobs:
             'src/modules/free-request/tests/free-request-requester.integration.test.ts' \
             'src/shared/schemas/free-request.ts' \
             'src/shared/schemas/free-request.unit.test.ts'
-      - uses: actions/upload-artifact@v4
-        with:
-          name: prettier-output
-          path: prettier-output.tar.gz
+          if git diff --cached --quiet; then
+            echo "No formatting changes to commit."
+            exit 0
+          fi
+          git commit -m "style: format CI-reported files"
+          git push origin "HEAD:${GITHUB_HEAD_REF}"
