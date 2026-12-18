@@ -424,7 +424,7 @@ export const PublicListingDetailClient = ({
     try {
       result = await freeRequestMutation.mutateAsync({
         listingId: listing.id,
-        quantity: checked.value,
+        quantity: String(checked.value),
         note: trimmedNote.length > 0 ? trimmedNote : undefined,
       });
     } catch {
