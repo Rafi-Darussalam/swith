@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { BadgeCheck, PackageOpen } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,6 +27,12 @@ export type ListingCardProps = {
   imageUrl: string | null;
   isVerifiedSupplier?: boolean;
   className?: string;
+  statusBadge?: {
+    label: string;
+    variant?: "default" | "secondary" | "destructive" | "outline";
+  };
+  actions?: ReactNode;
+  showDetailAction?: boolean;
 };
 
 const formatRupiah = (amount: number): string => {
@@ -50,6 +57,9 @@ export const ListingCard = ({
   imageUrl,
   isVerifiedSupplier = false,
   className,
+  statusBadge,
+  actions,
+  showDetailAction = true,
 }: ListingCardProps) => {
   const targetHref = href ?? `/listings/${id}`;
   const isPaid = listingType === "paid";
@@ -78,6 +88,14 @@ export const ListingCard = ({
               </div>
             )}
 
+            {statusBadge ? (
+              <Badge
+                variant={statusBadge.variant ?? "secondary"}
+                className="absolute top-2 left-2 text-[10px] sm:text-xs"
+              >
+                {statusBadge.label}
+              </Badge>
+            ) : null}
             <Badge
               variant={isPaid ? "default" : "secondary"}
               className="absolute top-2 right-2 text-[10px] sm:text-xs"
@@ -127,13 +145,17 @@ export const ListingCard = ({
             </p>
           )}
 
-          <Button
-            size="sm"
-            className="w-full sm:w-auto"
-            render={<Link href={targetHref} />}
-          >
-            Lihat Detail
-          </Button>
+          {actions !== undefined ? (
+            actions
+          ) : showDetailAction ? (
+            <Button
+              size="sm"
+              className="w-full sm:w-auto"
+              render={<Link href={targetHref} />}
+            >
+              Lihat Detail
+            </Button>
+          ) : null}
         </div>
       </CardContent>
     </Card>

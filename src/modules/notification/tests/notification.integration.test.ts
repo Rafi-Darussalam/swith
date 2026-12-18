@@ -156,6 +156,7 @@ describe("Notification module US-408 (PostgreSQL integration)", () => {
         isRead: index % 5 === 0,
         readAt: index % 5 === 0 ? new Date(baseTime + index * 1000) : null,
         createdAt: new Date(baseTime + index * 1000),
+        updatedAt: new Date(baseTime + index * 1000),
       })),
     });
 
@@ -282,6 +283,7 @@ describe("Notification module US-408 (PostgreSQL integration)", () => {
       isRead: false,
     });
     expect(Object.keys(json.data[0] ?? {}).sort()).toEqual([
+      "aggregatedCount",
       "createdAt",
       "id",
       "isRead",

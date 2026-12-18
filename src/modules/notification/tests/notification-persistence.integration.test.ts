@@ -363,7 +363,11 @@ describe("Notification persistence (PostgreSQL, US504)", () => {
         recipientUserId: RECIPIENT_USER_ID,
         notificationId: notification.id,
       }),
-    ).resolves.toEqual({ updated: false });
+    ).rejects.toMatchObject({
+      code: "NOT_FOUND",
+      httpStatus: 404,
+      safeMessage: "Notifikasi tidak ditemukan.",
+    });
 
     const afterForeignAttempt = await prisma.notification.findUniqueOrThrow({
       where: { id: notification.id },

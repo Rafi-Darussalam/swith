@@ -140,11 +140,11 @@ const parseResponse = async <T,>(
   const parsed = schema.safeParse(payload);
 
   if (!parsed.success) {
-    throw new ApiClientError(
-      "Respons server tidak sesuai dengan kontrak yang diharapkan.",
-      response.status,
-      "INVALID_RESPONSE",
-    );
+    throw new ApiClientError({
+      status: 502,
+      code: "INVALID_RESPONSE",
+      message: "Respons server tidak sesuai dengan kontrak yang diharapkan.",
+    });
   }
 
   return parsed.data;
