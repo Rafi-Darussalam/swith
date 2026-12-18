@@ -1,55 +1,77 @@
+import { existsSync } from "node:fs";
+
 import { defineConfig, devices } from "@playwright/test";
 
 const isCI = process.env.CI !== undefined && process.env.CI !== "";
-const e2ePort = process.env.E2E_PORT ?? "3005";
-const e2eBaseUrl = process.env.E2E_BASE_URL ?? `http://127.0.0.1:${e2ePort}`;
-const testDatabaseUrl =
-  process.env.TEST_DATABASE_URL ??
-  "postgresql://postgres:postgres@localhost:5432/swith_test?schema=public";
+const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3000";
+const hasProductionBuild = existsSync(".next/BUILD_ID");
+const serverCommand = hasProductionBuild
+  ? "pnpm exec next start --hostname localhost --port 3000"
+  : "pnpm build && pnpm exec next start --hostname localhost --port 3000";
 
 export default defineConfig({
   testDir: "./e2e",
   testMatch: "**/*.e2e.test.ts",
   fullyParallel: false,
   forbidOnly: isCI,
-  retries: isCI ? 2 : 0,
+  retries: isCI ? 1 : 0,
   workers: 1,
-  reporter: "html",
+  reporter: isCI ? "html" : [["list"], ["html", { open: "never" }]],
   use: {
-    baseURL: e2eBaseUrl,
+    baseURL,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
+    video: "retain-on-failure",
+    ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH !== undefined
+      ? {
+          launchOptions: {
+            executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
+          },
+        }
+      : {}),
   },
-  webServer: {
-    command: `pnpm exec next start --port ${e2ePort} --hostname 127.0.0.1`,
-    url: `${e2eBaseUrl}/login`,
-    reuseExistingServer: false,
-    timeout: 60_000,
-    stdout: "pipe",
-    stderr: "pipe",
-    env: {
-      ...process.env,
-      NODE_ENV: "test",
-      DATABASE_URL: testDatabaseUrl,
-      DIRECT_URL: testDatabaseUrl,
-      TEST_DATABASE_URL: testDatabaseUrl,
-      PAYMENT_ADAPTER: "mock",
-      APP_URL: e2eBaseUrl,
-      BETTER_AUTH_URL: e2eBaseUrl,
-      TRUSTED_ORIGINS: e2eBaseUrl,
-      BETTER_AUTH_SECRET:
-        process.env.BETTER_AUTH_SECRET ??
-        "e2e-test-secret-key-with-at-least-32-characters",
-    },
-  },
+  webServer:
+    process.env.PLAYWRIGHT_BASE_URL !== undefined
+      ? undefined
+      : {
+          command: serverCommand,
+          url: "http://localhost:3000/login",
+          reuseExistingServer: !isCI,
+          timeout: 300_000,
+          env: {
+            ...process.env,
+            DATABASE_URL:
+              process.env.DATABASE_URL ??
+              "postgresql://ci:ci@localhost:5432/swith_e2e",
+            BETTER_AUTH_SECRET:
+              process.env.BETTER_AUTH_SECRET ??
+              "ci-only-placeholder-secret-not-for-production",
+            BETTER_AUTH_URL:
+              process.env.BETTER_AUTH_URL ?? "http://localhost:3000",
+            APP_URL: process.env.APP_URL ?? "http://localhost:3000",
+            PAYMENT_ADAPTER: process.env.PAYMENT_ADAPTER ?? "sandbox",
+            XENDIT_WEBHOOK_TOKEN_PAYMENT:
+              process.env.XENDIT_WEBHOOK_TOKEN_PAYMENT ??
+              "ci-only-webhook-secret-not-for-production",
+            CRON_SECRET:
+              process.env.CRON_SECRET ??
+              "ci-only-cron-secret-not-for-production",
+          },
+        },
   projects: [
     {
       name: "chromium-desktop",
-      use: { ...devices["Desktop Chrome"] },
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 1280, height: 720 },
+      },
     },
     {
       name: "chromium-mobile",
-      use: { ...devices["Pixel 5"] },
+      use: {
+        ...devices["Pixel 5"],
+        viewport: { width: 390, height: 844 },
+      },
     },
   ],
 });

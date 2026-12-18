@@ -31,7 +31,11 @@ enum SettlementTrigger {
 enum SettlementStatus {
   pending
   processing
+  pending_compliance
   failed
+  rejected
+  reversed
+  manual_review
   succeeded
 }
 
@@ -88,12 +92,19 @@ model Order {
 model PaymentTransaction {
   id                  String        @id @default(uuid()) @db.Uuid
   orderId             String        @map("order_id") @db.Uuid
+  referenceId         String?       @unique @map("reference_id") @db.VarChar(128)
   provider            String        @db.VarChar(32)
   providerReferenceId String?       @unique @map("provider_reference_id") @db.VarChar(128)
+  paymentSessionId    String?       @unique @map("payment_session_id") @db.VarChar(128)
+  paymentRequestId    String?       @unique @map("payment_request_id") @db.VarChar(128)
+  paymentId           String?       @unique @map("payment_id") @db.VarChar(128)
   idempotencyKey      String        @unique @map("idempotency_key") @db.VarChar(128)
   amount              BigInt
+  currency            String        @default("IDR") @db.VarChar(10)
   status              PaymentStatus @default(initiated)
   checkoutUrl         String?       @map("checkout_url") @db.Text
+  paymentLinkUrl      String?       @map("payment_link_url") @db.Text
+  failureReason       String?       @map("failure_reason") @db.VarChar(255)
   paidAt              DateTime?     @map("paid_at") @db.Timestamptz
   createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz
   updatedAt           DateTime      @updatedAt @map("updated_at") @db.Timestamptz
@@ -101,6 +112,7 @@ model PaymentTransaction {
   order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
   @@index([orderId])
+  @@index([status, createdAt])
   @@map("payment_transactions")
 }
 
@@ -110,8 +122,10 @@ model EscrowSettlement {
   settlementType      SettlementType    @map("settlement_type")
   triggerSource       SettlementTrigger @map("trigger_source")
   amount              BigInt
+  currency            String                  @default("IDR") @db.VarChar(10)
   status              SettlementStatus        @default(pending)
   executionMode       SettlementExecutionMode @default(provider) @map("execution_mode")
+  referenceId         String?                 @unique @map("reference_id") @db.VarChar(128)
   idempotencyKey      String                  @unique @map("idempotency_key") @db.VarChar(128)
   providerReferenceId String?           @unique @map("provider_reference_id") @db.VarChar(128)
   retryCount          Int               @default(0) @map("retry_count") @db.SmallInt

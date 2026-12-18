@@ -8,15 +8,55 @@ jobs:
   test:
     timeout-minutes: 60
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: swith_e2e
+          POSTGRES_USER: swith_e2e
+          POSTGRES_PASSWORD: swith_e2e_ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U swith_e2e -d swith_e2e"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://swith_e2e:swith_e2e_ci_password@localhost:5432/swith_e2e
+      BETTER_AUTH_SECRET: ci-only-placeholder-secret-not-for-production
+      BETTER_AUTH_URL: http://localhost:3000
+      APP_URL: http://localhost:3000
+      PAYMENT_ADAPTER: sandbox
+      XENDIT_WEBHOOK_TOKEN_PAYMENT: ci-only-webhook-secret-not-for-production
+      CRON_SECRET: ci-only-cron-secret-not-for-production
     steps:
       - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: lts/*
+          node-version: 24
+          cache: pnpm
       - name: Install dependencies
-        run: npm install -g pnpm && pnpm install
-      - name: Install Playwright Browsers
-        run: pnpm exec playwright install --with-deps
+        run: pnpm install --frozen-lockfile
+      - name: Generate Prisma Client
+        run: pnpm exec prisma generate --config prisma7.config.ts
+      - name: Wait for PostgreSQL
+        run: |
+          for attempt in {1..30}; do
+            if pg_isready -h localhost -p 5432 -U swith_e2e -d swith_e2e; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "PostgreSQL did not become ready in time." >&2
+          exit 1
+      - name: Apply Prisma migrations
+        run: pnpm exec prisma migrate deploy --config prisma7.config.ts
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Build Next.js application
+        run: pnpm build
       - name: Run Playwright tests
         run: pnpm exec playwright test
       - uses: actions/upload-artifact@v4

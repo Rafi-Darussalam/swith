@@ -34,29 +34,31 @@ sequenceDiagram
     API-->>Peminta: 201 Created (pending_payment)
 
     Peminta->>API: initiateOrderPaymentAction (Server Action)
-    API->>PGW: Create Payment Session (totalAmount terkunci, idempotencyKey)
-    PGW-->>API: checkoutUrl
+    API->>DB: Buat payment_transactions (reference_id unik, status='initiated') + COMMIT
+    API->>PGW: POST /sessions (PAY, PAYMENT_LINK, IDR/ID, amount terkunci)
+    PGW-->>API: payment_session_id + payment_link_url
+    API->>DB: Simpan payment_session_id & payment_link_url
     API-->>Peminta: 200 OK (checkoutUrl)
 
-    PGW->>API: POST /api/v1/webhooks/payment (payload + signature)
-    API->>API: Verifikasi signature fail-closed (SR-402-03, SR-402-05)
+    PGW->>API: POST /api/v1/webhooks/payment (payload + x-callback-token)
+    API->>API: Verifikasi x-callback-token & GET /v3/payment_requests/{id} fail-closed (SR-402-03, SR-402-05)
     API->>DB: BEGIN TX: Cek webhook_events idempotency (SR-402-04), lock order
     alt Order masih pending_payment
-        API->>DB: Update status='paid', paid_at=NOW(), auto_confirm_at=NOW()+7d + notifications
+        API->>DB: Update status='paid', paid_at=NOW(), auto_confirm_at=NOW()+7d, simpan payment_id + notifications
     else Order sudah cancelled (Late Payment)
-        API->>DB: Catat late_paid, insert escrow_settlements (type='refund', status='pending')
+        API->>DB: Catat late_paid + payment_id, insert escrow_settlements (type='refund', status='pending')
     end
     API->>DB: COMMIT
     API-->>PGW: 200 OK
 
     Peminta->>API: confirmOrderReceiptAction (Server Action)
     API->>DB: BEGIN TX: Lock order='paid', pastikan belum ada dispute/settlement, insert escrow_settlements(payout) + COMMIT
-    API->>PGW: Trigger Payout (idempotencyKey)
-    alt Payout succeeded
+    API->>PGW: POST /v3/payouts (idempotency-key stabil, rekening Pemasok terverifikasi)
+    alt Payout succeeded langsung (sandbox)
         API->>DB: Update settlement='succeeded', order='completed' + notifications
         API-->>Peminta: 200 OK
-    else Payout processing / failed
-        API->>DB: Update settlement='processing'/'failed' (order tetap 'paid', SR-402-05)
+    else Payout processing / pending_compliance / failed
+        API->>DB: Update settlement='processing'/'pending_compliance'/'failed' (order tetap 'paid', tunggu webhook v3_payout.* / rekonsiliasi)
         API-->>Peminta: 202 Accepted
     end
 ```

@@ -37,7 +37,11 @@ const SETTLEMENT_CONFIG: Record<
 > = {
   pending: { label: "Menunggu", variant: "outline" },
   processing: { label: "Diproses", variant: "secondary" },
+  pending_compliance: { label: "Menunggu kepatuhan", variant: "secondary" },
   failed: { label: "Gagal", variant: "destructive" },
+  rejected: { label: "Ditolak", variant: "destructive" },
+  reversed: { label: "Dibatalkan provider", variant: "destructive" },
+  manual_review: { label: "Perlu tinjauan manual", variant: "destructive" },
   succeeded: { label: "Berhasil", variant: "default" },
 };
 

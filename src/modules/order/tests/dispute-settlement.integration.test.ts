@@ -12,7 +12,7 @@ import {
   createPrismaDisputeService,
 } from "../dispute-service";
 import type { DisputeActor } from "../dispute-service";
-import type { PaymentGatewayAdapter } from "../payment-gateway";
+import type { PaymentGatewayAdapter } from "../admin-settlement-gateway";
 
 const RUN_TAG = randomUUID().slice(0, 8);
 const REGENCY_ID = `od-r-${RUN_TAG}`;

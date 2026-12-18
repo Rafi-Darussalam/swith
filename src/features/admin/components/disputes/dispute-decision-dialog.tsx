@@ -25,6 +25,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import type { ActionErrorPayload } from "@/lib/errors";
 import { decideOrderDisputeAction } from "@/modules/order/actions";
+import type { SettlementStatusValue } from "@/modules/order/dispute-service";
 import {
   DISPUTE_DECISION_NOTE_MAX_LENGTH,
   decideOrderDisputeSchema,
@@ -66,7 +67,7 @@ const DECISION_COPY: Record<
 };
 
 const getDecisionStatusInfo = (
-  settlementStatus: "pending" | "processing" | "failed" | "succeeded",
+  settlementStatus: SettlementStatusValue,
   executionMode: "provider" | "simulation",
 ) => {
   if (settlementStatus === "succeeded") {
@@ -75,8 +76,13 @@ const getDecisionStatusInfo = (
       : "Penyelesaian dana berhasil dikonfirmasi penyedia pembayaran.";
   }
 
-  if (settlementStatus === "failed") {
-    return "Keputusan tercatat, tetapi settlement gagal. Gunakan tombol retry pada panel settlement.";
+  if (
+    settlementStatus === "failed" ||
+    settlementStatus === "rejected" ||
+    settlementStatus === "reversed" ||
+    settlementStatus === "manual_review"
+  ) {
+    return "Keputusan tercatat, tetapi settlement gagal atau memerlukan tindak lanjut. Gunakan tombol retry pada panel settlement.";
   }
 
   return "Keputusan tercatat dan settlement sedang diproses penyedia pembayaran.";

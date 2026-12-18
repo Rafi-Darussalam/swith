@@ -50,7 +50,7 @@ Tidak semua komponen atau fungsi wajib memiliki unit test. Berikut pemetaan caku
 
 ## 4. Strategi Mocking & Isolasi Dependensi
 
-1. **Adapter Eksternal:** `PaymentGatewayAdapter` (`ADR-004`) dan `StorageAdapter` (`ADR-005`) diinjeksi melalui _dependency injection_ ke Domain Services sehingga mudah diganti dengan _fake/mock_ deterministik (`vi.fn()`) pada unit dan integration test.
+1. **Adapter Eksternal:** `PaymentGatewayAdapter` (`ADR-019`) dan `StorageAdapter` (`ADR-005`) diinjeksi melalui _dependency injection_ ke Domain Services sehingga mudah diganti dengan _fake/mock_ deterministik (`vi.fn()`) pada unit dan integration test.
 2. **Waktu / Jam Sistem:** Logika kedaluwarsa (`60` menit pembayaran `US-402`, `7` hari auto-confirm `US-406`, `10` menit jeda batal `SR-044`, `14` hari expiry permintaan gratis `SR-053`) menerima `clock: () => Date` atau memakai `vi.useFakeTimers()` agar dapat diuji secara deterministik tanpa menunggu waktu nyata.
 3. **Isolasi Database Integration:** Setiap file integration test menjalankan `beforeEach` yang membersihkan tabel transaksional (`TRUNCATE ... RESTART IDENTITY CASCADE`) kecuali master wilayah (`regencies`, `districts`) yang di-seed sekali di `beforeAll`.
 4. **Aturan Anti-Mock Berlebihan:** Jangan me-mock Prisma pada pengujian konkurensi, constraint unik, atau stok; jalankan terhadap PostgreSQL uji agar _race condition_ benar-benar teruji (misal `Promise.all` dua permintaan bersamaan untuk stok sisa `1`).
@@ -60,7 +60,7 @@ Tidak semua komponen atau fungsi wajib memiliki unit test. Berikut pemetaan caku
 - **Testing Utilities (`test/helpers/`):**
   - `factories.ts`: pembuat data deterministik (`createVerifiedSupplier`, `createCompleteRequester`, `createActiveListing`, `createPaidOrder`).
   - `db.ts`: koneksi Prisma 7 khusus `TEST_DATABASE_URL` dan helper `resetTransactionalTables()`.
-  - `webhook.ts`: penandatangan HMAC payload webhook sesuai spesifikasi adapter uji.
+  - `webhook.ts`: pembangkit header `x-callback-token` dan payload webhook sesuai spesifikasi adapter Xendit/uji.
 - **Konfigurasi Coverage (`@vitest/coverage-v8`):**
   - Target minimum terfokus: **≥80% lines & branches** pada `src/modules/**`, `src/lib/security/**`, dan `src/shared/schemas/**`.
   - Dikecualikan dari laporan coverage: `src/components/ui/**`, `src/app/**/layout.tsx`, `src/app/**/loading.tsx`, file migrasi, dan skrip seed.

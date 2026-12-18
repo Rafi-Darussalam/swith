@@ -1,8 +1,11 @@
 import { randomUUID } from "node:crypto";
 
+import type { Prisma } from "@/generated/prisma/client";
+
 import { DomainError } from "@/lib/errors";
 import { logSecurityEvent } from "@/lib/logger";
 import type { SecurityLogEntry } from "@/lib/logger";
+import { createNotificationsTx } from "@/modules/notification";
 import type {
   AppUserRole,
   SupplierVerificationStatus,
@@ -592,6 +595,81 @@ const loadPrisma = async () => {
   return prisma;
 };
 
+export interface LockedFreeRequestListing {
+  id: string;
+  supplierUserId: string;
+  listingType: ListingType;
+  status: ListingStatus;
+  stockQuantity: number;
+  title: string;
+  unit: string;
+}
+
+interface LockedFreeRequestListingRow {
+  id: string;
+  supplier_user_id: string;
+  listing_type: ListingType;
+  status: ListingStatus;
+  stock_quantity: number;
+  title: string;
+  unit: string;
+}
+
+/**
+ * Runs a callback in a listing-owned transaction after locking the listing row.
+ * Free-request code may use the transaction for its own tables, but listing
+ * reads and locks remain owned by this module.
+ */
+export const withLockedListingForFreeRequest = async <T>(
+  listingId: string,
+  operation: (context: {
+    tx: Prisma.TransactionClient;
+    listing: LockedFreeRequestListing | null;
+  }) => Promise<T>,
+): Promise<T> => {
+  const prisma = await loadPrisma();
+
+  return await prisma.$transaction(
+    async (tx) => {
+      const rows = await tx.$queryRaw<LockedFreeRequestListingRow[]>`
+      SELECT
+        "id",
+        "supplier_user_id",
+        "listing_type",
+        "status",
+        "stock_quantity",
+        "title",
+        "unit"
+      FROM "listings"
+      WHERE "id" = ${listingId}::uuid
+      FOR UPDATE
+    `;
+
+      const row = rows.at(0);
+      const listing =
+        row === undefined
+          ? null
+          : {
+              id: row.id,
+              supplierUserId: row.supplier_user_id,
+              listingType: row.listing_type,
+              status: row.status,
+              stockQuantity: row.stock_quantity,
+              title: row.title,
+              unit: row.unit,
+            };
+
+      return await operation({ tx, listing });
+    },
+    {
+      // Quota locks serialize bursts; allow queued requests to acquire a connection
+      // and finish instead of expiring at Prisma's short interactive-transaction defaults.
+      maxWait: 30_000,
+      timeout: 60_000,
+    },
+  );
+};
+
 export const listingService = createListingService({
   findSupplierVerification: async (userId) => {
     const prisma = await loadPrisma();
@@ -1058,18 +1136,18 @@ export const listingService = createListingService({
           })),
         });
 
-        await tx.notification.createMany({
-          data: pendingRequests.map((req) => ({
+        await createNotificationsTx(
+          tx,
+          pendingRequests.map((req) => ({
             recipientUserId: req.requesterUserId,
             category: "free_request_rejected",
-            entityType: "free_request",
+            entityType: "free_request" as const,
             entityId: req.id,
             dedupKey: `free_request:${req.id}:rejected_by_close`,
             title: "Permintaan Ditolak",
             body: `Permintaan Anda untuk "${listingTitle}" ditolak otomatis karena postingan ditutup oleh pemasok.`,
           })),
-          skipDuplicates: true,
-        });
+        );
       }
 
       return {

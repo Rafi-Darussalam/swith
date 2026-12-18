@@ -4,10 +4,22 @@ import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
+import { resolveTrustedOrigins } from "@/lib/safe-action";
+
+import {
+  createVerificationStorageAdapter,
+  VerificationStorageError,
+} from "../storage";
 
 interface RouteContext {
   params: Promise<{ fileId: string }>;
 }
+
+const storage = createVerificationStorageAdapter({
+  storageUrl: process.env.STORAGE_URL ?? process.env.SUPABASE_URL,
+  serviceKey:
+    process.env.STORAGE_SERVICE_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY,
+});
 
 const errorResponse = (status: number, code: string, message: string) =>
   NextResponse.json({ error: { code, message } }, { status });
@@ -54,15 +66,7 @@ export const GET = async (request: Request, context: RouteContext) => {
     return errorResponse(404, "NOT_FOUND", "Berkas tidak ditemukan.");
   }
 
-  const storageUrl = process.env.STORAGE_URL;
-  const serviceKey = process.env.STORAGE_SERVICE_KEY;
-
-  if (
-    storageUrl === undefined ||
-    storageUrl.length === 0 ||
-    serviceKey === undefined ||
-    serviceKey.length === 0
-  ) {
+  if (!storage.isConfigured()) {
     logger.error(
       { component: "verification-download", actorId: user.id },
       "Storage configuration is missing",
@@ -75,25 +79,24 @@ export const GET = async (request: Request, context: RouteContext) => {
     );
   }
 
-  let storageResponse: Response;
+  let bytes: Uint8Array;
 
   try {
-    const encodedKey = file.storageKey
-      .split("/")
-      .map((segment) => encodeURIComponent(segment))
-      .join("/");
-
-    storageResponse = await fetch(
-      `${storageUrl.replace(/\/+$/u, "")}/storage/v1/object/authenticated/private-verification/${encodedKey}`,
-      {
-        headers: {
-          Authorization: `Bearer ${serviceKey}`,
-          apikey: serviceKey,
-        },
-        cache: "no-store",
-      },
-    );
+    bytes = await storage.downloadFile(file.storageKey);
   } catch (error) {
+    if (error instanceof VerificationStorageError && error.status === 404) {
+      logger.error(
+        {
+          component: "verification-download",
+          actorId: user.id,
+          storageStatus: error.status,
+        },
+        "Verification file object was unavailable",
+      );
+
+      return errorResponse(404, "NOT_FOUND", "Berkas tidak ditemukan.");
+    }
+
     logger.error(
       {
         component: "verification-download",
@@ -106,19 +109,6 @@ export const GET = async (request: Request, context: RouteContext) => {
     return errorResponse(503, "STORAGE_UNAVAILABLE", "Berkas gagal diambil.");
   }
 
-  if (!storageResponse.ok || storageResponse.body === null) {
-    logger.error(
-      {
-        component: "verification-download",
-        actorId: user.id,
-        storageStatus: storageResponse.status,
-      },
-      "Verification file object was unavailable",
-    );
-
-    return errorResponse(404, "NOT_FOUND", "Berkas tidak ditemukan.");
-  }
-
   let extension = "jpg";
 
   if (file.mimeType === "application/pdf") {
@@ -127,7 +117,7 @@ export const GET = async (request: Request, context: RouteContext) => {
     extension = "png";
   }
 
-  return new Response(storageResponse.body, {
+  return new Response(Buffer.from(bytes), {
     status: 200,
     headers: {
       "Content-Type": file.mimeType,
@@ -145,25 +135,10 @@ const isAllowedOrigin = (request: Request) => {
     return false;
   }
 
-  const allowedOrigins = new Set<string>();
-
-  for (const value of [
-    process.env.APP_URL,
-    ...(process.env.TRUSTED_ORIGINS ?? "").split(","),
-  ]) {
-    if (value === undefined || value.trim().length === 0) {
-      continue;
-    }
-
-    try {
-      allowedOrigins.add(new URL(value.trim()).origin);
-    } catch {
-      continue;
-    }
-  }
+  const allowedOrigins = resolveTrustedOrigins();
 
   return (
-    allowedOrigins.has(origin) ||
+    allowedOrigins.includes(origin) ||
     (process.env.NODE_ENV !== "production" &&
       origin === new URL(request.url).origin)
   );
@@ -172,13 +147,9 @@ const isAllowedOrigin = (request: Request) => {
 const deleteOwnedUnattachedFile = async ({
   fileId,
   userId,
-  storageUrl,
-  serviceKey,
 }: {
   fileId: string;
   userId: string;
-  storageUrl: string;
-  serviceKey: string;
 }) =>
   await prisma.$transaction(async (tx) => {
     const rows = await tx.$queryRaw<
@@ -209,26 +180,7 @@ const deleteOwnedUnattachedFile = async ({
       return "attached" as const;
     }
 
-    const storageObjectUrl = new URL(
-      "/storage/v1/object/private-verification",
-      storageUrl,
-    );
-
-    const storageResponse = await fetch(storageObjectUrl, {
-      method: "DELETE",
-      headers: {
-        Authorization: `Bearer ${serviceKey}`,
-        apikey: serviceKey,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ prefixes: [file.storage_key] }),
-      cache: "no-store",
-    });
-
-    if (!storageResponse.ok) {
-      throw new Error("Storage object deletion failed");
-    }
-
+    await storage.removeFile(file.storage_key);
     await tx.verificationFile.delete({ where: { id: fileId } });
 
     return "deleted" as const;
@@ -264,15 +216,7 @@ export const DELETE = async (request: Request, context: RouteContext) => {
     return errorResponse(403, "INVALID_ORIGIN", "Sumber permintaan tidak sah.");
   }
 
-  const storageUrl = process.env.STORAGE_URL;
-  const serviceKey = process.env.STORAGE_SERVICE_KEY;
-
-  if (
-    storageUrl === undefined ||
-    storageUrl.length === 0 ||
-    serviceKey === undefined ||
-    serviceKey.length === 0
-  ) {
+  if (!storage.isConfigured()) {
     return errorResponse(
       503,
       "STORAGE_UNAVAILABLE",
@@ -286,8 +230,6 @@ export const DELETE = async (request: Request, context: RouteContext) => {
     deleteResult = await deleteOwnedUnattachedFile({
       fileId,
       userId: user.id,
-      storageUrl,
-      serviceKey,
     });
   } catch (error) {
     logger.error(

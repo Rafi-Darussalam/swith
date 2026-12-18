@@ -1,14 +1,16 @@
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
-import { buildIpRateLimitKey, checkRateLimit } from "@/lib/rate-limit";
 import { prisma } from "@/lib/prisma";
+import { buildIpRateLimitKey, checkRateLimit } from "@/lib/rate-limit";
+import { resolveTrustedOrigins } from "@/lib/safe-action";
 
 import { createVerificationUploadHandler } from "./handler";
 import { createVerificationStorageAdapter } from "./storage";
 
 const storage = createVerificationStorageAdapter({
-  storageUrl: process.env.STORAGE_URL,
-  serviceKey: process.env.STORAGE_SERVICE_KEY,
+  storageUrl: process.env.STORAGE_URL ?? process.env.SUPABASE_URL,
+  serviceKey:
+    process.env.STORAGE_SERVICE_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY,
 });
 
 const handlers = createVerificationUploadHandler({
@@ -44,24 +46,7 @@ const handlers = createVerificationUploadHandler({
           latestSubmissionStatus: profile.submissions[0]?.status ?? null,
         };
   },
-  getAllowedOrigins: () => {
-    const origins = new Set<string>();
-
-    for (const value of [
-      process.env.APP_URL,
-      ...(process.env.TRUSTED_ORIGINS ?? "").split(","),
-    ]) {
-      if (value === undefined || value.trim().length === 0) continue;
-
-      try {
-        origins.add(new URL(value.trim()).origin);
-      } catch {
-        continue;
-      }
-    }
-
-    return [...origins];
-  },
+  getAllowedOrigins: resolveTrustedOrigins,
   isProduction: process.env.NODE_ENV === "production",
   buildIpRateLimitKey,
   checkRateLimit,

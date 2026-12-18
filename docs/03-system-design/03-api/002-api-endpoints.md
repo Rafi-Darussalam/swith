@@ -66,7 +66,9 @@ Route Handlers hanya dipertahankan untuk kebutuhan autentikasi, integrasi ekster
 | `POST /api/v1/files/verification` | Pemasok | `US-103`, `US-105`, `SR-025`, `SR-031` | Unggah 1 berkas multipart JPG/PNG/PDF (maks 4 MB, `ADR-005`), cek _magic bytes_, header `429 Retry-After`. |
 | `GET /api/v1/files/verification/{fileId}` | Pemilik, Admin | `US-103`, `US-104`, `SR-025`, `SR-026` | Stream unduhan biner dari private bucket (`Content-Disposition: attachment`). |
 | `POST /api/v1/files/listing-photos` | Pemasok terverifikasi | `US-201`, `US-203`, `SR-059`, `SR-060` | Unggah foto barang multipart **JPG/PNG saja** (cek _magic bytes_, maks 5 foto). |
-| `POST /api/v1/webhooks/payment` | Payment Provider (Signature) | `US-402`, `SR-402-03`–`05` | Callback pembayaran/settlement (_fail-closed_ + idempoten via `webhook_events`). |
+| `POST /api/v1/webhooks/payment` | Payment Provider (`x-callback-token`) | `US-402`, `SR-402-03`–`05` | Callback Payment Sessions / Payment Request Xendit (_fail-closed_ + verifikasi API + idempoten via `webhook_events`). |
+| `POST /api/v1/webhooks/refund` | Payment Provider (`x-callback-token`) | `US-402`, `US-405`, `SR-402-03`–`05` | Callback asinkron Refund V3 (`refund.succeeded`, `refund.failed`). |
+| `POST /api/v1/webhooks/payout` | Payment Provider (`x-callback-token`) | `US-403`, `US-406`, `SR-402-03`–`05` | Callback asinkron Payout V3 (`v3_payout.succeeded`, `failed`, `rejected`, `reversed`, `pending_compliance`). |
 | `POST /api/internal/cron/tick` | Internal Cron (`X-Cron-Secret`) | `US-402`, `US-406`, `US-501`, `ADR-009` | Jalankan job expiry, auto-confirm, retry settlement, & cleanup berkala. |
 
 ### 2.2 Selective `GET` Route Handlers (Khusus TanStack Query Client Reads)

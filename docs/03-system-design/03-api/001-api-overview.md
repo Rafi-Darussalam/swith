@@ -18,7 +18,7 @@ Swith **tidak** membangun full REST API untuk seluruh fitur internal (`ADR-011`)
 | **Integrasi Eksternal, Auth, Cron, & Berkas** | **Route Handlers** | Endpoint HTTP eksplisit yang secara teknis wajib berupa HTTP Route Handler: Better Auth (`/api/auth/[...all]`), Payment Webhook (`POST /api/v1/webhooks/payment`), Internal Cron (`POST /api/internal/cron/tick`), unggah berkas multipart (`POST /api/v1/files/*`), dan streaming unduhan privat (`GET /api/v1/files/verification/{fileId}`). |
 | **Logika Bisnis** | **Domain Services (`src/modules/*`)** | Satu-satunya tempat aturan bisnis, state machine, kalkulasi snapshot, kuota, dan orkestrasi transaksi. **Terpisah dari UI, Server Actions, dan Route Handlers** sehingga mudah diuji dengan Vitest (`ADR-014`). |
 | **Akses Basis Data** | **Prisma 7 ORM (`src/lib/prisma.ts`)** | Query terparameterisasi, `prisma.$transaction`, `SELECT ... FOR UPDATE`, dan _optimistic locking_ (`ADR-003`). Tidak pernah diimpor di komponen klien. |
-| **Integrasi API Eksternal** | **Server-Side Adapters (`src/lib/adapters/*`)** | `PaymentGatewayAdapter` (`ADR-004`) dan `StorageAdapter` (`ADR-005`) hanya dipanggil dari server (Domain Services / Route Handlers); kredensial tidak pernah diekspos ke klien. |
+| **Integrasi API Eksternal** | **Server-Side Adapters (`src/lib/adapters/*` & `src/modules/order/payment-gateway.ts`)** | `PaymentGatewayAdapter` (`ADR-019`) dan `StorageAdapter` (`ADR-005`) hanya dipanggil dari server (Domain Services / Route Handlers); kredensial tidak pernah diekspos ke klien. |
 
 ## 2. Aturan Keamanan Wajib untuk Server Actions & Route Handlers
 

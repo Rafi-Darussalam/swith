@@ -16,7 +16,7 @@ flowchart LR
     Cron["Cron Trigger tiap 5 menit<br/>(Usulan: Supabase pg_cron / cron-job.org)"]
     DB[("Managed PostgreSQL<br/>(Usulan: Supabase / alt. Neon — TLS + Backup)")]
     Obj["Object Storage<br/>(Usulan: Supabase Storage Private & Public)"]
-    PGW["Payment Provider Sandbox<br/>(Usulan: iPaymu)"]
+    PGW["Payment Provider Sandbox<br/>(Usulan: Xendit)"]
 
     Client -- "HTTPS (SR-010)" --> Proxy
     Proxy -- "Internal Invoke" --> App
