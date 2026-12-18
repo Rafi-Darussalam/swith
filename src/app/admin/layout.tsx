@@ -1,32 +1,27 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
-import { headers } from "next/headers";
-import { redirect } from "next/navigation";
 
 import { AppShell } from "@/features/admin/components/shell/app-shell";
-import { auth } from "@/lib/auth";
+import { requireAdminSession } from "@/modules/admin/admin-session";
 
-async function AdminLayoutContent({ children }: { children: React.ReactNode }) {
-  const session = await auth.api.getSession({ headers: await headers() });
+export const metadata: Metadata = {
+  title: { default: "Swith Admin", template: "%s · Swith Admin" },
+};
 
-  if (!session) {
-    redirect("/login?callbackUrl=%2Fadmin");
-  }
-
-  if (session.user.role !== "admin") {
-    redirect("/profile");
-  }
-
-  return <AppShell pathname="#/overview">{children}</AppShell>;
-}
-
-export default function AdminLayout({
+const AdminLayoutContent = async ({
   children,
 }: {
   children: React.ReactNode;
-}) {
-  return (
-    <Suspense fallback={null}>
-      <AdminLayoutContent>{children}</AdminLayoutContent>
-    </Suspense>
-  );
-}
+}) => {
+  const { identity } = await requireAdminSession("/admin");
+
+  return <AppShell admin={identity}>{children}</AppShell>;
+};
+
+const AdminLayout = ({ children }: { children: React.ReactNode }) => (
+  <Suspense fallback={null}>
+    <AdminLayoutContent>{children}</AdminLayoutContent>
+  </Suspense>
+);
+
+export default AdminLayout;

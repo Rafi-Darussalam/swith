@@ -83,7 +83,9 @@ export const decideSupplierVerificationAction = async (
   );
 
   if (result.ok) {
+    revalidatePath("/admin");
     revalidatePath("/admin/verifications");
+    revalidatePath(`/admin/verifications/${result.data.submissionId}`);
     revalidatePath("/profile");
   }
 
