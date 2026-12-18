@@ -63,7 +63,15 @@ const staleVersionDetailsSchema = z.object({
   currentVersion: z.number().optional(),
 });
 
-const parseIntegerInput = (rawValue: string) => {
+const parseIntegerInput = (rawValue: unknown): number | null => {
+  if (typeof rawValue === "number") {
+    return Number.isFinite(rawValue) ? rawValue : null;
+  }
+
+  if (typeof rawValue !== "string") {
+    return null;
+  }
+
   const trimmed = rawValue.trim();
 
   return trimmed.length === 0 ? null : Number(trimmed);
