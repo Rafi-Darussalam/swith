@@ -22,9 +22,7 @@ import type {
   FreeRequestOutput,
 } from "./free-request-service";
 
-type CancelFreeRequestActionInput = z.input<
-  typeof cancelFreeRequestSchema
->;
+type CancelFreeRequestActionInput = z.input<typeof cancelFreeRequestSchema>;
 type CreateFreeRequestActionInput = z.input<typeof createFreeRequestSchema>;
 type ApproveFreeRequestActionInput = z.input<typeof approveFreeRequestSchema>;
 type RejectFreeRequestActionInput = z.input<typeof rejectFreeRequestSchema>;
@@ -33,11 +31,9 @@ type CancelFreeRequestApprovalActionInput = z.input<
 >;
 
 const revalidateFreeRequestViews = (listingId: string) => {
-  // These are the existing App Router pages that read supplier listing data.
-  // The supplier requests and public listing detail pages are not implemented
-  // as App Router pages yet, so they are not invalidated here.
   revalidatePath("/supplier/listings");
   revalidatePath(`/supplier/listings/${listingId}/edit`);
+  revalidatePath(`/supplier/listings/${listingId}/requests`);
 };
 
 export const createFreeRequestAction = async (
@@ -154,7 +150,6 @@ export const cancelFreeRequestApprovalAction = async (
   return result;
 };
 
-
 export const cancelFreeRequestAction = async (
   input: CancelFreeRequestActionInput,
 ): Promise<ActionResult<RequesterCancelledFreeRequestOutput>> => {
@@ -182,4 +177,3 @@ export const cancelFreeRequestAction = async (
   // ["listings", result.data.listingId, "my-request-status"] after success.
   return result;
 };
-

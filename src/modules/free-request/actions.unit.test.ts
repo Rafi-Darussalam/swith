@@ -93,6 +93,10 @@ const expectFreeRequestPathsRevalidated = () => {
     2,
     `/supplier/listings/${LISTING_ID}/edit`,
   );
+  expect(actionMocks.revalidatePath).toHaveBeenNthCalledWith(
+    3,
+    `/supplier/listings/${LISTING_ID}/requests`,
+  );
 };
 
 describe("US502 Free Request Server Actions", () => {
@@ -308,7 +312,6 @@ describe("US502 Free Request Server Actions", () => {
     });
     expect(actionMocks.revalidatePath).not.toHaveBeenCalled();
   });
-
 
   it("cancels using the session-derived requester actor and revalidates the requester list", async () => {
     actionMocks.getSession.mockResolvedValue({

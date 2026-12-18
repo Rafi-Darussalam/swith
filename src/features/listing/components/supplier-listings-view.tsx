@@ -1,4 +1,4 @@
-import { MapPin, Package, Pencil, Plus } from "lucide-react";
+import { Inbox, MapPin, Package, Pencil, Plus } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -157,22 +157,39 @@ export const SupplierListingsView = ({
                 </p>
               </CardContent>
 
-              {listing.status !== "closed" && (
+              {(listing.listingType === "free" ||
+                listing.status !== "closed") && (
                 <CardFooter className="border-border/60 flex flex-wrap items-center justify-between gap-2 border-t">
-                  <Link
-                    href={`/supplier/listings/${listing.id}/edit`}
-                    className={buttonVariants({
-                      variant: "outline",
-                      size: "sm",
-                    })}
-                  >
-                    <Pencil className="size-3.5" aria-hidden="true" />
-                    Edit
-                  </Link>
-                  <CloseListingButton
-                    listingId={listing.id}
-                    listingTitle={listing.title}
-                  />
+                  {listing.listingType === "free" ? (
+                    <Link
+                      href={`/supplier/listings/${listing.id}/requests`}
+                      className={buttonVariants({
+                        variant: "outline",
+                        size: "sm",
+                      })}
+                    >
+                      <Inbox className="size-3.5" aria-hidden="true" />
+                      Permintaan
+                    </Link>
+                  ) : null}
+                  {listing.status !== "closed" ? (
+                    <>
+                      <Link
+                        href={`/supplier/listings/${listing.id}/edit`}
+                        className={buttonVariants({
+                          variant: "outline",
+                          size: "sm",
+                        })}
+                      >
+                        <Pencil className="size-3.5" aria-hidden="true" />
+                        Edit
+                      </Link>
+                      <CloseListingButton
+                        listingId={listing.id}
+                        listingTitle={listing.title}
+                      />
+                    </>
+                  ) : null}
                 </CardFooter>
               )}
             </Card>
