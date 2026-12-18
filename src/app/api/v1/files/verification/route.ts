@@ -1,14 +1,17 @@
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
-import { buildIpRateLimitKey, checkRateLimit } from "@/lib/rate-limit";
 import { prisma } from "@/lib/prisma";
+import { buildIpRateLimitKey, checkRateLimit } from "@/lib/rate-limit";
+import { getSupabaseStorageConfig } from "@/lib/storage/supabase-storage-config";
 
 import { createVerificationUploadHandler } from "./handler";
 import { createVerificationStorageAdapter } from "./storage";
 
+const storageConfig = getSupabaseStorageConfig();
+
 const storage = createVerificationStorageAdapter({
-  storageUrl: process.env.STORAGE_URL,
-  serviceKey: process.env.STORAGE_SERVICE_KEY,
+  storageUrl: storageConfig?.url,
+  serviceKey: storageConfig?.serviceRoleKey,
 });
 
 const handlers = createVerificationUploadHandler({

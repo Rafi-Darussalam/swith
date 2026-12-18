@@ -124,19 +124,29 @@ export const ListingPhotoUploadField = ({
     setIsUploading(true);
 
     try {
-      const uploadedPhotos = await Promise.all(
-        selected.map(async (file) => await uploadSinglePhoto(file)),
+      const results = await Promise.allSettled(
+        selected.map((file) => uploadSinglePhoto(file)),
+      );
+      const uploadedPhotos = results.flatMap((result) =>
+        result.status === "fulfilled" ? [result.value] : [],
+      );
+      const failedUpload = results.find(
+        (result) => result.status === "rejected",
       );
 
-      onChange([...value, ...uploadedPhotos]);
+      if (uploadedPhotos.length > 0) {
+        onChange([...value, ...uploadedPhotos]);
+      }
+
+      if (failedUpload?.status === "rejected") {
+        setLocalError(
+          failedUpload.reason instanceof Error
+            ? failedUpload.reason.message
+            : "Sebagian foto gagal diunggah. Foto yang berhasil tetap disimpan.",
+        );
+      }
+    } finally {
       setIsUploading(false);
-    } catch (uploadError) {
-      setIsUploading(false);
-      setLocalError(
-        uploadError instanceof Error
-          ? uploadError.message
-          : "Gagal mengunggah foto barang.",
-      );
     }
   };
 

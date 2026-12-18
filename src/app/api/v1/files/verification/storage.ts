@@ -1,3 +1,5 @@
+import { getSupabaseStorageConfig } from "@/lib/storage/supabase-storage-config";
+
 const PRIVATE_VERIFICATION_BUCKET = "private-verification";
 
 export class VerificationStorageError extends Error {
@@ -14,22 +16,27 @@ export const createVerificationStorageAdapter = ({
   storageUrl: string | undefined;
   serviceKey: string | undefined;
 }) => {
-  const isConfigured = () =>
-    storageUrl !== undefined &&
-    storageUrl.length > 0 &&
-    serviceKey !== undefined &&
-    serviceKey.length > 0;
-
   const getCredentials = () => {
-    if (!isConfigured()) {
+    const configured = getSupabaseStorageConfig({
+      STORAGE_URL: storageUrl,
+      STORAGE_SERVICE_KEY: serviceKey,
+    });
+
+    if (configured === null) {
       throw new Error("Verification storage is not configured");
     }
 
     return {
-      baseUrl: storageUrl!.replace(/\/+$/u, ""),
-      key: serviceKey!,
+      baseUrl: configured.url,
+      key: configured.serviceRoleKey,
     };
   };
+
+  const isConfigured = () =>
+    getSupabaseStorageConfig({
+      STORAGE_URL: storageUrl,
+      STORAGE_SERVICE_KEY: serviceKey,
+    }) !== null;
 
   const uploadFile = async ({
     storageKey,

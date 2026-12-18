@@ -4,6 +4,7 @@ import type { Prisma } from "@/generated/prisma/client";
 
 import { DomainError } from "@/lib/errors";
 import { logSecurityEvent } from "@/lib/logger";
+import { resolveListingPhotoUrl } from "@/lib/storage/listing-photo-url";
 import { createFreeRequestStatusNotification } from "@/modules/notification/notification-prisma-adapter";
 import { transitionFreeRequests } from "@/modules/free-request/free-request-transition";
 import type { SecurityLogEntry } from "@/lib/logger";
@@ -26,7 +27,6 @@ const HTTP_FORBIDDEN = 403;
 const HTTP_NOT_FOUND = 404;
 const HTTP_CONFLICT = 409;
 const HTTP_UNPROCESSABLE_ENTITY = 422;
-const PUBLIC_LISTINGS_BUCKET = "public-listings";
 const SYSTEM_CLOSE_REJECTION_REASON = "Postingan ditutup oleh pemasok.";
 const ACTIVE_ORDER_STATUSES = ["pending_payment", "paid", "disputed"] as const;
 const ACTIVE_FREE_REQUEST_STATUSES = ["pending", "approved"] as const;
@@ -189,17 +189,7 @@ export const assertListingAcceptsTransactions = (listing: {
   }
 };
 
-export const resolveListingPhotoUrl = (storageKey: string) => {
-  const supabaseUrl = process.env.SUPABASE_URL?.trim();
-
-  if (supabaseUrl !== undefined && supabaseUrl.length > 0) {
-    const baseUrl = supabaseUrl.replace(/\/+$/u, "");
-
-    return `${baseUrl}/storage/v1/object/public/${PUBLIC_LISTINGS_BUCKET}/${storageKey}`;
-  }
-
-  return `/local-storage/${PUBLIC_LISTINGS_BUCKET}/${storageKey}`;
-};
+export { resolveListingPhotoUrl };
 
 const hasDuplicateStorageKey = (photos: ListingPhotoInput[]) => {
   const seen = new Set<string>();

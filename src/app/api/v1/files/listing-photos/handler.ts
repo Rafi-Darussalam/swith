@@ -65,7 +65,7 @@ export interface ListingPhotoUploadDependencies {
     storageKey: string;
     bytes: Uint8Array;
     mimeType: ListingPhotoMimeType;
-  }) => Promise<string> | string;
+  }) => Promise<void> | void;
   logSecurityEvent: (entry: SecurityLogEntry) => void;
 }
 
@@ -285,11 +285,28 @@ export const createListingPhotoUploadHandler = (
     const extension = detectedMime === "image/jpeg" ? "jpg" : "png";
     const storageKey = `listings/${fileId}.${extension}`;
 
-    const publicUrl = await deps.saveFile({
-      storageKey,
-      bytes,
-      mimeType: detectedMime,
-    });
+    try {
+      await deps.saveFile({
+        storageKey,
+        bytes,
+        mimeType: detectedMime,
+      });
+    } catch {
+      deps.logSecurityEvent({
+        component: "listing-photo-upload",
+        actorId: userId,
+        event: "listing_photo.storage_upload_failed",
+        outcome: "error",
+        requestId,
+        details: { mimeType: detectedMime, sizeBytes: bytes.byteLength },
+      });
+
+      return jsonError(
+        HTTP_SERVICE_UNAVAILABLE,
+        "STORAGE_UNAVAILABLE",
+        "Penyimpanan foto sedang tidak tersedia. Silakan coba lagi.",
+      );
+    }
 
     deps.logSecurityEvent({
       component: "listing-photo-upload",
@@ -303,9 +320,7 @@ export const createListingPhotoUploadHandler = (
     return NextResponse.json(
       {
         data: {
-          fileId,
           storageKey,
-          publicUrl,
           mimeType: detectedMime,
           sizeBytes: bytes.byteLength,
         },

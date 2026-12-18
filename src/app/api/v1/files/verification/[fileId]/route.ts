@@ -4,6 +4,7 @@ import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
+import { getSupabaseStorageConfig } from "@/lib/storage/supabase-storage-config";
 
 interface RouteContext {
   params: Promise<{ fileId: string }>;
@@ -54,15 +55,9 @@ export const GET = async (request: Request, context: RouteContext) => {
     return errorResponse(404, "NOT_FOUND", "Berkas tidak ditemukan.");
   }
 
-  const storageUrl = process.env.STORAGE_URL;
-  const serviceKey = process.env.STORAGE_SERVICE_KEY;
+  const storageConfig = getSupabaseStorageConfig();
 
-  if (
-    storageUrl === undefined ||
-    storageUrl.length === 0 ||
-    serviceKey === undefined ||
-    serviceKey.length === 0
-  ) {
+  if (storageConfig === null) {
     logger.error(
       { component: "verification-download", actorId: user.id },
       "Storage configuration is missing",
@@ -71,10 +66,11 @@ export const GET = async (request: Request, context: RouteContext) => {
     return errorResponse(
       503,
       "STORAGE_UNAVAILABLE",
-      "Penyimpanan berkas sementara tidak tersedia.",
+      "Supabase Storage belum dikonfigurasi di server. Periksa SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY, lalu restart aplikasi.",
     );
   }
 
+  const { url: storageUrl, serviceRoleKey: serviceKey } = storageConfig;
   let storageResponse: Response;
 
   try {
@@ -264,22 +260,17 @@ export const DELETE = async (request: Request, context: RouteContext) => {
     return errorResponse(403, "INVALID_ORIGIN", "Sumber permintaan tidak sah.");
   }
 
-  const storageUrl = process.env.STORAGE_URL;
-  const serviceKey = process.env.STORAGE_SERVICE_KEY;
+  const storageConfig = getSupabaseStorageConfig();
 
-  if (
-    storageUrl === undefined ||
-    storageUrl.length === 0 ||
-    serviceKey === undefined ||
-    serviceKey.length === 0
-  ) {
+  if (storageConfig === null) {
     return errorResponse(
       503,
       "STORAGE_UNAVAILABLE",
-      "Penyimpanan berkas sementara tidak tersedia.",
+      "Supabase Storage belum dikonfigurasi di server. Periksa SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY, lalu restart aplikasi.",
     );
   }
 
+  const { url: storageUrl, serviceRoleKey: serviceKey } = storageConfig;
   let deleteResult: "deleted" | "not-found" | "attached";
 
   try {
