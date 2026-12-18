@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   DISPUTE_DECISION_NOTE_MAX_LENGTH,
   decideOrderDisputeSchema,
+  retryDisputeSettlementSchema,
 } from "./dispute";
 
 const VALID_UUID = "0193d801-1122-7a00-8899-aabbccddeeff";
@@ -57,6 +58,35 @@ describe("decideOrderDisputeSchema", () => {
         disputeId: VALID_UUID,
         decision: "release_to_supplier",
         extraField: true,
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe("retryDisputeSettlementSchema", () => {
+  it("accepts a valid disputeId UUID", () => {
+    expect(
+      retryDisputeSettlementSchema.safeParse({ disputeId: VALID_UUID }).success,
+    ).toBe(true);
+  });
+
+  it("rejects invalid UUID and client-supplied financial or provider fields", () => {
+    expect(
+      retryDisputeSettlementSchema.safeParse({ disputeId: "bad-id" }).success,
+    ).toBe(false);
+
+    expect(
+      retryDisputeSettlementSchema.safeParse({
+        disputeId: VALID_UUID,
+        amount: 999999,
+      }).success,
+    ).toBe(false);
+
+    expect(
+      retryDisputeSettlementSchema.safeParse({
+        disputeId: VALID_UUID,
+        idempotencyKey: "fake-key",
+        providerReferenceId: "fake-ref",
       }).success,
     ).toBe(false);
   });

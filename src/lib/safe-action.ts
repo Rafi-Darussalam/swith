@@ -8,6 +8,8 @@ import { DomainError, toActionError } from "@/lib/errors";
 import type { ActionResult } from "@/lib/errors";
 import { logSecurityEvent } from "@/lib/logger";
 import type { SecurityLogEntry } from "@/lib/logger";
+import { checkRateLimit as defaultCheckRateLimit } from "@/lib/rate-limit";
+import type { RateLimitCheckInput, RateLimitResult } from "@/lib/rate-limit";
 import type { AppUserRole } from "@/shared/schemas/auth.schema";
 
 const DEV_DEFAULT_ORIGIN = "http://localhost:3000";
@@ -15,6 +17,12 @@ const DEV_DEFAULT_ORIGIN = "http://localhost:3000";
 export interface AuthenticatedActor {
   userId: string;
   role: AppUserRole;
+}
+
+export interface SafeActionRateLimitPolicy {
+  limit: number;
+  windowSeconds: number;
+  keyPrefix?: string;
 }
 
 export interface SafeActionDependencies {
@@ -26,12 +34,16 @@ export interface SafeActionDependencies {
     userId: string,
   ) => Promise<AppUserRole | null> | AppUserRole | null;
   getTrustedOrigins: () => string[];
+  checkRateLimit?: (
+    input: RateLimitCheckInput,
+  ) => Promise<RateLimitResult> | RateLimitResult;
   logSecurityEvent: (entry: SecurityLogEntry) => void;
 }
 
 export interface SafeActionConfig<TInput, TOutput> {
   actionName: string;
   roles: readonly AppUserRole[];
+  rateLimit?: SafeActionRateLimitPolicy;
   schema: ZodType<TInput>;
   handler: (params: {
     actor: AuthenticatedActor;
@@ -88,23 +100,18 @@ export const resolveTrustedOrigins = () => {
   return [...origins];
 };
 
-const extractRequestOrigin = (requestHeaders: Headers) => {
+/**
+ * Extracts the explicit browser Origin header for CSRF validation (SR-035).
+ * Never falls back to Host or X-Forwarded-Host when Origin is missing.
+ */
+export const extractRequestOrigin = (requestHeaders: Headers) => {
   const originHeader = requestHeaders.get("origin");
 
-  if (originHeader !== null && originHeader.trim().length > 0) {
-    return parseOrigin(originHeader);
-  }
-
-  const hostHeader =
-    requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host");
-
-  if (hostHeader === null || hostHeader.trim().length === 0) {
+  if (originHeader === null || originHeader.trim().length === 0) {
     return null;
   }
 
-  const protoHeader = requestHeaders.get("x-forwarded-proto") ?? "http";
-
-  return parseOrigin(`${protoHeader}://${hostHeader.trim()}`);
+  return parseOrigin(originHeader);
 };
 
 const normalizeFieldErrors = (
@@ -159,6 +166,9 @@ export const createSafeActionRunner = (deps: SafeActionDependencies) => {
         event: `${config.actionName}.invalid_origin`,
         outcome: "denied",
         requestId,
+        details: {
+          hasOrigin: requestHeaders.get("origin") !== null,
+        },
       });
 
       return {
@@ -211,6 +221,66 @@ export const createSafeActionRunner = (deps: SafeActionDependencies) => {
           message: "Anda tidak memiliki izin untuk melakukan aksi ini.",
         },
       } satisfies ActionResult<TOutput>;
+    }
+
+    if (config.rateLimit !== undefined) {
+      const rateLimitKey = `${config.rateLimit.keyPrefix ?? config.actionName}:user:${sessionUserId}`;
+      const rateLimitChecker = deps.checkRateLimit;
+
+      if (rateLimitChecker === undefined) {
+        deps.logSecurityEvent({
+          component: "safe-action",
+          actorId: sessionUserId,
+          event: `${config.actionName}.rate_limit_unavailable`,
+          outcome: "denied",
+          requestId,
+        });
+
+        return {
+          ok: false,
+          error: {
+            code: "RATE_LIMITED",
+            message:
+              "Layanan pembatas permintaan sedang tidak tersedia. Silakan coba lagi nanti.",
+            retryAfterSeconds: config.rateLimit.windowSeconds,
+          },
+        } satisfies ActionResult<TOutput>;
+      }
+
+      const rateLimitResult = await rateLimitChecker({
+        key: rateLimitKey,
+        limit: config.rateLimit.limit,
+        windowSeconds: config.rateLimit.windowSeconds,
+        requestId,
+        actorId: sessionUserId,
+      });
+
+      if (!rateLimitResult.allowed) {
+        deps.logSecurityEvent({
+          component: "safe-action",
+          actorId: sessionUserId,
+          event: rateLimitResult.unavailable
+            ? `${config.actionName}.rate_limit_unavailable`
+            : `${config.actionName}.rate_limited`,
+          outcome: "denied",
+          requestId,
+          details: {
+            retryAfterSeconds: rateLimitResult.retryAfterSeconds,
+            unavailable: rateLimitResult.unavailable,
+          },
+        });
+
+        return {
+          ok: false,
+          error: {
+            code: "RATE_LIMITED",
+            message: rateLimitResult.unavailable
+              ? "Layanan pembatas permintaan sedang tidak tersedia. Silakan coba lagi nanti."
+              : "Terlalu banyak permintaan. Silakan tunggu beberapa saat sebelum mencoba lagi.",
+            retryAfterSeconds: rateLimitResult.retryAfterSeconds,
+          },
+        } satisfies ActionResult<TOutput>;
+      }
     }
 
     const parsed = config.schema.safeParse(rawInput);
@@ -291,6 +361,7 @@ const defaultRunner = createSafeActionRunner({
     return user?.role ?? null;
   },
   getTrustedOrigins: resolveTrustedOrigins,
+  checkRateLimit: defaultCheckRateLimit,
   logSecurityEvent,
 });
 

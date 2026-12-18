@@ -31,11 +31,15 @@ const SummaryCard = ({
   value,
   description,
   icon,
+  href,
+  actionLabel,
 }: {
   title: string;
   value: number;
   description: string;
   icon: ReactNode;
+  href?: string;
+  actionLabel?: string;
 }) => (
   <Card>
     <CardHeader>
@@ -45,8 +49,17 @@ const SummaryCard = ({
         {icon}
       </CardAction>
     </CardHeader>
-    <CardContent className="text-muted-foreground text-xs">
-      {description}
+    <CardContent className="text-muted-foreground flex flex-col gap-2 text-xs">
+      <p>{description}</p>
+      {href !== undefined && actionLabel !== undefined && (
+        <Link
+          className="text-foreground inline-flex items-center gap-1 font-medium underline-offset-4 hover:underline"
+          href={href}
+        >
+          {actionLabel}
+          <ArrowRightIcon className="size-3.5" />
+        </Link>
+      )}
     </CardContent>
   </Card>
 );
@@ -86,7 +99,9 @@ export const Dashboard = ({ summary }: { summary: AdminDashboardSummary }) => {
           value={counts.openDisputes}
         />
         <SummaryCard
-          description="Pencairan atau refund yang gagal diproses."
+          actionLabel="Tindak lanjuti settlement"
+          description="Pencairan atau refund yang gagal atau melewati batas waktu proses."
+          href="/admin/disputes?filter=needs_action"
           icon={<AlertTriangleIcon />}
           title="Settlement perlu tindak lanjut"
           value={counts.settlementsNeedingAction}

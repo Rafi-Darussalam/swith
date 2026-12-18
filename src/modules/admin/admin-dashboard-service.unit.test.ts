@@ -1,15 +1,19 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { DomainError } from "@/lib/errors";
+import { SETTLEMENT_STALE_THRESHOLD_MS } from "@/modules/order/dispute-service";
 
-import { createAdminDashboardService } from "./admin-dashboard-service";
+import {
+  buildSettlementsNeedingActionWhere,
+  createAdminDashboardService,
+} from "./admin-dashboard-service";
 import type { AdminDashboardDependencies } from "./admin-dashboard-service";
 
 const COUNTS = {
   pendingVerifications: 3,
   verifiedSuppliers: 12,
   openDisputes: 1,
-  settlementsNeedingAction: 0,
+  settlementsNeedingAction: 2,
 };
 
 const createStubDeps = (
@@ -56,5 +60,23 @@ describe("adminDashboardService.getSummary", () => {
         requestId: "req-1",
       }),
     );
+  });
+
+  it("builds settlement needs-action filter covering failed and SLA-overdue pending/processing", () => {
+    const now = new Date("2026-12-18T10:00:00.000Z");
+    const where = buildSettlementsNeedingActionWhere(now);
+    const expectedCutoff = new Date(
+      now.getTime() - SETTLEMENT_STALE_THRESHOLD_MS,
+    );
+
+    expect(where).toEqual({
+      OR: [
+        { status: "failed" },
+        {
+          status: { in: ["pending", "processing"] },
+          updatedAt: { lte: expectedCutoff },
+        },
+      ],
+    });
   });
 });

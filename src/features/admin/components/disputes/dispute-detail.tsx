@@ -8,7 +8,11 @@ import type { OrderDisputeDetail } from "@/modules/order/dispute-service";
 import { formatDateTime } from "../../lib/format";
 import { DisputeDecisionDialog } from "./dispute-decision-dialog";
 import { DisputeReason } from "./dispute-reason";
-import { DisputeStatusBadge, OrderStatusBadge } from "./dispute-status-badge";
+import {
+  DisputeStatusBadge,
+  OrderStatusBadge,
+  SettlementStatusBadge,
+} from "./dispute-status-badge";
 import { OrderInformation } from "./order-information";
 import { SettlementStatus } from "./settlement-status";
 import { TransactionInformation } from "./transaction-information";
@@ -36,6 +40,9 @@ export const DisputeDetail = ({ detail }: { detail: OrderDisputeDetail }) => {
           <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
             <OrderStatusBadge status={detail.orderStatus} />
             <DisputeStatusBadge decision={detail.decision} />
+            {detail.settlementStatus !== null && (
+              <SettlementStatusBadge status={detail.settlementStatus} />
+            )}
           </div>
         </div>
         {isOpen && <DisputeDecisionDialog disputeId={detail.disputeId} />}

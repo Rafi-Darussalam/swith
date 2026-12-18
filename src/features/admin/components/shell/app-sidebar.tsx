@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import {
   Sidebar,
   SidebarContent,
-  SidebarFooter,
   SidebarGroup,
   SidebarGroupLabel,
   SidebarHeader,
@@ -21,7 +20,6 @@ import { cn } from "@/lib/utils";
 import { ADMIN_ROOT_PATH, isNavItemActive, navGroups } from "./app-shared";
 import { CustomTrigger } from "./custom-trigger";
 import { LogoIcon } from "./logo";
-import { ThemeSwitcher } from "./theme-switcher";
 
 export const AppSidebar = () => {
   const pathname = usePathname();
@@ -74,11 +72,6 @@ export const AppSidebar = () => {
           </SidebarGroup>
         ))}
       </SidebarContent>
-      <SidebarFooter className="px-4">
-        <div className="flex items-center pt-4 pb-2">
-          <ThemeSwitcher />
-        </div>
-      </SidebarFooter>
       <SidebarRail />
     </Sidebar>
   );

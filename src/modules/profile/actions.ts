@@ -64,6 +64,11 @@ export const updateRequesterProfileAction = async (
   return result;
 };
 
+const ADMIN_VERIFICATION_RATE_LIMIT = {
+  limit: 30,
+  windowSeconds: 600,
+} as const;
+
 export const decideSupplierVerificationAction = async (
   input: DecideSupplierVerificationInput,
 ) => {
@@ -71,6 +76,7 @@ export const decideSupplierVerificationAction = async (
     {
       actionName: "decideSupplierVerification",
       roles: ["admin"],
+      rateLimit: ADMIN_VERIFICATION_RATE_LIMIT,
       schema: decideSupplierVerificationSchema,
       handler: async ({ actor, input: validInput, requestId }) =>
         await verificationService.decideSupplierVerification(

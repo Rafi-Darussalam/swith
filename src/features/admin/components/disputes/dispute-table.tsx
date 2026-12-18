@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRightIcon } from "lucide-react";
+import { ArrowRightIcon, RefreshCwIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -19,14 +19,28 @@ import { formatCurrency, formatDateTime } from "../../lib/format";
 import { DisputeEmptyState } from "./dispute-empty-state";
 import { DisputeFilters } from "./dispute-filters";
 import type { DisputeStatusFilter } from "./dispute-filters";
-import { DisputeStatusBadge } from "./dispute-status-badge";
+import {
+  DisputeStatusBadge,
+  SettlementStatusBadge,
+} from "./dispute-status-badge";
 
-export const DisputeTable = ({ items }: { items: OrderDisputeListItem[] }) => {
-  const [statusFilter, setStatusFilter] = useState<DisputeStatusFilter>("open");
+export const DisputeTable = ({
+  items,
+  initialFilter = "open",
+}: {
+  items: OrderDisputeListItem[];
+  initialFilter?: DisputeStatusFilter;
+}) => {
+  const [statusFilter, setStatusFilter] =
+    useState<DisputeStatusFilter>(initialFilter);
 
   const visibleItems = items.filter((item) => {
     if (statusFilter === "open") {
       return item.decision === null;
+    }
+
+    if (statusFilter === "needs_action") {
+      return item.settlementNeedsAction;
     }
 
     if (statusFilter === "decided") {
@@ -57,49 +71,69 @@ export const DisputeTable = ({ items }: { items: OrderDisputeListItem[] }) => {
               <TableHead>Kode pesanan</TableHead>
               <TableHead>Peminta</TableHead>
               <TableHead>Pemasok</TableHead>
-              <TableHead>Total</TableHead>
-              <TableHead>Alasan laporan</TableHead>
+              <TableHead>Nominal</TableHead>
               <TableHead>Waktu laporan</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-right">Aksi</TableHead>
+              <TableHead>Keputusan</TableHead>
+              <TableHead>Settlement</TableHead>
+              <TableHead className="text-right">Tindakan</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {visibleItems.map((item) => (
-              <TableRow key={item.disputeId}>
-                <TableCell className="font-mono text-xs font-medium">
-                  {item.orderCode}
-                </TableCell>
-                <TableCell>{item.requesterName}</TableCell>
-                <TableCell>{item.supplierName}</TableCell>
-                <TableCell className="tabular-nums">
-                  {formatCurrency(item.totalAmount)}
-                </TableCell>
-                <TableCell className="max-w-xs truncate">
-                  {item.reason}
-                </TableCell>
-                <TableCell>
-                  <time dateTime={item.reportedAt}>
-                    {formatDateTime(item.reportedAt)}
-                  </time>
-                </TableCell>
-                <TableCell>
-                  <DisputeStatusBadge decision={item.decision} />
-                </TableCell>
-                <TableCell className="text-right">
-                  <Button
-                    aria-label={`Lihat detail sengketa ${item.orderCode}`}
-                    nativeButton={false}
-                    render={<Link href={`/admin/disputes/${item.disputeId}`} />}
-                    size="sm"
-                    variant="outline"
-                  >
-                    Lihat detail
-                    <ArrowRightIcon />
-                  </Button>
-                </TableCell>
-              </TableRow>
-            ))}
+            {visibleItems.map((item) => {
+              const needsRetry =
+                item.decision !== null && item.settlementNeedsAction;
+
+              return (
+                <TableRow key={item.disputeId}>
+                  <TableCell className="font-mono text-xs font-medium">
+                    {item.orderCode}
+                  </TableCell>
+                  <TableCell>{item.requesterName}</TableCell>
+                  <TableCell>{item.supplierName}</TableCell>
+                  <TableCell className="tabular-nums">
+                    {formatCurrency(item.totalAmount)}
+                  </TableCell>
+                  <TableCell>
+                    <time dateTime={item.reportedAt}>
+                      {formatDateTime(item.reportedAt)}
+                    </time>
+                  </TableCell>
+                  <TableCell>
+                    <DisputeStatusBadge decision={item.decision} />
+                  </TableCell>
+                  <TableCell>
+                    <SettlementStatusBadge status={item.settlementStatus} />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Button
+                      aria-label={
+                        needsRetry
+                          ? `Retry settlement ${item.orderCode}`
+                          : `Lihat detail sengketa ${item.orderCode}`
+                      }
+                      nativeButton={false}
+                      render={
+                        <Link href={`/admin/disputes/${item.disputeId}`} />
+                      }
+                      size="sm"
+                      variant={needsRetry ? "destructive" : "outline"}
+                    >
+                      {needsRetry ? (
+                        <>
+                          <RefreshCwIcon />
+                          Retry settlement
+                        </>
+                      ) : (
+                        <>
+                          Lihat detail
+                          <ArrowRightIcon />
+                        </>
+                      )}
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
           </TableBody>
         </Table>
       )}

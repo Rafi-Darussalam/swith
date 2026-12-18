@@ -14,7 +14,7 @@
   - Semua operasi autentikasi berhasil & gagal (`SR-008`).
   - Semua kegagalan otorisasi (`SR-019`).
   - Semua percobaan melewati kontrol keamanan (`SR-020` — diperbarui sesuai `master`): rate limit, peran/status terlarang, redirect eksternal, unggahan berkas/foto ditolak, keputusan verifikasi ganda, revisi ganda, field edit terlarang, **data barang tidak valid (`SR-058`), akses postingan tanpa hak (`SR-060`), transisi status barang tidak sah (`SR-061`)**, parameter pencarian ilegal (`SR-063`), kuota pesanan/permintaan terlampaui, transisi permintaan ilegal, stok tidak cukup, Origin tidak tepercaya.
-  - Error tak terduga (`SR-021`) dan kejadian audit E4 (pembayaran masuk, verifikasi webhook gagal, sengketa, keputusan Admin, payout/refund).
+  - Error tak terduga (`SR-021`) dan kejadian audit E4 (pembayaran masuk, verifikasi webhook gagal, sengketa, keputusan Admin, payout/refund, serta setiap percobaan retry/rekonsiliasi settlement termasuk `executionMode` dan `retryCount`).
 - **Redaksi (`SR-022`):** Kata sandi, cookie/token sesi utuh, dan rahasia API tidak pernah dicatat; email pada login gagal dicatat dalam bentuk hash terpotong agar kata sandi yang salah ketik di kolom email tidak bocor.
 
 ## 2. Audit Trail Aplikasi (Immutable)

@@ -3,14 +3,15 @@ import type {
   OrderStatusValue,
   SettlementStatusValue,
 } from "@/modules/order/dispute-service";
+import type { SettlementExecutionModeValue } from "@/modules/order/payment-gateway";
 import type { DisputeDecisionType } from "@/shared/schemas/dispute";
 
 const DECISION_CONFIG: Record<
   DisputeDecisionType,
   { label: string; variant: "default" | "destructive" }
 > = {
-  release_to_supplier: { label: "Dana dilepas", variant: "default" },
-  refund_to_requester: { label: "Dana dikembalikan", variant: "destructive" },
+  release_to_supplier: { label: "Pelepasan disetujui", variant: "default" },
+  refund_to_requester: { label: "Refund disetujui", variant: "destructive" },
 };
 
 export const DisputeStatusBadge = ({
@@ -52,6 +53,22 @@ export const SettlementStatusBadge = ({
   const { label, variant } = SETTLEMENT_CONFIG[status];
 
   return <Badge variant={variant}>{label}</Badge>;
+};
+
+export const SettlementExecutionModeBadge = ({
+  mode,
+}: {
+  mode: SettlementExecutionModeValue | null;
+}) => {
+  if (mode === null) {
+    return <Badge variant="outline">Belum dijalankan</Badge>;
+  }
+
+  if (mode === "simulation") {
+    return <Badge variant="secondary">Simulasi sandbox</Badge>;
+  }
+
+  return <Badge variant="outline">Provider sandbox</Badge>;
 };
 
 const ORDER_STATUS_LABELS: Record<OrderStatusValue, string> = {

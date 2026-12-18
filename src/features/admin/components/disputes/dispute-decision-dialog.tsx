@@ -65,6 +65,23 @@ const DECISION_COPY: Record<
   },
 };
 
+const getDecisionStatusInfo = (
+  settlementStatus: "pending" | "processing" | "failed" | "succeeded",
+  executionMode: "provider" | "simulation",
+) => {
+  if (settlementStatus === "succeeded") {
+    return executionMode === "simulation"
+      ? "Settlement selesai dalam mode simulasi sandbox (bukan transaksi provider live)."
+      : "Penyelesaian dana berhasil dikonfirmasi penyedia pembayaran.";
+  }
+
+  if (settlementStatus === "failed") {
+    return "Keputusan tercatat, tetapi settlement gagal. Gunakan tombol retry pada panel settlement.";
+  }
+
+  return "Keputusan tercatat dan settlement sedang diproses penyedia pembayaran.";
+};
+
 const notifyError = (error: ActionErrorPayload) => {
   toast.add({
     title: "Keputusan gagal disimpan",
@@ -120,15 +137,15 @@ const SingleDecisionDialog = ({
       const result = await decideOrderDisputeAction(parsed.data);
 
       if (result.ok) {
-        const statusInfo =
-          result.data.settlementStatus === "succeeded"
-            ? "Penyelesaian dana berhasil dikonfirmasi penyedia pembayaran."
-            : "Penyelesaian dana sedang dilacak sesuai status penyedia pembayaran.";
+        const statusInfo = getDecisionStatusInfo(
+          result.data.settlementStatus,
+          result.data.executionMode,
+        );
 
         toast.add({
           title: copy.successTitle,
           description: statusInfo,
-          type: "success",
+          type: result.data.settlementStatus === "failed" ? "error" : "success",
         });
         setOpen(false);
         router.refresh();

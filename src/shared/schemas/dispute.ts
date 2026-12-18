@@ -25,3 +25,11 @@ export const decideOrderDisputeSchema = z.strictObject({
 });
 
 export type DecideOrderDisputeInput = z.infer<typeof decideOrderDisputeSchema>;
+
+export const retryDisputeSettlementSchema = z.strictObject({
+  disputeId: z.uuid("ID sengketa tidak valid"),
+});
+
+export type RetryDisputeSettlementInput = z.infer<
+  typeof retryDisputeSettlementSchema
+>;

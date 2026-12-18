@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { DomainError } from "@/lib/errors";
 import { logSecurityEvent } from "@/lib/logger";
 import type { SecurityLogEntry } from "@/lib/logger";
+import { SETTLEMENT_STALE_THRESHOLD_MS } from "@/modules/order/dispute-service";
 import type { AppUserRole } from "@/shared/schemas/auth.schema";
 import type { SupplierBusinessType } from "@/shared/schemas/profile";
 
@@ -50,6 +51,24 @@ export interface AdminDashboardDependencies {
   logSecurityEvent: (entry: SecurityLogEntry) => void;
 }
 
+export const buildSettlementsNeedingActionWhere = (
+  referenceNow: Date = new Date(),
+) => {
+  const staleCutoff = new Date(
+    referenceNow.getTime() - SETTLEMENT_STALE_THRESHOLD_MS,
+  );
+
+  return {
+    OR: [
+      { status: "failed" as const },
+      {
+        status: { in: ["pending" as const, "processing" as const] },
+        updatedAt: { lte: staleCutoff },
+      },
+    ],
+  };
+};
+
 export const createAdminDashboardService = (
   deps: AdminDashboardDependencies,
 ) => {
@@ -95,6 +114,7 @@ const loadPrisma = async () => {
 export const adminDashboardService = createAdminDashboardService({
   loadCounts: async () => {
     const prisma = await loadPrisma();
+    const settlementWhere = buildSettlementsNeedingActionWhere(new Date());
 
     const [
       pendingVerifications,
@@ -107,7 +127,7 @@ export const adminDashboardService = createAdminDashboardService({
         where: { verificationStatus: "verified" },
       }),
       prisma.orderDispute.count({ where: { decision: null } }),
-      prisma.escrowSettlement.count({ where: { status: "failed" } }),
+      prisma.escrowSettlement.count({ where: settlementWhere }),
     ]);
 
     return {

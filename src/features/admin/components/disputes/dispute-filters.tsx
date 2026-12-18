@@ -8,15 +8,18 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-export type DisputeStatusFilter = "all" | "open" | "decided";
+export type DisputeStatusFilter = "all" | "open" | "decided" | "needs_action";
 
 const FILTER_ITEMS: { value: DisputeStatusFilter; label: string }[] = [
-  { value: "all", label: "Semua status" },
   { value: "open", label: "Menunggu keputusan" },
+  { value: "needs_action", label: "Settlement perlu tindak lanjut" },
   { value: "decided", label: "Sudah diputuskan" },
+  { value: "all", label: "Semua sengketa" },
 ];
 
-const isDisputeStatusFilter = (value: unknown): value is DisputeStatusFilter =>
+export const isDisputeStatusFilter = (
+  value: unknown,
+): value is DisputeStatusFilter =>
   FILTER_ITEMS.some((item) => item.value === value);
 
 export const DisputeFilters = ({
@@ -35,7 +38,7 @@ export const DisputeFilters = ({
     }}
     value={value}
   >
-    <SelectTrigger aria-label="Filter status sengketa" className="w-56">
+    <SelectTrigger aria-label="Filter status sengketa" className="w-64">
       <SelectValue />
     </SelectTrigger>
     <SelectContent>

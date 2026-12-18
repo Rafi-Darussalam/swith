@@ -32,6 +32,19 @@ flowchart LR
 ## 3. Organisasi File Test
 
 ```text
+e2e/
+└── admin/
+    ├── fixtures.ts
+    ├── admin-access.e2e.test.ts
+    ├── admin-dashboard.e2e.test.ts
+    ├── admin-verification.e2e.test.ts
+    ├── admin-dispute.e2e.test.ts
+    └── admin-settlement-retry.e2e.test.ts
+```
+
+Rencana struktur penuh lintas-epic:
+
+```text
 tests/e2e/
 ├── global.setup.ts          # Reset DB uji, seed master wilayah & akun peran, simpan storageState
 ├── fixtures/
