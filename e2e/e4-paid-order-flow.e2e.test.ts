@@ -44,7 +44,9 @@ test.describe.serial("E4 Paid Order Frontend Journeys (US-401..US-404)", () => {
 
     await quantityInput.fill("0");
     await orderButton.click();
-    await expect(page.getByText("Jumlah minimal 1.", { exact: true })).toBeVisible();
+    await expect(
+      page.getByText("Jumlah minimal 1.", { exact: true }),
+    ).toBeVisible();
 
     await quantityInput.fill("99");
     await orderButton.click();
@@ -73,7 +75,9 @@ test.describe.serial("E4 Paid Order Frontend Journeys (US-401..US-404)", () => {
     await updateListingPriceInDb(world.priceChangeListingId, 12000);
     await orderButton.click();
 
-    await expect(page.getByText("Harga berubah", { exact: true })).toBeVisible();
+    await expect(
+      page.getByText("Harga berubah", { exact: true }),
+    ).toBeVisible();
     await expect(
       page.getByText("Harga barang telah diperbarui", { exact: false }),
     ).toBeVisible();
@@ -82,7 +86,9 @@ test.describe.serial("E4 Paid Order Frontend Journeys (US-401..US-404)", () => {
     );
 
     await page.getByRole("button", { name: "Gunakan harga terbaru" }).click();
-    await expect(page.getByText("Harga berubah", { exact: true })).toHaveCount(0);
+    await expect(
+      page.getByText("Harga berubah", { exact: true }),
+    ).toHaveCount(0);
 
     // The changed price is accepted only after the requester explicitly submits again.
     await orderButton.click();
