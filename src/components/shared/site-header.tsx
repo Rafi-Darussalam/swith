@@ -80,8 +80,8 @@ export const SiteHeader = () => {
   return (
     <header
       className={cn(
-        "fixed inset-x-0 top-0 z-40 transition-colors duration-300",
-        isScrolled ? "bg-background" : "bg-transparent",
+        "fixed inset-x-0 top-0 z-40 border-b border-transparent transition-colors duration-300",
+        isScrolled ? "bg-background border-border" : "bg-transparent",
       )}
     >
       <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
