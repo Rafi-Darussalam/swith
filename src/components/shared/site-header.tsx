@@ -9,6 +9,11 @@ import { useEffect, useState } from "react";
 
 import { useMainNavigation } from "@/components/shared/main-navigation";
 import { Button } from "@/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { toast } from "@/components/ui/toast";
 import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
@@ -101,22 +106,27 @@ export const SiteHeader = () => {
             const isActive = isActivePath(pathname, item.href);
 
             return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-label={item.label}
-                aria-current={isActive ? "page" : undefined}
-                title={item.label}
-                className={cn(
-                  "hidden size-9 items-center justify-center rounded-full transition-colors sm:inline-flex",
-                  isActive
-                    ? "bg-background/70 text-foreground"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                <Icon className="size-4" aria-hidden="true" />
-                <span className="sr-only">{item.label}</span>
-              </Link>
+              <Tooltip key={item.href}>
+                <TooltipTrigger
+                  render={
+                    <Link
+                      href={item.href}
+                      aria-label={item.label}
+                      aria-current={isActive ? "page" : undefined}
+                      className={cn(
+                        "hidden size-9 items-center justify-center rounded-full transition-colors sm:inline-flex",
+                        isActive
+                          ? "bg-background/70 text-foreground"
+                          : "text-muted-foreground hover:text-foreground",
+                      )}
+                    />
+                  }
+                >
+                  <Icon className="size-4" aria-hidden="true" />
+                  <span className="sr-only">{item.label}</span>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">{item.label}</TooltipContent>
+              </Tooltip>
             );
           })}
 
@@ -127,18 +137,24 @@ export const SiteHeader = () => {
                 className="bg-border mx-1 hidden h-6 w-px self-center sm:block"
               />
 
-              <Button
-                aria-label={isSigningOut ? "Sedang keluar" : "Keluar"}
-                title="Keluar"
-                disabled={isSigningOut}
-                onClick={() => {
-                  void handleSignOut();
-                }}
-                size="icon-sm"
-                variant="ghost"
-              >
-                <LogOut className="size-4" aria-hidden="true" />
-              </Button>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      aria-label={isSigningOut ? "Sedang keluar" : "Keluar"}
+                      disabled={isSigningOut}
+                      onClick={() => {
+                        void handleSignOut();
+                      }}
+                      size="icon-sm"
+                      variant="ghost"
+                    />
+                  }
+                >
+                  <LogOut className="size-4" aria-hidden="true" />
+                </TooltipTrigger>
+                <TooltipContent side="bottom">Keluar</TooltipContent>
+              </Tooltip>
             </>
           ) : null}
         </nav>
