@@ -570,8 +570,7 @@ export const PublicListingDetailClient = ({
                   unit={listing.unit}
                   stock={listing.stockQuantity}
                   disabled={
-                    orderMutation.isPending ||
-                    viewerQuery.isPending ||
+                    orderMutation.isPending || viewerQuery.isPending
                   }
                   error={quantityError}
                   onChange={(value) => {
