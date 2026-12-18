@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
@@ -26,7 +26,21 @@ export const SiteHeader = () => {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { data: session, isPending } = authClient.useSession();
+  const [isScrolled, setIsScrolled] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 8);
+    };
+
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+    };
+  }, []);
 
   const handleSignOut = async () => {
     if (isSigningOut) {
@@ -64,7 +78,12 @@ export const SiteHeader = () => {
   };
 
   return (
-    <header className="bg-background fixed inset-x-0 top-0 z-40">
+    <header
+      className={cn(
+        "fixed inset-x-0 top-0 z-40 transition-colors duration-300",
+        isScrolled ? "bg-background" : "bg-transparent",
+      )}
+    >
       <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <Link
           href="/"
