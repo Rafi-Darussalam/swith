@@ -25,8 +25,7 @@ const saveListingPhoto = async ({
     throw new Error("Supabase Storage is not configured");
   }
 
-  {
-    const uploadUrl = `${storageConfig.url}/storage/v1/object/${PUBLIC_LISTINGS_BUCKET}/${storageKey}`;
+  const uploadUrl = `${storageConfig.url}/storage/v1/object/${PUBLIC_LISTINGS_BUCKET}/${storageKey}`;
 
     const response = await fetch(uploadUrl, {
       method: "POST",
@@ -43,10 +42,6 @@ const saveListingPhoto = async ({
     if (!response.ok) {
       throw new Error(`Supabase Storage upload failed (${response.status})`);
     }
-
-    return;
-  }
-
 };
 
 const handlers = createListingPhotoUploadHandler({
