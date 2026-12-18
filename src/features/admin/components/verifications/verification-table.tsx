@@ -37,7 +37,7 @@ export const VerificationTable = ({
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex min-w-0 w-full flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-muted-foreground text-sm">
           {visibleItems.length} dari {items.length} pengajuan, terlama di atas.

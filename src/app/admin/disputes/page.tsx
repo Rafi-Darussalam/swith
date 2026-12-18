@@ -52,7 +52,7 @@ const DisputesPage = ({
 }: {
   searchParams: Promise<{ filter?: string | string[] }>;
 }) => (
-  <div className="flex flex-col gap-6">
+  <div className="flex min-w-0 flex-col gap-6">
     <div>
       <h1 className="text-xl font-semibold">Laporan Sengketa</h1>
       <p className="text-muted-foreground text-sm">
@@ -60,8 +60,8 @@ const DisputesPage = ({
         pengembalian dana.
       </p>
     </div>
-    <Card>
-      <CardContent>
+    <Card className="min-w-0 w-full">
+      <CardContent className="min-w-0">
         <Suspense fallback={<Skeleton aria-busy className="h-64" />}>
           <DisputeQueue searchParams={searchParams} />
         </Suspense>

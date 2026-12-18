@@ -20,11 +20,11 @@ export const AppShell = ({
     )}
   >
     <AppSidebar />
-    <SidebarInset className="bg-white">
+    <SidebarInset className="min-w-0 bg-white">
       <AppHeader admin={admin} />
       <main
         className={cn(
-          "flex flex-1 flex-col p-4 md:p-6",
+          "flex min-w-0 flex-1 flex-col p-4 md:p-6",
           "mx-auto w-full max-w-(--app-wrapper-max-width)",
         )}
       >

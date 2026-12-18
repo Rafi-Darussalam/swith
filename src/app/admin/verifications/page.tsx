@@ -18,15 +18,15 @@ const VerificationQueue = async () => {
 };
 
 const VerificationsPage = () => (
-  <div className="flex flex-col gap-6">
+  <div className="flex min-w-0 flex-col gap-6">
     <div>
       <h1 className="text-xl font-semibold">Antrean Verifikasi</h1>
       <p className="text-muted-foreground text-sm">
         Tinjau pengajuan awal dan revisi profil Pemasok yang menunggu keputusan.
       </p>
     </div>
-    <Card>
-      <CardContent>
+    <Card className="min-w-0 w-full">
+      <CardContent className="min-w-0">
         <Suspense fallback={<Skeleton aria-busy className="h-64" />}>
           <VerificationQueue />
         </Suspense>
