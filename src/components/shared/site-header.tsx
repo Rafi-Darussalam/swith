@@ -109,16 +109,18 @@ export const SiteHeader = () => {
               <Tooltip key={item.href}>
                 <TooltipTrigger
                   render={
-                    <Link
-                      href={item.href}
+                    <Button
+                      render={<Link href={item.href} />}
+                      nativeButton={false}
                       aria-label={item.label}
                       aria-current={isActive ? "page" : undefined}
                       className={cn(
-                        "hidden size-9 items-center justify-center rounded-full transition-colors sm:inline-flex",
-                        isActive
-                          ? "bg-background/70 text-foreground"
-                          : "text-muted-foreground hover:text-foreground",
+                        "hidden rounded-full sm:inline-flex",
+                        isActive &&
+                          "border-primary/50 bg-primary/5 text-foreground",
                       )}
+                      size="icon"
+                      variant="outline"
                     />
                   }
                 >
@@ -146,8 +148,9 @@ export const SiteHeader = () => {
                       onClick={() => {
                         void handleSignOut();
                       }}
-                      size="icon-sm"
-                      variant="ghost"
+                      className="rounded-full"
+                      size="icon"
+                      variant="destructive"
                     />
                   }
                 >
