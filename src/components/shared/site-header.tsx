@@ -115,7 +115,7 @@ export const SiteHeader = () => {
                       aria-label={item.label}
                       aria-current={isActive ? "page" : undefined}
                       className={cn(
-                        "hidden rounded-full sm:inline-flex",
+                        "hidden sm:inline-flex",
                         isActive &&
                           "border-primary/50 bg-primary/5 text-foreground",
                       )}
