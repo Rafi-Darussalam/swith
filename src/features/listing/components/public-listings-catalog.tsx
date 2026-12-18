@@ -294,8 +294,8 @@ export const PublicListingsCatalog = () => {
       <div
         className={
           isScrolled
-            ? "bg-background border-border sticky top-14 z-30 w-full border-b transition-colors"
-            : "sticky top-14 z-30 w-full bg-transparent transition-colors"
+            ? "bg-background border-border sticky top-14 z-30 w-full border-b transition-colors duration-200"
+            : "sticky top-14 z-30 w-full bg-transparent transition-colors duration-200"
         }
       >
         <div className="mx-auto flex w-full max-w-7xl items-center gap-2 px-4 py-3 md:px-6 lg:px-8">
