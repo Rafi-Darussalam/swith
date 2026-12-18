@@ -78,4 +78,4 @@ jobs:
             exit 0
           fi
           git commit -m "style: format CI-reported files"
-          git push origin "HEAD:${GITHUB_HEAD_REF}"
+          LEFTHOOK=0 git push origin "HEAD:${GITHUB_HEAD_REF}"
