@@ -45,6 +45,11 @@ const nextConfig: NextConfig = {
         hostname: "images.unsplash.com",
       },
       ...storageRemotePatterns,
+      {
+        protocol: "https",
+        hostname: "dglbwolcvkxihpbevsdz.supabase.co",
+        pathname: "/storage/v1/object/public/public-listings/**",
+      },
     ],
   },
   turbopack: {
