@@ -22,6 +22,7 @@ const EXPLORE_LINKS = [
 const SUPPLIER_LINKS = [
   { href: "/supplier/listings/new", label: "Jual / Bagikan Material" },
   { href: "/supplier/listings", label: "Kelola Listing Saya" },
+  { href: "/supplier/orders", label: "Pesanan Masuk" },
   { href: "/profile", label: "Profil & Verifikasi" },
   { href: "/login", label: "Masuk" },
 ] as const;
