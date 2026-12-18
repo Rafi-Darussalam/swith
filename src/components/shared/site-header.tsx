@@ -78,13 +78,22 @@ export const SiteHeader = () => {
   };
 
   return (
-    <header
-      className={cn(
-        "fixed inset-x-0 top-0 z-40 border-b border-transparent transition-colors duration-300",
-        isScrolled ? "bg-background border-border" : "bg-transparent",
-      )}
-    >
-      <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+    <header className="fixed inset-x-0 top-0 z-40">
+      <div
+        aria-hidden
+        className={cn(
+          "pointer-events-none absolute inset-x-0 top-0 h-full transition-opacity duration-300",
+          isScrolled ? "opacity-100" : "opacity-0",
+        )}
+      >
+        <div className="from-background via-background/80 absolute inset-0 bg-linear-to-b to-transparent" />
+
+        <div className="absolute inset-0 mask-b-from-0% mask-b-to-100% backdrop-blur-xs" />
+
+        <div className="absolute inset-0 mask-b-from-0% mask-b-to-60% backdrop-blur-sm" />
+      </div>
+
+      <div className="relative mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <Link
           href="/"
           aria-label="Swith, ke beranda"
