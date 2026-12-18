@@ -232,6 +232,7 @@ describe("Notification module US-408 (PostgreSQL integration)", () => {
           title: "Notifikasi Lama",
           body: "Isi notifikasi lama",
           createdAt: new Date("2026-12-01T00:00:00.000Z"),
+          updatedAt: new Date("2026-12-01T00:00:00.000Z"),
         },
         {
           recipientUserId: REQUESTER_ID,
@@ -242,6 +243,7 @@ describe("Notification module US-408 (PostgreSQL integration)", () => {
           title: "Notifikasi Baru",
           body: "Isi notifikasi baru",
           createdAt: new Date("2026-12-02T00:00:00.000Z"),
+          updatedAt: new Date("2026-12-02T00:00:00.000Z"),
         },
         {
           recipientUserId: OTHER_USER_ID,
@@ -252,6 +254,7 @@ describe("Notification module US-408 (PostgreSQL integration)", () => {
           title: "Notifikasi Pengguna Lain",
           body: "Tidak boleh terlihat",
           createdAt: new Date("2026-12-03T00:00:00.000Z"),
+          updatedAt: new Date("2026-12-03T00:00:00.000Z"),
         },
       ],
     });

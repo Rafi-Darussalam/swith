@@ -5,6 +5,13 @@ export interface SupabaseStorageEnvironment {
   STORAGE_SERVICE_KEY?: string;
 }
 
+const readProcessEnvironment = (): SupabaseStorageEnvironment => ({
+  SUPABASE_URL: process.env.SUPABASE_URL,
+  SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,
+  STORAGE_URL: process.env.STORAGE_URL,
+  STORAGE_SERVICE_KEY: process.env.STORAGE_SERVICE_KEY,
+});
+
 const firstNonEmpty = (...values: (string | undefined)[]) =>
   values
     .find((value) => value !== undefined && value.trim().length > 0)
@@ -12,7 +19,7 @@ const firstNonEmpty = (...values: (string | undefined)[]) =>
 
 /** Supports canonical SUPABASE_* variables and legacy STORAGE_* aliases. */
 export const getSupabaseProjectUrl = (
-  environment: SupabaseStorageEnvironment = process.env,
+  environment: SupabaseStorageEnvironment = readProcessEnvironment(),
 ): string | null => {
   const candidate = firstNonEmpty(
     environment.SUPABASE_URL,
@@ -33,7 +40,7 @@ export const getSupabaseProjectUrl = (
 };
 
 export const getSupabaseServiceRoleKey = (
-  environment: SupabaseStorageEnvironment = process.env,
+  environment: SupabaseStorageEnvironment = readProcessEnvironment(),
 ): string | null =>
   firstNonEmpty(
     environment.SUPABASE_SERVICE_ROLE_KEY,
@@ -41,7 +48,7 @@ export const getSupabaseServiceRoleKey = (
   );
 
 export const getSupabaseStorageConfig = (
-  environment: SupabaseStorageEnvironment = process.env,
+  environment: SupabaseStorageEnvironment = readProcessEnvironment(),
 ) => {
   const url = getSupabaseProjectUrl(environment);
   const serviceRoleKey = getSupabaseServiceRoleKey(environment);
