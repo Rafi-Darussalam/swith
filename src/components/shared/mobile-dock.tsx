@@ -5,6 +5,11 @@ import { usePathname } from "next/navigation";
 
 import { Dock, DockItem } from "@/components/motion/dock";
 import { useMainNavigation } from "@/components/shared/main-navigation";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 const HIDDEN_PREFIXES = ["/admin", "/login", "/register"];
 
@@ -44,17 +49,22 @@ export const MobileDock = () => {
               pathname === item.href || pathname.startsWith(`${item.href}/`);
 
             return (
-              <DockItem key={item.href} active={isActive}>
-                <Link
-                  href={item.href}
-                  aria-label={item.label}
-                  aria-current={isActive ? "page" : undefined}
-                  title={item.label}
-                  className="flex size-full items-center justify-center rounded-full"
+              <Tooltip key={item.href}>
+                <TooltipTrigger
+                  render={
+                    <Link
+                      href={item.href}
+                      aria-label={item.label}
+                      aria-current={isActive ? "page" : undefined}
+                      className="flex size-full items-center justify-center rounded-full"
+                    />
+                  }
                 >
                   <Icon className="size-5" aria-hidden="true" />
-                </Link>
-              </DockItem>
+                  <span className="sr-only">{item.label}</span>
+                </TooltipTrigger>
+                <TooltipContent side="top">{item.label}</TooltipContent>
+              </Tooltip>
             );
           })}
         </Dock>
