@@ -19,4 +19,4 @@
 ## 2. Batasan Konten & Akses
 
 - Seluruh isi notifikasi ditampilkan sebagai teks biasa (`SR-029`), **tidak pernah memuat nomor WhatsApp** (`SR-051`), dan **tidak memuat token/detail instrumen pembayaran** (`SR-404-01`).
-- Daftar notifikasi dibaca melalui `GET /api/v1/notifications` (TanStack Query, `Cache-Control: no-store, private`), sedangkan aksi tandai dibaca menggunakan Server Actions (`markNotificationReadAction` / `markAllNotificationsReadAction`, dengan _optimistic update_ terbatas per `ADR-012`) yang hanya dapat diakses pemiliknya dan dilindungi Origin check (`SR-035`, `SR-402-01`).
+- Daftar notifikasi dibaca melalui `GET /api/v1/notifications` (TanStack Query, `Cache-Control: no-store, private`, polling 30 detik, dan paginasi). Aksi tandai dibaca, tandai belum dibaca, dan tandai semua dibaca menggunakan Server Actions (`markNotificationReadAction`, `markNotificationUnreadAction`, dan `markAllNotificationsReadAction`) dengan _optimistic update_ terbatas per `ADR-012`; seluruh aksi hanya dapat mengubah notifikasi milik sesi aktif dan dilindungi Origin check (`SR-035`, `SR-402-01`).

@@ -149,6 +149,7 @@ export const ListingCard = ({
             actions
           ) : showDetailAction ? (
             <Button
+              nativeButton={false}
               size="sm"
               className="w-full sm:w-auto"
               render={<Link href={targetHref} />}

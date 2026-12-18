@@ -5,7 +5,7 @@ import type {
   ListingCategory,
   ListingType,
 } from "@/generated/prisma/enums";
-import { getSupabaseProjectUrl } from "@/lib/storage/supabase-storage-config";
+import { resolveListingPhotoUrl } from "@/lib/storage/listing-photo-url";
 import { findPublicListingDetailById } from "@/modules/listing/public-listing-queries";
 
 const MAX_SAFE_PRICE = BigInt(Number.MAX_SAFE_INTEGER);
@@ -35,41 +35,8 @@ export interface PublicListingDetail {
   };
 }
 
-const buildPhotoUrl = (storageKey: string) => {
-  if (storageKey === "") {
-    return null;
-  }
-
-  // Some existing listings store a complete external image URL instead of a
-  // storage key. Preserve it (including its query string) rather than treating
-  // the URL as a relative key. Next Image's remotePatterns remains the allowlist.
-  if (/^[a-z][a-z\d+.-]*:/iu.test(storageKey)) {
-    try {
-      const url = new URL(storageKey);
-
-      return url.protocol === "http:" || url.protocol === "https:"
-        ? url.toString()
-        : null;
-    } catch {
-      return null;
-    }
-  }
-
-  const normalizedStorageKey = storageKey.replace(/^\/+/, "");
-  const configuredBase = process.env.PUBLIC_STORAGE_BASE_URL?.trim();
-
-  if (configuredBase !== undefined && configuredBase.length > 0) {
-    return `${configuredBase.replace(/\/+$/u, "")}/${normalizedStorageKey}`;
-  }
-
-  const projectUrl = getSupabaseProjectUrl();
-
-  if (projectUrl !== null) {
-    return `${projectUrl}/storage/v1/object/public/public-listings/${normalizedStorageKey}`;
-  }
-
-  return `/local-storage/public-listings/${normalizedStorageKey}`;
-};
+const buildPhotoUrl = (storageKey: string) =>
+  storageKey === "" ? null : resolveListingPhotoUrl(storageKey);
 
 const toSafePriceNumber = (value: bigint | null) => {
   if (value === null) {

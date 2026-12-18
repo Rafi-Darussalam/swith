@@ -1,4 +1,5 @@
 import { Separator } from "@/components/ui/separator";
+import { NotificationInboxConnected } from "@/features/notification/components/notification-inbox-connected";
 
 import { AppBreadcrumb } from "./app-breadcrumb";
 import { CustomTrigger } from "./custom-trigger";
@@ -15,6 +16,9 @@ export const AppHeader = ({ admin }: { admin: AdminIdentity }) => (
       />
       <AppBreadcrumb />
     </div>
-    <NavUser admin={admin} />
+    <div className="flex items-center gap-2">
+      <NotificationInboxConnected />
+      <NavUser admin={admin} />
+    </div>
   </header>
 );

@@ -39,6 +39,24 @@ export const markNotificationReadAction = async (
     input,
   );
 
+export const markNotificationUnreadAction = async (
+  input: MarkNotificationReadInput,
+): Promise<ActionResult<{ updated: boolean }>> =>
+  await executeSafeAction(
+    {
+      actionName: "markNotificationUnread",
+      roles: ["pemasok", "peminta", "admin"],
+      schema: markNotificationReadSchema,
+      handler: async ({ actor, input: validInput, requestId }) =>
+        await notificationService.markUnreadForRecipient({
+          recipientUserId: actor.userId,
+          notificationId: validInput.notificationId,
+          requestId,
+        }),
+    },
+    input,
+  );
+
 export const markAllNotificationsReadAction = async (
   input: MarkAllNotificationsReadInput = {},
 ): Promise<ActionResult<{ updatedCount: number }>> =>

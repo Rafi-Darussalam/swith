@@ -309,6 +309,58 @@ export const markNotificationReadForRecipient = async (params: {
   return { updated: false };
 };
 
+export const markNotificationUnreadForRecipient = async (params: {
+  recipientUserId: string;
+  notificationId: string;
+  requestId?: string;
+  logEvent?: (entry: SecurityLogEntry) => void;
+}): Promise<{ updated: boolean }> => {
+  const prisma = await loadPrisma();
+  const logEvent = params.logEvent ?? logSecurityEvent;
+  const requestId = params.requestId ?? "internal";
+  const updateResult = await prisma.notification.updateMany({
+    where: {
+      id: params.notificationId,
+      recipientUserId: params.recipientUserId,
+      isRead: true,
+    },
+    data: {
+      isRead: false,
+      readAt: null,
+    },
+  });
+
+  if (updateResult?.count === 1) {
+    return { updated: true };
+  }
+
+  const existing = await prisma.notification.findUnique({
+    where: { id: params.notificationId },
+    select: { recipientUserId: true },
+  });
+
+  if (existing?.recipientUserId !== params.recipientUserId) {
+    logEvent({
+      component: "notification",
+      actorId: params.recipientUserId,
+      event: "notification.mark_unread.not_found_or_not_owner",
+      outcome: "denied",
+      requestId,
+      details: {
+        notificationId: params.notificationId,
+      },
+    });
+
+    throw new DomainError({
+      code: "NOT_FOUND",
+      httpStatus: HTTP_NOT_FOUND,
+      safeMessage: "Notifikasi tidak ditemukan.",
+    });
+  }
+
+  return { updated: false };
+};
+
 export const markAllNotificationsReadForRecipient = async (
   recipientUserId: string,
 ) => {
@@ -327,5 +379,6 @@ export const markAllNotificationsReadForRecipient = async (
 export const notificationService = {
   listForRecipient: listNotificationsForRecipient,
   markReadForRecipient: markNotificationReadForRecipient,
+  markUnreadForRecipient: markNotificationUnreadForRecipient,
   markAllReadForRecipient: markAllNotificationsReadForRecipient,
 };

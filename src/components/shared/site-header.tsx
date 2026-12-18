@@ -1,32 +1,34 @@
 "use client";
 
-import { LogOut, Plus, User } from "lucide-react";
+import { LogOut } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
+import { useMainNavigation } from "@/components/shared/main-navigation";
+import { Button } from "@/components/ui/button";
 import {
-  getHeaderNavItems,
-  isActiveNavPath,
-  isSupplierRole,
-} from "@/components/shared/navigation";
-import { Button, buttonVariants } from "@/components/ui/button";
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { toast } from "@/components/ui/toast";
+import { NotificationInboxConnected } from "@/features/notification/components/notification-inbox-connected";
 import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
+
+const isActivePath = (pathname: string, href: string) =>
+  pathname === href || pathname.startsWith(`${href}/`);
 
 export const SiteHeader = () => {
   const pathname = usePathname();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { data: session, isPending } = authClient.useSession();
+  const { session, isPending, items } = useMainNavigation();
   const [isScrolled, setIsScrolled] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
-  const userRole = session?.user?.role;
-  const isSupplier = isSupplierRole(userRole);
-  const navItems = getHeaderNavItems(userRole);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -100,80 +102,60 @@ export const SiteHeader = () => {
         </Link>
 
         <nav aria-label="Navigasi utama" className="flex items-center gap-1">
-          {navItems.map((item) => {
-            const isActive = isActiveNavPath(pathname, item.href);
+          {items.map((item) => {
+            const Icon = item.icon;
+            const isActive = isActivePath(pathname, item.href);
 
             return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={isActive ? "page" : undefined}
-                className={cn(
-                  "hidden rounded-full px-4 py-2 text-sm font-medium transition-colors sm:inline-flex",
-                  isActive
-                    ? "bg-background/70 text-foreground"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {item.label}
-              </Link>
+              <Tooltip key={item.href}>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      type="button"
+                      aria-label={item.label}
+                      aria-current={isActive ? "page" : undefined}
+                      className="hidden sm:inline-flex"
+                      onClick={() => router.push(item.href)}
+                      size="icon"
+                      variant={isActive ? "outline" : "ghost"}
+                    />
+                  }
+                >
+                  <Icon className="size-4" aria-hidden="true" />
+                  <span className="sr-only">{item.label}</span>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">{item.label}</TooltipContent>
+              </Tooltip>
             );
           })}
 
-          {isSupplier ? (
-            <Link
-              href="/supplier/listings/new"
-              aria-current={
-                isActiveNavPath(pathname, "/supplier/listings/new")
-                  ? "page"
-                  : undefined
-              }
-              className={cn(
-                buttonVariants({ size: "sm" }),
-                "ml-1 hidden rounded-full px-3.5 sm:inline-flex",
-              )}
-            >
-              <Plus className="size-4" aria-hidden />
-              <span>Buat Listing</span>
-            </Link>
-          ) : null}
-
-          <span
-            aria-hidden
-            className="bg-border mx-1 hidden h-6 w-px self-center sm:block"
-          />
-
-          <Link
-            href="/profile"
-            aria-label="Profil"
-            aria-current={
-              isActiveNavPath(pathname, "/profile") ? "page" : undefined
-            }
-            className={cn(
-              "hidden size-9 items-center justify-center rounded-full border transition-colors sm:flex",
-              isActiveNavPath(pathname, "/profile")
-                ? "border-border bg-background/70 text-foreground"
-                : "text-muted-foreground hover:text-foreground border-transparent",
-            )}
-          >
-            <User className="size-4" aria-hidden />
-          </Link>
-
           {!isPending && session?.user ? (
-            <Button
-              aria-label="Keluar"
-              disabled={isSigningOut}
-              onClick={() => {
-                void handleSignOut();
-              }}
-              size="sm"
-              variant="ghost"
-            >
-              <LogOut className="size-4" aria-hidden />
-              <span className="hidden sm:inline">
-                {isSigningOut ? "Keluar..." : "Keluar"}
-              </span>
-            </Button>
+            <>
+              <NotificationInboxConnected />
+              <span
+                aria-hidden
+                className="bg-border mx-1 hidden h-6 w-px self-center sm:block"
+              />
+
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      aria-label={isSigningOut ? "Sedang keluar" : "Keluar"}
+                      disabled={isSigningOut}
+                      onClick={() => {
+                        void handleSignOut();
+                      }}
+                      size="icon"
+                      variant="destructive"
+                    />
+                  }
+                >
+                  <LogOut className="size-4" aria-hidden="true" />
+                </TooltipTrigger>
+                <TooltipContent side="bottom">Keluar</TooltipContent>
+              </Tooltip>
+            </>
           ) : null}
         </nav>
       </div>

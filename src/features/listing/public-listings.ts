@@ -2,12 +2,13 @@ import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
 import { z } from "zod";
 
+import { resolveListingPhotoUrl } from "@/lib/storage/listing-photo-url";
+
 import type {
   BusinessType,
   ListingCategory,
   ListingType,
 } from "@/generated/prisma/enums";
-import { getSupabaseProjectUrl } from "@/lib/storage/supabase-storage-config";
 import {
   findActiveDistrictById,
   findActiveRegencyById,
@@ -107,27 +108,12 @@ export interface PublicListingsResult {
   };
 }
 
-const PUBLIC_LISTINGS_BUCKET = "public-listings";
-
 const buildThumbnailUrl = (storageKey: string | undefined) => {
   if (storageKey === undefined || storageKey === "") {
     return null;
   }
 
-  const normalizedStorageKey = storageKey.replace(/^\/+/, "");
-  const configuredBase = process.env.PUBLIC_STORAGE_BASE_URL?.trim();
-
-  if (configuredBase !== undefined && configuredBase.length > 0) {
-    return `${configuredBase.replace(/\/+$/u, "")}/${normalizedStorageKey}`;
-  }
-
-  const projectUrl = getSupabaseProjectUrl();
-
-  if (projectUrl !== null) {
-    return `${projectUrl}/storage/v1/object/public/${PUBLIC_LISTINGS_BUCKET}/${normalizedStorageKey}`;
-  }
-
-  return `/local-storage/public-listings/${normalizedStorageKey}`;
+  return resolveListingPhotoUrl(storageKey);
 };
 
 const toSafePriceNumber = (value: bigint | null) => {

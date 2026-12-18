@@ -19,6 +19,11 @@ export const resolveListingPhotoUrl = (
   storageKey: string,
   environment: ListingPhotoUrlEnvironment = readProcessEnvironment(),
 ) => {
+  // Older records may contain a complete public URL. Keep those URLs intact.
+  if (/^https?:\/\//iu.test(storageKey)) {
+    return storageKey;
+  }
+
   const configuredBase = environment.PUBLIC_STORAGE_BASE_URL?.trim().replace(
     /\/+$/u,
     "",
@@ -30,11 +35,11 @@ export const resolveListingPhotoUrl = (
       ? null
       : `${projectUrl}/storage/v1/object/public/${PUBLIC_LISTINGS_BUCKET}`);
 
-  const normalizedStorageKey = storageKey.replace(/^\/+/, "");
-
   if (baseUrl === null) {
     throw new Error("Supabase Storage public URL is not configured");
   }
+
+  const normalizedStorageKey = storageKey.replace(/^\/+/, "");
 
   return `${baseUrl}/${normalizedStorageKey}`;
 };

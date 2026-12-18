@@ -1,30 +1,16 @@
 "use client";
 
-import { Home, Package, Plus, ShoppingBag, User } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { Dock, DockItem } from "@/components/motion/dock";
-import {
-  getMobileDockItems,
-  isActiveNavPath,
-  type MobileDockIcon,
-} from "@/components/shared/navigation";
-import { authClient } from "@/lib/auth-client";
+import { useMainNavigation } from "@/components/shared/main-navigation";
 
 const HIDDEN_PREFIXES = ["/admin", "/login", "/register"];
 
-const DOCK_ICON_MAP = {
-  home: Home,
-  package: Package,
-  plus: Plus,
-  "shopping-bag": ShoppingBag,
-  user: User,
-} as const satisfies Record<MobileDockIcon, typeof Home>;
-
 export const MobileDock = () => {
   const pathname = usePathname();
-  const { data: session } = authClient.useSession();
+  const { items } = useMainNavigation();
 
   const isHidden = HIDDEN_PREFIXES.some((prefix) =>
     pathname.startsWith(prefix),
@@ -33,8 +19,6 @@ export const MobileDock = () => {
   if (isHidden) {
     return null;
   }
-
-  const dockItems = getMobileDockItems(session?.user?.role);
 
   return (
     <nav
@@ -54,9 +38,10 @@ export const MobileDock = () => {
 
       <div className="relative px-4 pb-4">
         <Dock className="pointer-events-auto w-full items-center justify-around px-3 shadow-none">
-          {dockItems.map((item) => {
-            const Icon = DOCK_ICON_MAP[item.icon];
-            const isActive = isActiveNavPath(pathname, item.href);
+          {items.map((item) => {
+            const Icon = item.icon;
+            const isActive =
+              pathname === item.href || pathname.startsWith(`${item.href}/`);
 
             return (
               <DockItem key={item.href} active={isActive}>
@@ -64,6 +49,7 @@ export const MobileDock = () => {
                   href={item.href}
                   aria-label={item.label}
                   aria-current={isActive ? "page" : undefined}
+                  title={item.label}
                   className="flex size-full items-center justify-center rounded-full"
                 >
                   <Icon className="size-5" aria-hidden="true" />
