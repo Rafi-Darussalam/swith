@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
@@ -26,21 +26,7 @@ export const SiteHeader = () => {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { data: session, isPending } = authClient.useSession();
-  const [isScrolled, setIsScrolled] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
-
-  useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 8);
-    };
-
-    handleScroll();
-    window.addEventListener("scroll", handleScroll, { passive: true });
-
-    return () => {
-      window.removeEventListener("scroll", handleScroll);
-    };
-  }, []);
 
   const handleSignOut = async () => {
     if (isSigningOut) {
@@ -78,22 +64,8 @@ export const SiteHeader = () => {
   };
 
   return (
-    <header className="fixed inset-x-0 top-0 z-40">
-      <div
-        aria-hidden
-        className={cn(
-          "pointer-events-none absolute inset-x-0 top-0 h-full transition-opacity duration-300",
-          isScrolled ? "opacity-100" : "opacity-0",
-        )}
-      >
-        <div className="from-background via-background/80 absolute inset-0 bg-linear-to-b to-transparent" />
-
-        <div className="absolute inset-0 mask-b-from-0% mask-b-to-100% backdrop-blur-xs" />
-
-        <div className="absolute inset-0 mask-b-from-0% mask-b-to-60% backdrop-blur-sm" />
-      </div>
-
-      <div className="relative mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+    <header className="bg-background fixed inset-x-0 top-0 z-40">
+      <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <Link
           href="/"
           aria-label="Swith, ke beranda"
