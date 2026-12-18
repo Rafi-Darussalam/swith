@@ -1,31 +1,26 @@
 "use client";
 
-import { LogOut, User } from "lucide-react";
+import { LogOut } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
+import { useMainNavigation } from "@/components/shared/main-navigation";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 
-const NAV_ITEMS = [
-  { href: "/listings", label: "Jelajah" },
-  { href: "/orders", label: "Pesanan" },
-  { href: "/free-requests", label: "Permintaan" },
-] as const;
-
 const isActivePath = (pathname: string, href: string) =>
-  href === "/" ? pathname === "/" : pathname.startsWith(href);
+  pathname === href || pathname.startsWith(`${href}/`);
 
 export const SiteHeader = () => {
   const pathname = usePathname();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { data: session, isPending } = authClient.useSession();
+  const { session, isPending, items } = useMainNavigation();
   const [isScrolled, setIsScrolled] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
 
@@ -101,62 +96,50 @@ export const SiteHeader = () => {
         </Link>
 
         <nav aria-label="Navigasi utama" className="flex items-center gap-1">
-          {NAV_ITEMS.map((item) => {
+          {items.map((item) => {
+            const Icon = item.icon;
             const isActive = isActivePath(pathname, item.href);
 
             return (
               <Link
                 key={item.href}
                 href={item.href}
+                aria-label={item.label}
                 aria-current={isActive ? "page" : undefined}
+                title={item.label}
                 className={cn(
-                  "hidden rounded-full px-4 py-2 text-sm font-medium transition-colors sm:inline-flex",
+                  "hidden size-9 items-center justify-center rounded-full transition-colors sm:inline-flex",
                   isActive
                     ? "bg-background/70 text-foreground"
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                {item.label}
+                <Icon className="size-4" aria-hidden="true" />
+                <span className="sr-only">{item.label}</span>
               </Link>
             );
           })}
 
-          <span
-            aria-hidden
-            className="bg-border mx-1 hidden h-6 w-px self-center sm:block"
-          />
-
-          <Link
-            href="/profile"
-            aria-label="Profil"
-            aria-current={
-              isActivePath(pathname, "/profile") ? "page" : undefined
-            }
-            className={cn(
-              "hidden size-9 items-center justify-center rounded-full border transition-colors sm:flex",
-              isActivePath(pathname, "/profile")
-                ? "border-border bg-background/70 text-foreground"
-                : "text-muted-foreground hover:text-foreground border-transparent",
-            )}
-          >
-            <User className="size-4" aria-hidden />
-          </Link>
-
           {!isPending && session?.user ? (
-            <Button
-              aria-label="Keluar"
-              disabled={isSigningOut}
-              onClick={() => {
-                void handleSignOut();
-              }}
-              size="sm"
-              variant="ghost"
-            >
-              <LogOut className="size-4" aria-hidden />
-              <span className="hidden sm:inline">
-                {isSigningOut ? "Keluar..." : "Keluar"}
-              </span>
-            </Button>
+            <>
+              <span
+                aria-hidden
+                className="bg-border mx-1 hidden h-6 w-px self-center sm:block"
+              />
+
+              <Button
+                aria-label={isSigningOut ? "Sedang keluar" : "Keluar"}
+                title="Keluar"
+                disabled={isSigningOut}
+                onClick={() => {
+                  void handleSignOut();
+                }}
+                size="icon-sm"
+                variant="ghost"
+              >
+                <LogOut className="size-4" aria-hidden="true" />
+              </Button>
+            </>
           ) : null}
         </nav>
       </div>
