@@ -9,18 +9,25 @@ export class VerificationStorageError extends Error {
   }
 }
 
+type VerificationStorageConfig = NonNullable<
+  ReturnType<typeof getSupabaseStorageConfig>
+>;
+
 export const createVerificationStorageAdapter = ({
   storageUrl,
   serviceKey,
-}: {
-  storageUrl: string | undefined;
-  serviceKey: string | undefined;
-}) => {
-  const getCredentials = () => {
-    const configured = getSupabaseStorageConfig({
+  getStorageConfig = () =>
+    getSupabaseStorageConfig({
       STORAGE_URL: storageUrl,
       STORAGE_SERVICE_KEY: serviceKey,
-    });
+    }),
+}: {
+  storageUrl?: string;
+  serviceKey?: string;
+  getStorageConfig?: () => VerificationStorageConfig | null;
+}) => {
+  const getCredentials = () => {
+    const configured = getStorageConfig();
 
     if (configured === null) {
       throw new Error("Verification storage is not configured");
@@ -32,11 +39,7 @@ export const createVerificationStorageAdapter = ({
     };
   };
 
-  const isConfigured = () =>
-    getSupabaseStorageConfig({
-      STORAGE_URL: storageUrl,
-      STORAGE_SERVICE_KEY: serviceKey,
-    }) !== null;
+  const isConfigured = () => getStorageConfig() !== null;
 
   const uploadFile = async ({
     storageKey,

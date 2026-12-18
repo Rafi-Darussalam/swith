@@ -7,11 +7,8 @@ import { getSupabaseStorageConfig } from "@/lib/storage/supabase-storage-config"
 import { createVerificationUploadHandler } from "./handler";
 import { createVerificationStorageAdapter } from "./storage";
 
-const storageConfig = getSupabaseStorageConfig();
-
 const storage = createVerificationStorageAdapter({
-  storageUrl: storageConfig?.url,
-  serviceKey: storageConfig?.serviceRoleKey,
+  getStorageConfig: getSupabaseStorageConfig,
 });
 
 const handlers = createVerificationUploadHandler({
