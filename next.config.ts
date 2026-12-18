@@ -1,28 +1,38 @@
 import type { NextConfig } from "next";
 
-const publicStorageRemotePattern = (() => {
-  const baseUrl = process.env.PUBLIC_STORAGE_BASE_URL;
-
-  if (baseUrl === undefined || baseUrl.length === 0) {
+const getStorageRemotePattern = (
+  value: string | undefined,
+  usePublicBucketPath = false,
+) => {
+  if (value === undefined || value.trim().length === 0) {
     return null;
   }
 
   try {
-    const url = new URL(baseUrl);
+    const url = new URL(value);
     if (url.protocol !== "https:" && url.protocol !== "http:") {
       return null;
     }
+
+    const basePath = usePublicBucketPath
+      ? "/storage/v1/object/public/public-listings"
+      : url.pathname.replace(/\\/+$/u, "");
 
     return {
       protocol: url.protocol.slice(0, -1) as "https" | "http",
       hostname: url.hostname,
       ...(url.port.length > 0 ? { port: url.port } : {}),
-      pathname: url.pathname.replace(/\/+$/u, "") + "/**",
+      pathname: basePath + "/**",
     };
   } catch {
     return null;
   }
-})();
+};
+
+const storageRemotePatterns = [
+  getStorageRemotePattern(process.env.PUBLIC_STORAGE_BASE_URL),
+  getStorageRemotePattern(process.env.SUPABASE_URL, true),
+].filter((pattern): pattern is NonNullable<typeof pattern> => pattern !== null);
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
@@ -34,9 +44,7 @@ const nextConfig: NextConfig = {
         protocol: "https",
         hostname: "images.unsplash.com",
       },
-      ...(publicStorageRemotePattern === null
-        ? []
-        : [publicStorageRemotePattern]),
+      ...storageRemotePatterns,
     ],
   },
   turbopack: {
