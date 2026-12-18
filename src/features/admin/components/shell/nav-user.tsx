@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -69,7 +70,12 @@ export const NavUser = ({ admin }: { admin: AdminIdentity }) => {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger aria-label={`Buka menu akun ${admin.name}`}>
+      <DropdownMenuTrigger
+        aria-label={`Buka menu akun ${admin.name}`}
+        render={
+          <Button className="rounded-full" size="icon-sm" variant="ghost" />
+        }
+      >
         {avatar}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60">

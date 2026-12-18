@@ -52,13 +52,16 @@ const SummaryCard = ({
     <CardContent className="text-muted-foreground flex flex-col gap-2 text-xs">
       <p>{description}</p>
       {href !== undefined && actionLabel !== undefined && (
-        <Link
-          className="text-foreground inline-flex items-center gap-1 font-medium underline-offset-4 hover:underline"
-          href={href}
+        <Button
+          className="h-auto w-fit p-0 text-xs"
+          nativeButton={false}
+          render={<Link href={href} />}
+          size="sm"
+          variant="link"
         >
           {actionLabel}
-          <ArrowRightIcon className="size-3.5" />
-        </Link>
+          <ArrowRightIcon />
+        </Button>
       )}
     </CardContent>
   </Card>
