@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 
 import { Dock, DockItem } from "@/components/motion/dock";
 import { useMainNavigation } from "@/components/shared/main-navigation";
+import { cn } from "@/lib/utils";
 
 const HIDDEN_PREFIXES = ["/admin", "/login", "/register"];
 
@@ -19,6 +20,8 @@ export const MobileDock = () => {
   if (isHidden) {
     return null;
   }
+
+  const isSingleItem = items.length <= 1;
 
   return (
     <nav
@@ -36,8 +39,13 @@ export const MobileDock = () => {
         <div className="absolute inset-0 mask-t-from-0% mask-t-to-60% backdrop-blur-sm" />
       </div>
 
-      <div className="relative px-4 pb-4">
-        <Dock className="pointer-events-auto w-full items-center justify-around px-3 shadow-none">
+      <div className="relative flex justify-center px-4 pb-4">
+        <Dock
+          className={cn(
+            "pointer-events-auto items-center shadow-none",
+            isSingleItem ? "w-fit px-2" : "w-full justify-around px-3",
+          )}
+        >
           {items.map((item) => {
             const Icon = item.icon;
             const isActive =
