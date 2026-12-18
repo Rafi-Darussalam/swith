@@ -274,7 +274,7 @@ type ActionResult<T> =
 }
 ```
 
-### 2.10 Webhook Xendit (`POST /api/v1/webhooks/payment`, `/refund`, `/payout` — `ADR-004`, `SR-402-03`–`05`)
+### 2.10 Webhook Xendit (`POST /api/v1/webhooks/payment`, `/refund`, `/payout` — `ADR-019`, `SR-402-03`–`05`)
 
 - **Header Keamanan:** Header `x-callback-token` dari Xendit (diverifikasi secara *constant-time* dan *fail-closed* terhadap token per kategori endpoint: `XENDIT_WEBHOOK_TOKEN_PAYMENT`, `XENDIT_WEBHOOK_TOKEN_REFUND`, `XENDIT_WEBHOOK_TOKEN_PAYOUT`; bila tidak valid/hilang → `401 Unauthorized`).
 - **Payload Callback Payment Session (`POST /api/v1/webhooks/payment` — `payment_session.completed` / `payment_session.expired`):**
@@ -330,7 +330,7 @@ type ActionResult<T> =
 ```
 
 - **Aturan Pemrosesan:**
-  - Server wajib memverifikasi ulang status pembayaran ke API Xendit (`GET /v3/payment_requests/{payment_request_id}` atau `GET /sessions/{payment_session_id}` melalui `PaymentGatewayAdapter`), mencocokkan `reference_id`, `amount`, dan `currency`, serta menyimpan `payment_id` asli sebelum mengubah status pesanan ke `paid` (`ADR-004`).
+  - Server wajib memverifikasi ulang status pembayaran ke API Xendit (`GET /v3/payment_requests/{payment_request_id}` atau `GET /sessions/{payment_session_id}` melalui `PaymentGatewayAdapter`), mencocokkan `reference_id`, `amount`, dan `currency`, serta menyimpan `payment_id` asli sebelum mengubah status pesanan ke `paid` (`ADR-019`).
   - Idempoten lewat tabel `webhook_events` (`provider_event_id` unik): duplikat callback tetap mengembalikan `200 OK` tanpa memicu mutasi ulang (`SR-402-04`).
 
 **Response (`200 OK`):**

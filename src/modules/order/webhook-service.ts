@@ -256,7 +256,7 @@ export const processPaymentWebhook = async (
   let verifiedPaymentSessionId =
     payload.paymentSessionId ?? txLookup.paymentSessionId ?? null;
 
-  // ADR-004 & SR-402-03/05: Fail-closed server-to-server verification before mutating order to paid.
+  // ADR-019 (supersedes ADR-004) & SR-402-03/05: Fail-closed server-to-server verification before mutating order to paid.
   if (payload.eventType === "payment.succeeded") {
     const verification = await gateway.getPaymentStatus({
       provider: payload.provider,

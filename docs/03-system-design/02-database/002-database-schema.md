@@ -26,7 +26,7 @@
 - **`supplier_profiles`**: `id` (UUID PK), `user_id` (UUID UNIQUE FK → `users.id`), `verification_status` (`'unsubmitted'|'pending'|'verified'|'rejected'`), `active_submission_id` (UUID NULL FK → `supplier_profile_submissions.id`, `SR-040`), `created_at`, `updated_at`.
 - **`supplier_profile_submissions`** (pengajuan pertama + revisi + riwayat keputusan Admin `SR-036`):
   - `id` (UUID PK), `supplier_profile_id` (FK), `submission_type` (`'initial'|'revision'`), `business_name` (2–100 char), `business_type` (`'pabrik'|'toko'|'bengkel'|'lainnya'`), `regency_id`, `district_id`, `whatsapp_number` (VARCHAR 20).
-  - _Usulan rekening pencairan (`ADR-004`, privat `SR-027`):_ `payout_channel` (VARCHAR 50), `payout_account_number` (VARCHAR 50), `payout_account_holder` (VARCHAR 100).
+  - _Rekening pencairan (`ADR-019`, privat `SR-027`):_ `payout_channel` (VARCHAR 50), `payout_account_number` (VARCHAR 50), `payout_account_holder` (VARCHAR 100).
   - _Keputusan Admin:_ `status` (`'pending'|'approved'|'rejected'`), `reviewed_by_admin_id` (UUID NULL FK), `reviewed_at` (TIMESTAMPTZ NULL), `rejection_reason` (VARCHAR 500 NULL, wajib 10–500 char jika ditolak), `created_at`.
 - **`verification_files`**: `id` (UUID PK), `owner_user_id` (FK), `storage_key` (UNIQUE, nama acak sistem `SR-025`), `mime_type` (`'image/jpeg'|'image/png'|'application/pdf'`), `size_bytes` (`CHECK > 0 AND <= 4194304` usulan 4 MB `ADR-005` / 5 MB bila container), `sha256_hash` (CHAR 64), `created_at`.
 - **`submission_files`**: `submission_id` (FK), `file_id` (FK), `sort_order` (1–3). PK `(submission_id, file_id)`.

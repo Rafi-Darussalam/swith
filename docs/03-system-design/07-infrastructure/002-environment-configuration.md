@@ -23,11 +23,11 @@ Seluruh variabel rahasia wajib disimpan pada _environment variables_ / _secret m
 | `XENDIT_WEBHOOK_TOKEN_PAYMENT` | **Rahasia** | Token verifikasi header `x-callback-token` untuk `/api/v1/webhooks/payment`. |
 | `XENDIT_WEBHOOK_TOKEN_REFUND` | **Rahasia** | Token verifikasi header `x-callback-token` untuk `/api/v1/webhooks/refund`. |
 | `XENDIT_WEBHOOK_TOKEN_PAYOUT` | **Rahasia** | Token verifikasi header `x-callback-token` untuk `/api/v1/webhooks/payout`. |
-| `XENDIT_PAYOUT_ENABLED` | Konfigurasi | Feature flag (`true` / `false`) untuk mengaktifkan eksekusi Payout V3 ke Xendit (`ADR-004`). |
+| `XENDIT_PAYOUT_ENABLED` | Konfigurasi | Feature flag (`true` / `false`) untuk mengaktifkan eksekusi Payout V3 ke Xendit (`ADR-019`). |
 | `CRON_SECRET` | **Rahasia** | Token acak kuat untuk autentikasi header `X-Cron-Secret` pada `POST /api/internal/cron/tick`. |
 | `LOG_LEVEL` | Konfigurasi | `info` di produksi, `debug` di pengembangan lokal. |
 | `TEST_DATABASE_URL` | **Rahasia (CI/Test)** | URL PostgreSQL uji terisolasi khusus Vitest Integration & Playwright E2E (`10-testing/001-testing-strategy.md`). |
-| `PAYMENT_ADAPTER` | Konfigurasi | `xendit` untuk integrasi Xendit (Test Mode / Production); `sandbox` khusus di dev lokal dan Vitest/Playwright (`ADR-004`, `ADR-015`). |
+| `PAYMENT_ADAPTER` | Konfigurasi | `xendit` untuk integrasi Xendit (Test Mode / Production); `sandbox` khusus di dev lokal dan Vitest/Playwright (`ADR-019`, `ADR-015`). |
 | `STORAGE_ADAPTER` | Konfigurasi | `supabase` (usulan) di produksi; `local-test` di lingkungan uji terisolasi. |
 
 ## 2. Pemisahan Lingkungan
