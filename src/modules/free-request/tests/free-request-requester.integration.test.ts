@@ -24,7 +24,10 @@ const LISTING_IDS: string[] = [];
 const REQUESTER_IDS = [REQUESTER_A, REQUESTER_B];
 const COOLDOWN_BUCKET_KEY = `free-request:create:user:${hashIdentifier(REQUESTER_A)}`;
 
-const createFreeListing = async (stockQuantity = 8, title = "US505 test listing") => {
+const createFreeListing = async (
+  stockQuantity = 8,
+  title = "US505 test listing",
+) => {
   const prisma = getTestPrisma();
   const listing = await prisma.listing.create({
     data: {
@@ -68,7 +71,8 @@ const createPendingRequest = async (
       requesterDistrictNameSnapshot: "Cicendo",
       requesterWhatsappSnapshot: "6281234567890",
       status: "pending",
-      expiresAt: options.expiresAt ?? new Date(createdAt.getTime() + 14 * 86_400_000),
+      expiresAt:
+        options.expiresAt ?? new Date(createdAt.getTime() + 14 * 86_400_000),
       createdAt,
       updatedAt: createdAt,
     },
@@ -202,7 +206,9 @@ describe("Requester Free Requests (integration, US505 / PostgreSQL)", () => {
       data: { activeSubmissionId: null },
     });
     await prisma.user.deleteMany({
-      where: { id: { in: [SUPPLIER_USER_ID, ...REQUESTER_IDS, ADMIN_USER_ID] } },
+      where: {
+        id: { in: [SUPPLIER_USER_ID, ...REQUESTER_IDS, ADMIN_USER_ID] },
+      },
     });
     await prisma.district.deleteMany({ where: { id: DISTRICT_ID } });
     await prisma.regency.deleteMany({ where: { id: REGENCY_ID } });
@@ -384,7 +390,9 @@ describe("Requester Free Requests (integration, US505 / PostgreSQL)", () => {
       ),
     ]);
 
-    expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+    expect(
+      results.filter((result) => result.status === "fulfilled"),
+    ).toHaveLength(1);
     const failure = results.find((result) => result.status === "rejected");
     expect(failure?.status).toBe("rejected");
     if (failure?.status === "rejected") {
@@ -423,7 +431,9 @@ describe("Requester Free Requests (integration, US505 / PostgreSQL)", () => {
       ),
     ]);
 
-    expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+    expect(
+      results.filter((result) => result.status === "fulfilled"),
+    ).toHaveLength(1);
     const failure = results.find((result) => result.status === "rejected");
     expect(failure?.status).toBe("rejected");
     if (failure?.status === "rejected") {

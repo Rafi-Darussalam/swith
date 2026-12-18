@@ -32,7 +32,11 @@ const LISTING_ID = "0193d802-1122-7a00-8899-aabbccddeeff";
 const REQUEST_ID = "0193d803-1122-7a00-8899-aabbccddeeff";
 
 const createRequest = () =>
-  new NextRequest("http://localhost:3000/api/v1/listings/" + LISTING_ID + "/my-request-status");
+  new NextRequest(
+    "http://localhost:3000/api/v1/listings/" +
+      LISTING_ID +
+      "/my-request-status",
+  );
 
 const createContext = (id = LISTING_ID) => ({
   params: Promise.resolve({ id }),

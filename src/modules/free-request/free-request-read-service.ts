@@ -29,7 +29,6 @@ export interface RequesterFreeRequestListItem {
   rejectionReason: string | null;
 }
 
-
 /**
  * Server Component read model for the authenticated requester's own requests.
  * Ownership is always derived from the session actor, never from client input.

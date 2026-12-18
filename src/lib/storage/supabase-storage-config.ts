@@ -6,9 +6,9 @@ export interface SupabaseStorageEnvironment {
 }
 
 const firstNonEmpty = (...values: (string | undefined)[]) =>
-  values.find(
-    (value) => value !== undefined && value.trim().length > 0,
-  )?.trim() ?? null;
+  values
+    .find((value) => value !== undefined && value.trim().length > 0)
+    ?.trim() ?? null;
 
 /** Supports canonical SUPABASE_* variables and legacy STORAGE_* aliases. */
 export const getSupabaseProjectUrl = (

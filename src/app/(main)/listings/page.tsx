@@ -20,24 +20,24 @@ const ListingsFallback = () => (
       {Array.from(
         { length: DEFAULT_PUBLIC_LISTINGS_FILTERS.limit },
         (_, index) => (
-        <div
-          key={index}
-          className="border-border flex flex-col gap-3 rounded-lg border p-3 sm:p-4 md:p-5"
-        >
-          <Skeleton
-            shape="block"
-            className="h-[140px] w-full rounded-lg sm:h-[180px] md:h-[220px]"
-          />
-          <Skeleton shape="line" width="66%" height={16} />
-          <Skeleton shape="line" width="100%" height={20} />
-          <Skeleton shape="line" width="50%" height={16} />
-          <Skeleton
-            shape="block"
-            width="100%"
-            height={36}
-            className="rounded-md"
-          />
-        </div>
+          <div
+            key={index}
+            className="border-border flex flex-col gap-3 rounded-lg border p-3 sm:p-4 md:p-5"
+          >
+            <Skeleton
+              shape="block"
+              className="h-[140px] w-full rounded-lg sm:h-[180px] md:h-[220px]"
+            />
+            <Skeleton shape="line" width="66%" height={16} />
+            <Skeleton shape="line" width="100%" height={20} />
+            <Skeleton shape="line" width="50%" height={16} />
+            <Skeleton
+              shape="block"
+              width="100%"
+              height={36}
+              className="rounded-md"
+            />
+          </div>
         ),
       )}
     </div>

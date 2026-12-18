@@ -345,9 +345,9 @@ describe("cancelFreeRequestSchema (US505)", () => {
 
   it("rejects malformed request identifiers", () => {
     for (const freeRequestId of ["", "not-a-uuid", "123", null]) {
-      expect(
-        cancelFreeRequestSchema.safeParse({ freeRequestId }).success,
-      ).toBe(false);
+      expect(cancelFreeRequestSchema.safeParse({ freeRequestId }).success).toBe(
+        false,
+      );
     }
   });
 

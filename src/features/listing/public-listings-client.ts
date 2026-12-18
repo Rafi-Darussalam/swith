@@ -66,7 +66,7 @@ export type PublicRegion = z.infer<
   typeof regionsResponseSchema
 >["data"][number];
 
-const parseResponse = async <T,>(
+const parseResponse = async <T>(
   response: Response,
   schema: z.ZodType<T>,
 ): Promise<T> => {

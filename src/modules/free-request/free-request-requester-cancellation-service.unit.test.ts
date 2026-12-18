@@ -81,7 +81,9 @@ const createHarness = (
 
   const dependencies: FreeRequestServiceDependencies = {
     withCreationUnitOfWork: async () => {
-      throw new Error("Creation UOW must not be used by requester cancellation");
+      throw new Error(
+        "Creation UOW must not be used by requester cancellation",
+      );
     },
     withApprovalUnitOfWork: async (_id, operation) => {
       state.unitOfWorkCalls += 1;
@@ -134,7 +136,11 @@ describe("createFreeRequestService.cancelFreeRequest (US505)", () => {
   it("returns the same NOT_FOUND contract for a missing or another requester's request", async () => {
     const missing = createHarness({ listing: null, request: null });
     await expect(
-      missing.service.cancelFreeRequest(REQUESTER, REQUEST.id, "cancel-missing"),
+      missing.service.cancelFreeRequest(
+        REQUESTER,
+        REQUEST.id,
+        "cancel-missing",
+      ),
     ).rejects.toMatchObject({ code: "NOT_FOUND", httpStatus: 404 });
 
     const otherOwner = createHarness({
@@ -180,7 +186,11 @@ describe("createFreeRequestService.cancelFreeRequest (US505)", () => {
     });
 
     await expect(
-      service.cancelFreeRequest(REQUESTER, REQUEST.id, "cancel-persisted-expired"),
+      service.cancelFreeRequest(
+        REQUESTER,
+        REQUEST.id,
+        "cancel-persisted-expired",
+      ),
     ).rejects.toMatchObject({ code: "EXPIRED", httpStatus: 409 });
 
     expect(state.expiryCalls).toHaveLength(0);

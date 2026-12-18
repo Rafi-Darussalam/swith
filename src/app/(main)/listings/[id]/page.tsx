@@ -49,9 +49,7 @@ const ListingDetailContent = async ({ params }: ListingDetailPageProps) => {
   return <PublicListingDetailClient listing={listing} />;
 };
 
-export default function ListingDetailPage({
-  params,
-}: ListingDetailPageProps) {
+export default function ListingDetailPage({ params }: ListingDetailPageProps) {
   return (
     <Suspense fallback={<ListingDetailFallback />}>
       <ListingDetailContent params={params} />

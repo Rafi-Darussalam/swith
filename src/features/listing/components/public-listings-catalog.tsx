@@ -62,7 +62,9 @@ const countActiveFilters = (filters: CatalogFilterState) =>
 
 const ListingSkeletonCards = ({
   count = DEFAULT_PUBLIC_LISTINGS_FILTERS.limit,
-}: { count?: number }) => (
+}: {
+  count?: number;
+}) => (
   <>
     {Array.from({ length: count }, (_, index) => (
       <div
@@ -440,9 +442,7 @@ export const PublicListingsCatalog = () => {
                     isVerifiedSupplier={item.supplier.isVerified}
                   />
                 ))}
-                {listingsQuery.isFetchingNextPage && (
-                  <ListingSkeletonCards />
-                )}
+                {listingsQuery.isFetchingNextPage && <ListingSkeletonCards />}
               </div>
             )}
 

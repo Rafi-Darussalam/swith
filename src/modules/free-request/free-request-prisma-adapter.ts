@@ -430,7 +430,6 @@ const withPrismaApprovalUnitOfWork = async <T>(
   );
 };
 
-
 /**
  * Reconciles expired pending requests for one requester before their read
  * model is returned. Each listing is locked before its request rows, matching

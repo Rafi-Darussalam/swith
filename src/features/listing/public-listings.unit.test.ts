@@ -187,7 +187,9 @@ describe("getPublicListings", () => {
           pricePerUnit: null,
           regency: { name: "Kota Bandung" },
           district: { name: "Coblong" },
-          photos: [{ storageKey: "listings/00000000-0000-4000-8000-000000000002.png" }],
+          photos: [
+            { storageKey: "listings/00000000-0000-4000-8000-000000000002.png" },
+          ],
           supplier: {
             supplierProfile: {
               verificationStatus: "verified",
@@ -218,7 +220,8 @@ describe("getPublicListings", () => {
           regencyName: "Kota Bandung",
           districtName: "Coblong",
         },
-        thumbnailUrl: "/local-storage/public-listings/listings/00000000-0000-4000-8000-000000000002.png",
+        thumbnailUrl:
+          "/local-storage/public-listings/listings/00000000-0000-4000-8000-000000000002.png",
         supplier: {
           businessName: "CV Contoh",
           businessType: "pabrik",

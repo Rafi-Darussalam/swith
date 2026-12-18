@@ -1,27 +1,13 @@
 "use client";
 
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { z } from "zod";
-import {
-  Clock,
-  Info,
-  Loader2,
-  Lock,
-  MessageCircle,
-} from "lucide-react";
+import { Clock, Info, Loader2, Lock, MessageCircle } from "lucide-react";
 
 import { Skeleton } from "@/components/skeleton";
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "@/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { ApiClientError, toApiClientError } from "@/lib/api-client";
@@ -193,7 +179,10 @@ const fetchRequestContact = async (requestId: string) => {
 
 const validateQuantity = (input: string, stock: number) => {
   if (!/^\d+$/u.test(input)) {
-    return { value: null, error: "Masukkan jumlah berupa bilangan bulat positif." };
+    return {
+      value: null,
+      error: "Masukkan jumlah berupa bilangan bulat positif.",
+    };
   }
 
   const value = Number(input);
@@ -240,11 +229,12 @@ export const PublicListingDetailClient = ({
   const [note, setNote] = useState("");
   const [noteError, setNoteError] = useState<string | null>(null);
   const [orderError, setOrderError] = useState<ActionErrorPayload | null>(null);
-  const [requestError, setRequestError] =
-    useState<ActionErrorPayload | null>(null);
-  const [priceOverride, setPriceOverride] = useState<
-    number | null | undefined
-  >(undefined);
+  const [requestError, setRequestError] = useState<ActionErrorPayload | null>(
+    null,
+  );
+  const [priceOverride, setPriceOverride] = useState<number | null | undefined>(
+    undefined,
+  );
   const latestUnitPrice =
     priceOverride === undefined ? listing.pricePerUnit : priceOverride;
   const [contactRequested, setContactRequested] = useState(false);
@@ -277,9 +267,7 @@ export const PublicListingDetailClient = ({
     queryKey: listingKeys.requestContact(requestId ?? "none"),
     queryFn: () => fetchRequestContact(requestId ?? ""),
     enabled:
-      contactRequested &&
-      requestStatus === "approved" &&
-      requestId !== null,
+      contactRequested && requestStatus === "approved" && requestId !== null,
     staleTime: 0,
     gcTime: 0,
     retry: false,
@@ -291,7 +279,6 @@ export const PublicListingDetailClient = ({
   const freeRequestMutation = useMutation({
     mutationFn: createFreeRequestAction,
   });
-
 
   const redirectForAccess = () => {
     if (viewer === undefined) {
@@ -346,7 +333,8 @@ export const PublicListingDetailClient = ({
     } catch {
       setOrderError({
         code: "INTERNAL_ERROR",
-        message: "Pesanan belum dapat diproses karena gangguan jaringan. Coba lagi.",
+        message:
+          "Pesanan belum dapat diproses karena gangguan jaringan. Coba lagi.",
       });
       return;
     }
@@ -389,9 +377,7 @@ export const PublicListingDetailClient = ({
     router.push(`/orders/${result.data.id}`);
   };
 
-  const handleFreeRequestSubmit = async (
-    event: FormEvent<HTMLFormElement>,
-  ) => {
+  const handleFreeRequestSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setRequestError(null);
 
@@ -425,7 +411,8 @@ export const PublicListingDetailClient = ({
     } catch {
       setRequestError({
         code: "INTERNAL_ERROR",
-        message: "Permintaan belum terkirim karena gangguan jaringan. Coba lagi.",
+        message:
+          "Permintaan belum terkirim karena gangguan jaringan. Coba lagi.",
       });
       return;
     }
@@ -520,363 +507,378 @@ export const PublicListingDetailClient = ({
 
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 pt-4 pb-24 md:px-6 md:py-6 lg:px-8">
-        <div className="grid gap-6 lg:grid-cols-2">
-          <ListingGallery
-            images={listing.photos}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <ListingGallery
+          images={listing.photos}
+          name={listing.title}
+          showStateControl={false}
+        />
+        <div className="flex flex-col gap-4">
+          <ListingSummary
+            listingType={listing.listingType}
             name={listing.title}
-            showStateControl={false}
+            category={displayCategory}
+            unit={listing.unit}
+            unitPrice={listing.listingType === "paid" ? latestUnitPrice : null}
           />
-          <div className="flex flex-col gap-4">
-            <ListingSummary
-              listingType={listing.listingType}
-              name={listing.title}
-              category={displayCategory}
-              unit={listing.unit}
-              unitPrice={
-                listing.listingType === "paid" ? latestUnitPrice : null
-              }
-            />
-            <ListingMetadata
-              description={listing.description}
-              stock={listing.stockQuantity}
-              unit={listing.unit}
-              district={listing.location.districtName}
-              city={listing.location.regencyName}
-            />
-            <SupplierSummary
-              name={listing.supplier.businessName}
-              supplierType={supplierBusinessType}
-              district={listing.supplier.districtName}
-              city={listing.supplier.regencyName}
-              isVerified={listing.supplier.isVerified}
-            />
+          <ListingMetadata
+            description={listing.description}
+            stock={listing.stockQuantity}
+            unit={listing.unit}
+            district={listing.location.districtName}
+            city={listing.location.regencyName}
+          />
+          <SupplierSummary
+            name={listing.supplier.businessName}
+            supplierType={supplierBusinessType}
+            district={listing.supplier.districtName}
+            city={listing.supplier.regencyName}
+            isVerified={listing.supplier.isVerified}
+          />
 
-            {listing.listingType === "paid" ? (
-              <div className="flex flex-col gap-4 rounded-xl border p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h3 className="text-sm font-semibold">Pesan Barang</h3>
-                    <p className="text-muted-foreground text-xs">
-                      Pemesanan awal barang berbayar.
-                    </p>
-                  </div>
-                  <span className="rounded-md border px-2 py-1 text-xs">
-                    Berbayar
-                  </span>
-                </div>
-                <QuantitySelector
-                  id="paid-quantity"
-                  value={quantity}
-                  unit={listing.unit}
-                  stock={listing.stockQuantity}
-                  disabled={
-                    orderMutation.isPending || viewerQuery.isPending
-                  }
-                  error={quantityError}
-                  onChange={(value) => {
-                    setQuantity(value);
-                    setQuantityError(null);
-                    setOrderError(null);
-                  }}
-                />
-                {latestUnitPrice !== null ? (
-                  <PriceSummary
-                    unitPrice={latestUnitPrice}
-                    quantity={
-                      validateQuantity(quantity, listing.stockQuantity).value
-                    }
-                    unit={listing.unit}
-                  />
-                ) : (
-                  <Alert variant="destructive">
-                    <AlertTitle>Harga tidak tersedia</AlertTitle>
-                    <AlertDescription>
-                      Barang ini belum memiliki harga yang dapat digunakan.
-                    </AlertDescription>
-                  </Alert>
-                )}
-                {orderError ? (
-                  <ErrorAlert
-                    title={orderErrorTitle}
-                    description={actionErrorMessage(orderError)}
-                    actionLabel={
-                      orderErrorIsPriceChanged &&
-                      typeof orderError.details?.currentUnitPrice === "number"
-                        ? "Gunakan harga terbaru"
-                        : undefined
-                    }
-                    onAction={
-                      orderErrorIsPriceChanged &&
-                      typeof orderError.details?.currentUnitPrice === "number"
-                        ? () => {
-                            setPriceOverride(
-                              orderError.details?.currentUnitPrice as number,
-                            );
-                            setOrderError(null);
-                          }
-                        : undefined
-                    }
-                  />
-                ) : null}
-                {viewerQuery.isError ? (
-                  <ErrorAlert
-                    title="Gagal memeriksa sesi"
-                    description="Status akun belum dapat diverifikasi. Coba muat ulang halaman."
-                    actionLabel="Coba lagi"
-                    onAction={() => void viewerQuery.refetch()}
-                  />
-                ) : null}
-                <Button
-                  type="button"
-                  className="w-full"
-                  disabled={
-                    orderMutation.isPending ||
-                    viewerQuery.isPending ||
-                    latestUnitPrice === null
-                  }
-                  onClick={() => void handleOrderSubmit()}
-                >
-                  {orderMutation.isPending ? (
-                    <>
-                      <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-                      Memproses pesanan...
-                    </>
-                  ) : (
-                    "Pesan"
-                  )}
-                </Button>
-                <p className="text-muted-foreground text-xs">
-                  Harga final dihitung oleh server. Pesanan yang berhasil dibuat
-                  menahan stok dan berstatus Menunggu pembayaran.
-                </p>
-              </div>
-            ) : (
-              <div className="flex flex-col gap-4 rounded-xl border p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h3 className="text-sm font-semibold">Minta Barang Gratis</h3>
-                    <p className="text-muted-foreground text-xs">
-                      Pengajuan permintaan barang tanpa pembayaran.
-                    </p>
-                  </div>
-                  <span className="rounded-md border px-2 py-1 text-xs">
-                    Gratis
-                  </span>
-                </div>
-
-                {viewer?.role !== "peminta" ? (
+          {listing.listingType === "paid" ? (
+            <div className="flex flex-col gap-4 rounded-xl border p-4">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-semibold">Pesan Barang</h3>
                   <p className="text-muted-foreground text-xs">
-                    Status permintaan pribadi hanya tersedia untuk Peminta yang login.
+                    Pemesanan awal barang berbayar.
                   </p>
-                ) : null}
+                </div>
+                <span className="rounded-md border px-2 py-1 text-xs">
+                  Berbayar
+                </span>
+              </div>
+              <QuantitySelector
+                id="paid-quantity"
+                value={quantity}
+                unit={listing.unit}
+                stock={listing.stockQuantity}
+                disabled={orderMutation.isPending || viewerQuery.isPending}
+                error={quantityError}
+                onChange={(value) => {
+                  setQuantity(value);
+                  setQuantityError(null);
+                  setOrderError(null);
+                }}
+              />
+              {latestUnitPrice !== null ? (
+                <PriceSummary
+                  unitPrice={latestUnitPrice}
+                  quantity={
+                    validateQuantity(quantity, listing.stockQuantity).value
+                  }
+                  unit={listing.unit}
+                />
+              ) : (
+                <Alert variant="destructive">
+                  <AlertTitle>Harga tidak tersedia</AlertTitle>
+                  <AlertDescription>
+                    Barang ini belum memiliki harga yang dapat digunakan.
+                  </AlertDescription>
+                </Alert>
+              )}
+              {orderError ? (
+                <ErrorAlert
+                  title={orderErrorTitle}
+                  description={actionErrorMessage(orderError)}
+                  actionLabel={
+                    orderErrorIsPriceChanged &&
+                    typeof orderError.details?.currentUnitPrice === "number"
+                      ? "Gunakan harga terbaru"
+                      : undefined
+                  }
+                  onAction={
+                    orderErrorIsPriceChanged &&
+                    typeof orderError.details?.currentUnitPrice === "number"
+                      ? () => {
+                          setPriceOverride(
+                            orderError.details?.currentUnitPrice as number,
+                          );
+                          setOrderError(null);
+                        }
+                      : undefined
+                  }
+                />
+              ) : null}
+              {viewerQuery.isError ? (
+                <ErrorAlert
+                  title="Gagal memeriksa sesi"
+                  description="Status akun belum dapat diverifikasi. Coba muat ulang halaman."
+                  actionLabel="Coba lagi"
+                  onAction={() => void viewerQuery.refetch()}
+                />
+              ) : null}
+              <Button
+                type="button"
+                className="w-full"
+                disabled={
+                  orderMutation.isPending ||
+                  viewerQuery.isPending ||
+                  latestUnitPrice === null
+                }
+                onClick={() => void handleOrderSubmit()}
+              >
+                {orderMutation.isPending ? (
+                  <>
+                    <Loader2
+                      className="size-4 animate-spin"
+                      aria-hidden="true"
+                    />
+                    Memproses pesanan...
+                  </>
+                ) : (
+                  "Pesan"
+                )}
+              </Button>
+              <p className="text-muted-foreground text-xs">
+                Harga final dihitung oleh server. Pesanan yang berhasil dibuat
+                menahan stok dan berstatus Menunggu pembayaran.
+              </p>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-4 rounded-xl border p-4">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-semibold">Minta Barang Gratis</h3>
+                  <p className="text-muted-foreground text-xs">
+                    Pengajuan permintaan barang tanpa pembayaran.
+                  </p>
+                </div>
+                <span className="rounded-md border px-2 py-1 text-xs">
+                  Gratis
+                </span>
+              </div>
 
-                {requestStatusEnabled && requestStatusQuery.isPending ? (
-                  <div
-                    aria-busy="true"
-                    aria-live="polite"
-                    className="flex flex-col gap-2 rounded-lg border p-3"
-                  >
-                    <Skeleton shape="line" width="45%" height={14} />
-                    <Skeleton shape="line" width="80%" height={12} />
-                    <Skeleton shape="line" width="35%" height={12} />
+              {viewer?.role !== "peminta" ? (
+                <p className="text-muted-foreground text-xs">
+                  Status permintaan pribadi hanya tersedia untuk Peminta yang
+                  login.
+                </p>
+              ) : null}
+
+              {requestStatusEnabled && requestStatusQuery.isPending ? (
+                <div
+                  aria-busy="true"
+                  aria-live="polite"
+                  className="flex flex-col gap-2 rounded-lg border p-3"
+                >
+                  <Skeleton shape="line" width="45%" height={14} />
+                  <Skeleton shape="line" width="80%" height={12} />
+                  <Skeleton shape="line" width="35%" height={12} />
+                </div>
+              ) : null}
+
+              {requestStatusEnabled && requestStatusQuery.isError ? (
+                <ErrorAlert
+                  title="Gagal memuat status permintaan"
+                  description="Status privat belum dapat dimuat. Formulir dinonaktifkan sampai data berhasil dimuat."
+                  actionLabel="Coba lagi"
+                  onAction={() => void requestStatusQuery.refetch()}
+                />
+              ) : null}
+
+              {requestStatus !== null && !requestStatusQuery.isError ? (
+                <div className="flex flex-col gap-3 rounded-lg border p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-sm font-medium">
+                      Status permintaan kamu
+                    </span>
+                    <RequestStatusBadge
+                      status={REQUEST_STATUS_LABELS[requestStatus]}
+                    />
                   </div>
-                ) : null}
-
-                {requestStatusEnabled && requestStatusQuery.isError ? (
-                  <ErrorAlert
-                    title="Gagal memuat status permintaan"
-                    description="Status privat belum dapat dimuat. Formulir dinonaktifkan sampai data berhasil dimuat."
-                    actionLabel="Coba lagi"
-                    onAction={() => void requestStatusQuery.refetch()}
-                  />
-                ) : null}
-
-                {requestStatus !== null && !requestStatusQuery.isError ? (
-                  <div className="flex flex-col gap-3 rounded-lg border p-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-sm font-medium">
-                        Status permintaan kamu
+                  <p className="text-muted-foreground text-xs leading-relaxed">
+                    {REQUEST_STATUS_DESCRIPTIONS[requestStatus]}
+                  </p>
+                  {requestStatus === "pending" ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => void requestStatusQuery.refetch()}
+                    >
+                      <Clock className="size-3.5" aria-hidden="true" />
+                      Perbarui status
+                    </Button>
+                  ) : null}
+                  {requestStatus === "approved" && requestId !== null ? (
+                    <div className="flex flex-col gap-2 border-t pt-3">
+                      <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
+                        <Lock className="size-3.5" aria-hidden="true" />
+                        Kontak hanya tersedia selama status Disetujui.
                       </span>
-                      <RequestStatusBadge
-                        status={REQUEST_STATUS_LABELS[requestStatus]}
-                      />
-                    </div>
-                    <p className="text-muted-foreground text-xs leading-relaxed">
-                      {REQUEST_STATUS_DESCRIPTIONS[requestStatus]}
-                    </p>
-                    {requestStatus === "pending" ? (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={() => void requestStatusQuery.refetch()}
-                      >
-                        <Clock className="size-3.5" aria-hidden="true" />
-                        Perbarui status
-                      </Button>
-                    ) : null}
-                    {requestStatus === "approved" && requestId !== null ? (
-                      <div className="flex flex-col gap-2 border-t pt-3">
-                        <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
-                          <Lock className="size-3.5" aria-hidden="true" />
-                          Kontak hanya tersedia selama status Disetujui.
-                        </span>
-                        {!contactRequested ? (
-                          <Button
-                            type="button"
-                            size="sm"
-                            onClick={() => setContactRequested(true)}
-                          >
-                            <MessageCircle className="size-3.5" aria-hidden="true" />
-                            Ambil kontak WhatsApp
-                          </Button>
-                        ) : null}
-                        {contactQuery.isPending && contactRequested ? (
-                          <Button type="button" size="sm" disabled>
-                            <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-                            Mengambil kontak...
-                          </Button>
-                        ) : null}
-                        {contactQuery.isError ? (
-                          <ErrorAlert
-                            title="Kontak tidak tersedia"
-                            description="Persetujuan mungkin telah dicabut atau kontak gagal dimuat. Coba perbarui status permintaan."
-                            actionLabel="Muat ulang status"
-                            onAction={() => {
-                              setContactRequested(false);
-                              void requestStatusQuery.refetch();
-                            }}
+                      {!contactRequested ? (
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={() => setContactRequested(true)}
+                        >
+                          <MessageCircle
+                            className="size-3.5"
+                            aria-hidden="true"
                           />
-                        ) : null}
-                        {contactQuery.data ? (
-                          <Alert>
-                            <MessageCircle className="size-4" aria-hidden="true" />
-                            <AlertTitle>Kontak Pemasok tersedia</AlertTitle>
-                            <AlertDescription>
-                              <a
-                                href={contactQuery.data.data.whatsappUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="underline underline-offset-4"
-                              >
-                                Hubungi via WhatsApp
-                              </a>
-                            </AlertDescription>
-                          </Alert>
-                        ) : null}
-                      </div>
-                    ) : null}
-                  </div>
-                ) : null}
+                          Ambil kontak WhatsApp
+                        </Button>
+                      ) : null}
+                      {contactQuery.isPending && contactRequested ? (
+                        <Button type="button" size="sm" disabled>
+                          <Loader2
+                            className="size-3.5 animate-spin"
+                            aria-hidden="true"
+                          />
+                          Mengambil kontak...
+                        </Button>
+                      ) : null}
+                      {contactQuery.isError ? (
+                        <ErrorAlert
+                          title="Kontak tidak tersedia"
+                          description="Persetujuan mungkin telah dicabut atau kontak gagal dimuat. Coba perbarui status permintaan."
+                          actionLabel="Muat ulang status"
+                          onAction={() => {
+                            setContactRequested(false);
+                            void requestStatusQuery.refetch();
+                          }}
+                        />
+                      ) : null}
+                      {contactQuery.data ? (
+                        <Alert>
+                          <MessageCircle
+                            className="size-4"
+                            aria-hidden="true"
+                          />
+                          <AlertTitle>Kontak Pemasok tersedia</AlertTitle>
+                          <AlertDescription>
+                            <a
+                              href={contactQuery.data.data.whatsappUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="underline underline-offset-4"
+                            >
+                              Hubungi via WhatsApp
+                            </a>
+                          </AlertDescription>
+                        </Alert>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
 
-                {cooldownActive && !hasActiveRequest ? (
+              {cooldownActive && !hasActiveRequest ? (
+                <Alert>
+                  <Clock className="size-4" aria-hidden="true" />
+                  <AlertTitle>Cooldown pengajuan aktif</AlertTitle>
+                  <AlertDescription>
+                    Pengajuan ulang tersedia setelah{" "}
+                    {new Date(cooldownEndsAt as string).toLocaleString("id-ID")}
+                    .
+                  </AlertDescription>
+                </Alert>
+              ) : null}
+
+              {requestError ? (
+                <ErrorAlert
+                  title={
+                    requestError.code === "STOCK_INSUFFICIENT"
+                      ? "Stok tidak mencukupi"
+                      : requestError.code === "COOLDOWN_ACTIVE"
+                        ? "Cooldown pengajuan aktif"
+                        : requestError.code === "QUOTA_EXCEEDED"
+                          ? "Batas permintaan tercapai"
+                          : "Permintaan belum dapat dikirim"
+                  }
+                  description={actionErrorMessage(requestError)}
+                />
+              ) : null}
+
+              {showFreeForm ? (
+                <form
+                  className="flex flex-col gap-4"
+                  onSubmit={(event) => void handleFreeRequestSubmit(event)}
+                  noValidate
+                >
                   <Alert>
-                    <Clock className="size-4" aria-hidden="true" />
-                    <AlertTitle>Cooldown pengajuan aktif</AlertTitle>
+                    <Info className="size-4" aria-hidden="true" />
+                    <AlertTitle>
+                      Pemasok berhak menyetujui atau menolak
+                    </AlertTitle>
                     <AlertDescription>
-                      Pengajuan ulang tersedia setelah{" "}
-                      {new Date(cooldownEndsAt as string).toLocaleString("id-ID")}.
+                      Pengajuan berstatus Menunggu dan belum mengurangi stok.
+                      Stok berkurang setelah Pemasok menyetujui permintaan.
                     </AlertDescription>
                   </Alert>
-                ) : null}
-
-                {requestError ? (
-                  <ErrorAlert
-                    title={
-                      requestError.code === "STOCK_INSUFFICIENT"
-                        ? "Stok tidak mencukupi"
-                        : requestError.code === "COOLDOWN_ACTIVE"
-                          ? "Cooldown pengajuan aktif"
-                          : requestError.code === "QUOTA_EXCEEDED"
-                            ? "Batas permintaan tercapai"
-                            : "Permintaan belum dapat dikirim"
+                  <QuantitySelector
+                    id="free-quantity"
+                    value={quantity}
+                    unit={listing.unit}
+                    stock={listing.stockQuantity}
+                    disabled={
+                      freeRequestMutation.isPending ||
+                      viewerQuery.isPending ||
+                      viewerQuery.isError
                     }
-                    description={actionErrorMessage(requestError)}
+                    error={quantityError}
+                    onChange={(value) => {
+                      setQuantity(value);
+                      setQuantityError(null);
+                      setRequestError(null);
+                    }}
                   />
-                ) : null}
-
-                {showFreeForm ? (
-                  <form
-                    className="flex flex-col gap-4"
-                    onSubmit={(event) => void handleFreeRequestSubmit(event)}
-                    noValidate
+                  <RequestNoteField
+                    id="free-note"
+                    value={note}
+                    error={noteError}
+                    disabled={
+                      freeRequestMutation.isPending ||
+                      viewerQuery.isPending ||
+                      viewerQuery.isError
+                    }
+                    onChange={(value) => {
+                      setNote(value);
+                      setNoteError(null);
+                      setRequestError(null);
+                    }}
+                  />
+                  {viewerQuery.isError ? (
+                    <ErrorAlert
+                      title="Gagal memeriksa sesi"
+                      description="Status akun belum dapat diverifikasi. Coba muat ulang halaman."
+                      actionLabel="Coba lagi"
+                      onAction={() => void viewerQuery.refetch()}
+                    />
+                  ) : null}
+                  <Button
+                    type="submit"
+                    className="w-full"
+                    disabled={
+                      freeRequestMutation.isPending ||
+                      viewerQuery.isPending ||
+                      viewerQuery.isError
+                    }
                   >
-                    <Alert>
-                      <Info className="size-4" aria-hidden="true" />
-                      <AlertTitle>Pemasok berhak menyetujui atau menolak</AlertTitle>
-                      <AlertDescription>
-                        Pengajuan berstatus Menunggu dan belum mengurangi stok.
-                        Stok berkurang setelah Pemasok menyetujui permintaan.
-                      </AlertDescription>
-                    </Alert>
-                    <QuantitySelector
-                      id="free-quantity"
-                      value={quantity}
-                      unit={listing.unit}
-                      stock={listing.stockQuantity}
-                      disabled={
-                        freeRequestMutation.isPending ||
-                        viewerQuery.isPending ||
-                        viewerQuery.isError
-                      }
-                      error={quantityError}
-                      onChange={(value) => {
-                        setQuantity(value);
-                        setQuantityError(null);
-                        setRequestError(null);
-                      }}
-                    />
-                    <RequestNoteField
-                      id="free-note"
-                      value={note}
-                      error={noteError}
-                      disabled={
-                        freeRequestMutation.isPending ||
-                        viewerQuery.isPending ||
-                        viewerQuery.isError
-                      }
-                      onChange={(value) => {
-                        setNote(value);
-                        setNoteError(null);
-                        setRequestError(null);
-                      }}
-                    />
-                    {viewerQuery.isError ? (
-                      <ErrorAlert
-                        title="Gagal memeriksa sesi"
-                        description="Status akun belum dapat diverifikasi. Coba muat ulang halaman."
-                        actionLabel="Coba lagi"
-                        onAction={() => void viewerQuery.refetch()}
-                      />
-                    ) : null}
-                    <Button
-                      type="submit"
-                      className="w-full"
-                      disabled={
-                        freeRequestMutation.isPending ||
-                        viewerQuery.isPending ||
-                        viewerQuery.isError
-                      }
-                    >
-                      {freeRequestMutation.isPending ? (
-                        <>
-                          <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-                          Mengirim...
-                        </>
-                      ) : (
-                        "Minta barang"
-                      )}
-                    </Button>
-                    <p className="text-muted-foreground text-xs">
-                      Tidak ada pembayaran. Permintaan berstatus Menunggu sampai
-                      Pemasok memutuskan.
-                    </p>
-                  </form>
-                ) : null}
-              </div>
-            )}
-          </div>
+                    {freeRequestMutation.isPending ? (
+                      <>
+                        <Loader2
+                          className="size-4 animate-spin"
+                          aria-hidden="true"
+                        />
+                        Mengirim...
+                      </>
+                    ) : (
+                      "Minta barang"
+                    )}
+                  </Button>
+                  <p className="text-muted-foreground text-xs">
+                    Tidak ada pembayaran. Permintaan berstatus Menunggu sampai
+                    Pemasok memutuskan.
+                  </p>
+                </form>
+              ) : null}
+            </div>
+          )}
         </div>
+      </div>
     </main>
   );
 };

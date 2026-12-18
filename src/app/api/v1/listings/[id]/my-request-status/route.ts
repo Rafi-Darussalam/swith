@@ -22,7 +22,11 @@ export const GET = async (
     const session = await auth.api.getSession({ headers: request.headers });
 
     if (session === null) {
-      return jsonError(401, "UNAUTHENTICATED", "Silakan login terlebih dahulu.");
+      return jsonError(
+        401,
+        "UNAUTHENTICATED",
+        "Silakan login terlebih dahulu.",
+      );
     }
 
     const user = await prisma.user.findUnique({
@@ -31,11 +35,19 @@ export const GET = async (
     });
 
     if (user === null) {
-      return jsonError(401, "UNAUTHENTICATED", "Sesi tidak valid. Silakan login kembali.");
+      return jsonError(
+        401,
+        "UNAUTHENTICATED",
+        "Sesi tidak valid. Silakan login kembali.",
+      );
     }
 
     if (user.role !== "peminta") {
-      return jsonError(403, "FORBIDDEN", "Status permintaan hanya tersedia untuk akun Peminta.");
+      return jsonError(
+        403,
+        "FORBIDDEN",
+        "Status permintaan hanya tersedia untuk akun Peminta.",
+      );
     }
 
     const { id } = await context.params;
@@ -55,7 +67,11 @@ export const GET = async (
     });
 
     if (listing === null) {
-      return jsonError(404, "NOT_FOUND", "Barang gratis tidak ditemukan atau sudah tidak tersedia.");
+      return jsonError(
+        404,
+        "NOT_FOUND",
+        "Barang gratis tidak ditemukan atau sudah tidak tersedia.",
+      );
     }
 
     const serverNow = new Date();

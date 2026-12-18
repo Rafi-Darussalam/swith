@@ -294,7 +294,11 @@ type ListingGalleryProps = {
   showStateControl?: boolean;
 };
 
-export const ListingGallery = ({ images, name, showStateControl = true }: ListingGalleryProps) => {
+export const ListingGallery = ({
+  images,
+  name,
+  showStateControl = true,
+}: ListingGalleryProps) => {
   const [activeIndex, setActiveIndex] = React.useState(0);
   const [mode, setMode] = React.useState<GalleryMode>("ready");
   const [retryCount, setRetryCount] = React.useState(0);
@@ -642,7 +646,11 @@ type PriceSummaryProps = {
   unit: string;
 };
 
-export const PriceSummary = ({ unitPrice, quantity, unit }: PriceSummaryProps) => {
+export const PriceSummary = ({
+  unitPrice,
+  quantity,
+  unit,
+}: PriceSummaryProps) => {
   const total = quantity === null ? null : unitPrice * quantity;
   return (
     <div

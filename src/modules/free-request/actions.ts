@@ -22,9 +22,7 @@ import type {
   FreeRequestOutput,
 } from "./free-request-service";
 
-type CancelFreeRequestActionInput = z.input<
-  typeof cancelFreeRequestSchema
->;
+type CancelFreeRequestActionInput = z.input<typeof cancelFreeRequestSchema>;
 type CreateFreeRequestActionInput = z.input<typeof createFreeRequestSchema>;
 type ApproveFreeRequestActionInput = z.input<typeof approveFreeRequestSchema>;
 type RejectFreeRequestActionInput = z.input<typeof rejectFreeRequestSchema>;
@@ -154,7 +152,6 @@ export const cancelFreeRequestApprovalAction = async (
   return result;
 };
 
-
 export const cancelFreeRequestAction = async (
   input: CancelFreeRequestActionInput,
 ): Promise<ActionResult<RequesterCancelledFreeRequestOutput>> => {
@@ -182,4 +179,3 @@ export const cancelFreeRequestAction = async (
   // ["listings", result.data.listingId, "my-request-status"] after success.
   return result;
 };
-

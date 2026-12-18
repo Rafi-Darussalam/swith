@@ -309,7 +309,6 @@ describe("US502 Free Request Server Actions", () => {
     expect(actionMocks.revalidatePath).not.toHaveBeenCalled();
   });
 
-
   it("cancels using the session-derived requester actor and revalidates the requester list", async () => {
     actionMocks.getSession.mockResolvedValue({
       user: { id: REQUESTER_USER_ID },

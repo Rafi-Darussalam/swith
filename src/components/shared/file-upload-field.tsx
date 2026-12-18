@@ -109,9 +109,7 @@ export const FileUploadField = ({
     const uploaded = results.flatMap((result) =>
       result.status === "fulfilled" ? [result.value] : [],
     );
-    const failedUpload = results.find(
-      (result) => result.status === "rejected",
-    );
+    const failedUpload = results.find((result) => result.status === "rejected");
 
     if (uploaded.length > 0) {
       onChange([...value, ...uploaded]);

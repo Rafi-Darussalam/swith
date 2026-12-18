@@ -60,7 +60,6 @@ const saveListingPhoto = async ({
 
   await mkdir(path.dirname(targetPath), { recursive: true });
   await writeFile(targetPath, bytes);
-
 };
 
 const handlers = createListingPhotoUploadHandler({

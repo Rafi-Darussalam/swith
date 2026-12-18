@@ -20,8 +20,7 @@ const MAX_QUERY_LENGTH = 100;
 const MAX_REGION_ID_LENGTH = 16;
 const MAX_SAFE_PRICE = BigInt(Number.MAX_SAFE_INTEGER);
 const CURSOR_TOKEN_MAX_LENGTH = 512;
-const CURSOR_TIMESTAMP_REGEX =
-  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/u;
+const CURSOR_TIMESTAMP_REGEX = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/u;
 const CURSOR_TOKEN_REGEX = /^[A-Za-z0-9_-]+$/u;
 
 export class PublicListingsValidationError extends Error {
@@ -191,9 +190,7 @@ const getCursorSigningSecret = () => {
 };
 
 const signCursorPayload = (payload: UnsignedCursorPayload, secret: string) =>
-  createHmac("sha256", secret)
-    .update(JSON.stringify(payload))
-    .digest("hex");
+  createHmac("sha256", secret).update(JSON.stringify(payload)).digest("hex");
 
 const decodeCursor = (
   token: string,
