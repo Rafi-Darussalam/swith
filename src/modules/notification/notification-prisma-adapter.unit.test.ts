@@ -151,6 +151,7 @@ describe("notification-prisma-adapter list notifications", () => {
         title: "Pesanan Telah Dibayar",
         body: "Pesanan telah dibayar.",
         isRead: false,
+        aggregatedCount: 2,
         createdAt: new Date("2026-12-17T08:00:00.000Z"),
       },
     ]);
@@ -167,7 +168,7 @@ describe("notification-prisma-adapter list notifications", () => {
 
     expect(mockPrisma.notification.findMany).toHaveBeenCalledWith({
       where: { recipientUserId: "user-requester-1" },
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
       skip: 20,
       take: 20,
       select: {
@@ -177,6 +178,7 @@ describe("notification-prisma-adapter list notifications", () => {
         body: true,
         isRead: true,
         createdAt: true,
+        aggregatedCount: true,
       },
     });
     expect(mockPrisma.notification.count).toHaveBeenNthCalledWith(1, {
@@ -195,6 +197,7 @@ describe("notification-prisma-adapter list notifications", () => {
           targetPath: "/orders",
           isRead: false,
           createdAt: "2026-12-17T08:00:00.000Z",
+          aggregatedCount: 2,
         },
       ],
       meta: {
@@ -263,6 +266,7 @@ describe("notification-prisma-adapter list notifications", () => {
         title: "Pesanan Telah Dibayar",
         body: "Pesanan telah dibayar.",
         isRead: true,
+        aggregatedCount: 1,
         createdAt: new Date("2026-12-17T08:00:00.000Z"),
       },
     ]);

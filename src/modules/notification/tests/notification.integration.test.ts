@@ -172,6 +172,7 @@ describe("Notification module US-408 (PostgreSQL integration)", () => {
     expect(firstPage.data[0]?.message).toBe("Isi notifikasi 24");
     expect(firstPage.data[0]?.targetPath).toBe("/orders");
     expect(Object.keys(firstPage.data[0] ?? {}).sort()).toEqual([
+      "aggregatedCount",
       "createdAt",
       "id",
       "isRead",

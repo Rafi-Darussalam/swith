@@ -35,13 +35,33 @@ export interface PublicListingDetail {
 }
 
 const buildPhotoUrl = (storageKey: string) => {
-  const baseUrl = process.env.PUBLIC_STORAGE_BASE_URL ?? "";
-
-  if (baseUrl === "" || storageKey === "") {
+  if (storageKey === "") {
     return null;
   }
 
-  return `${baseUrl.replace(/\/$/u, "")}/${storageKey.replace(/^\//u, "")}`;
+  // Some existing listings store a complete external image URL instead of a
+  // storage key. Preserve it (including its query string) rather than treating
+  // the URL as a relative key. Next Image's remotePatterns remains the allowlist.
+  if (/^[a-z][a-z\d+.-]*:/iu.test(storageKey)) {
+    try {
+      const url = new URL(storageKey);
+
+      return url.protocol === "http:" || url.protocol === "https:"
+        ? url.toString()
+        : null;
+    } catch {
+      return null;
+    }
+  }
+
+  const normalizedStorageKey = storageKey.replace(/^\/+/, "");
+  const baseUrl = process.env.PUBLIC_STORAGE_BASE_URL ?? "";
+
+  if (baseUrl === "") {
+    return `/local-storage/public-listings/${normalizedStorageKey}`;
+  }
+
+  return `${baseUrl.replace(/\/$/u, "")}/${normalizedStorageKey}`;
 };
 
 const toSafePriceNumber = (value: bigint | null) => {

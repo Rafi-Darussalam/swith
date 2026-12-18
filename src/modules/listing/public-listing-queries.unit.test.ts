@@ -6,9 +6,9 @@ const { prisma } = vi.hoisted(() => ({
     district: { findFirst: vi.fn() },
     listing: {
       findMany: vi.fn(),
-      count: vi.fn(),
       findFirst: vi.fn(),
     },
+    $queryRaw: vi.fn(),
   },
 }));
 
@@ -54,43 +54,84 @@ describe("public listing queries", () => {
     });
   });
 
-  it("queries active listings with filters, stable ordering, and pagination", async () => {
-    prisma.listing.findMany.mockResolvedValue([]);
-    prisma.listing.count.mockResolvedValue(0);
+  it("uses deterministic keyset ordering and lookahead", async () => {
+    const createdAtCursor = "2026-12-17T07:17:30.123456Z";
+    prisma.$queryRaw.mockResolvedValue([
+      { id: "00000000-0000-4000-8000-000000000001", createdAtCursor },
+      { id: "00000000-0000-4000-8000-000000000002", createdAtCursor },
+      { id: "00000000-0000-4000-8000-000000000003", createdAtCursor },
+    ]);
+    prisma.listing.findMany.mockResolvedValue([
+      {
+        id: "00000000-0000-4000-8000-000000000001",
+        title: "Kardus",
+      },
+      {
+        id: "00000000-0000-4000-8000-000000000002",
+        title: "Kain",
+      },
+    ]);
+
+    const result = await findPublicListings({
+      cursor: {
+        createdAt: "2026-12-17T07:17:29.654321Z",
+        id: "00000000-0000-4000-8000-000000000009",
+      },
+      limit: 2,
+      type: "paid",
+      category: "bahan_sisa_produksi",
+      regencyId: "regency-1",
+      districtId: "district-1",
+      q: " kain ",
+    });
+
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(prisma.listing.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          id: {
+            in: [
+              "00000000-0000-4000-8000-000000000001",
+              "00000000-0000-4000-8000-000000000002",
+            ],
+          },
+          status: "active",
+        },
+      }),
+    );
+    expect(result).toMatchObject({
+      listings: [
+        { id: "00000000-0000-4000-8000-000000000001" },
+        { id: "00000000-0000-4000-8000-000000000002" },
+      ],
+      hasNextPage: true,
+      nextCursorPosition: {
+        createdAt: "2026-12-17T07:17:30.123456Z",
+        id: "00000000-0000-4000-8000-000000000002",
+      },
+    });
+  });
+
+  it("skips relation queries for an empty first cursor batch", async () => {
+    prisma.$queryRaw.mockResolvedValue([]);
 
     await expect(
       findPublicListings({
-        page: 2,
-        limit: 10,
-        type: "paid",
-        category: "bahan_sisa_produksi",
-        regencyId: "regency-1",
-        districtId: "district-1",
-        q: " kain ",
+        cursor: undefined,
+        limit: 20,
+        type: undefined,
+        category: undefined,
+        regencyId: undefined,
+        districtId: undefined,
+        q: undefined,
       }),
-    ).resolves.toEqual([[], 0]);
-
-    const query = prisma.listing.findMany.mock.calls[0]?.[0];
-
-    expect(query).toMatchObject({
-      where: {
-        status: "active",
-        listingType: "paid",
-        category: "bahan_sisa_produksi",
-        regencyId: "regency-1",
-        districtId: "district-1",
-        OR: [
-          { title: { contains: "kain", mode: "insensitive" } },
-          { description: { contains: "kain", mode: "insensitive" } },
-        ],
-      },
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      skip: 10,
-      take: 10,
+    ).resolves.toEqual({
+      listings: [],
+      hasNextPage: false,
+      nextCursorPosition: null,
     });
-    expect(prisma.listing.count).toHaveBeenCalledWith({
-      where: query?.where,
-    });
+
+    expect(prisma.listing.findMany).not.toHaveBeenCalled();
   });
 
   it("fetches only active listing details by ID", async () => {

@@ -9,6 +9,7 @@ export type DomainErrorCode =
   | "INVALID_PASSWORD"
   | "NOT_FOUND"
   | "ALREADY_DECIDED"
+  | "EXPIRED"
   | "PENDING_SUBMISSION_EXISTS"
   | "PRICE_CHANGED"
   | "STALE_VERSION"

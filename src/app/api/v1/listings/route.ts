@@ -1,5 +1,4 @@
-import type { NextRequest } from "next/server";
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 
 import {
   PublicListingsValidationError,
@@ -7,27 +6,8 @@ import {
   publicListingsQuerySchema,
 } from "@/features/listing/public-listings";
 
-const extractSearchParams = (searchParams: URLSearchParams) => {
-  const getParam = (key: string) => {
-    const value = searchParams.get(key);
-
-    return value === null || value === "" ? undefined : value;
-  };
-
-  return {
-    page: getParam("page"),
-    limit: getParam("limit"),
-    type: getParam("type"),
-    category: getParam("category"),
-    regencyId: getParam("regencyId"),
-    districtId: getParam("districtId"),
-    q: getParam("q"),
-    sort: getParam("sort"),
-  };
-};
-
 export const GET = async (request: NextRequest) => {
-  const rawParams = extractSearchParams(request.nextUrl.searchParams);
+  const rawParams = Object.fromEntries(request.nextUrl.searchParams.entries());
   const parsed = publicListingsQuerySchema.safeParse(rawParams);
 
   if (!parsed.success) {
@@ -35,7 +15,7 @@ export const GET = async (request: NextRequest) => {
       {
         error: {
           code: "VALIDATION_ERROR",
-          message: "Parameter pencarian atau paginasi tidak valid.",
+          message: "Parameter pencarian, filter, atau cursor tidak valid.",
         },
       },
       { status: 400 },
@@ -45,7 +25,12 @@ export const GET = async (request: NextRequest) => {
   try {
     const result = await getPublicListings(parsed.data);
 
-    return NextResponse.json(result, { status: 200 });
+    return NextResponse.json(result, {
+      status: 200,
+      headers: {
+        "Cache-Control": "public, s-maxage=30, stale-while-revalidate=60",
+      },
+    });
   } catch (error) {
     if (error instanceof PublicListingsValidationError) {
       return NextResponse.json(

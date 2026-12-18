@@ -4,6 +4,8 @@ import {
   NOTIFICATION_BODY_MAX_LENGTH,
   NOTIFICATION_TITLE_MAX_LENGTH,
   buildDisputeDecidedNotifications,
+  buildFreeRequestIncomingNotification,
+  buildFreeRequestStatusNotification,
   buildLatePaymentReceivedNotification,
   buildLatePaymentRefundSucceededNotification,
   buildOrderEventDedupKey,
@@ -231,6 +233,7 @@ describe("notification-service list mapping and target paths", () => {
         body: "Pesanan telah dibayar.",
         isRead: false,
         createdAt,
+        aggregatedCount: 4,
       },
       "pemasok",
     );
@@ -243,8 +246,10 @@ describe("notification-service list mapping and target paths", () => {
       targetPath: "/supplier/orders",
       isRead: false,
       createdAt: "2026-12-17T08:00:00.000Z",
+      aggregatedCount: 4,
     });
     expect(Object.keys(item).sort()).toEqual([
+      "aggregatedCount",
       "createdAt",
       "id",
       "isRead",
@@ -253,6 +258,25 @@ describe("notification-service list mapping and target paths", () => {
       "title",
       "type",
     ]);
+  });
+
+  it("builds Free Request lifecycle and incoming notification content", () => {
+    expect(
+      buildFreeRequestStatusNotification({
+        freeRequestId: "request-1",
+        listingTitleSnapshot: "Kain Katun",
+        status: "approved",
+      }),
+    ).toMatchObject({
+      category: "free_request_approved",
+      title: "Permintaan Disetujui",
+      dedupKey: "free_request:request-1:approved",
+    });
+    expect(buildFreeRequestIncomingNotification("Kain Katun")).toMatchObject({
+      category: "free_request_incoming",
+      title: "Permintaan Baru",
+      body: 'Ada permintaan baru untuk barang "Kain Katun".',
+    });
   });
 
   it("returns safe internal target paths by category and recipient role", () => {

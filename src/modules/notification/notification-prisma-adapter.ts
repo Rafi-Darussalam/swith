@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import type { Prisma } from "@/generated/prisma/client";
 import { DomainError } from "@/lib/errors";
 import { logSecurityEvent } from "@/lib/logger";
@@ -6,6 +8,8 @@ import type { AppUserRole } from "@/shared/schemas/auth.schema";
 
 import {
   buildDisputeDecidedNotifications,
+  buildFreeRequestIncomingNotification,
+  buildFreeRequestStatusNotification,
   buildLatePaymentReceivedNotification,
   buildLatePaymentRefundSucceededNotification,
   buildOrderPendingPaymentNotification,
@@ -16,6 +20,7 @@ import {
   toNotificationListItem,
 } from "./notification-service";
 import type {
+  FreeRequestNotificationStatus,
   NotificationCreateData,
   NotificationListResponse,
   OrderNotificationContext,
@@ -119,6 +124,88 @@ export const createPayoutReversedNotificationTx = async (
   await createNotificationsTx(tx, [buildPayoutReversedNotification(params)]);
 };
 
+export const createFreeRequestIncomingNotification = async (
+  tx: Prisma.TransactionClient,
+  params: {
+    recipientUserId: string;
+    listingId: string;
+    listingTitleSnapshot: string;
+    createdAt: Date;
+  },
+) => {
+  const content = buildFreeRequestIncomingNotification(
+    params.listingTitleSnapshot,
+  );
+
+  await tx.$executeRaw`
+    INSERT INTO "notifications" (
+      "id",
+      "recipient_user_id",
+      "category",
+      "entity_type",
+      "entity_id",
+      "dedup_key",
+      "title",
+      "body",
+      "aggregated_count",
+      "is_read",
+      "created_at",
+      "updated_at"
+    )
+    VALUES (
+      ${randomUUID()},
+      ${params.recipientUserId},
+      'free_request_incoming',
+      'listing',
+      ${params.listingId}::uuid,
+      NULL,
+      ${content.title},
+      ${content.body},
+      1,
+      FALSE,
+      ${params.createdAt},
+      ${params.createdAt}
+    )
+    ON CONFLICT ("recipient_user_id", "entity_id")
+      WHERE "category" = 'free_request_incoming' AND "is_read" = FALSE
+    DO UPDATE SET
+      "aggregated_count" = "notifications"."aggregated_count" + 1,
+      "updated_at" = GREATEST(
+        "notifications"."updated_at",
+        EXCLUDED."updated_at"
+      )
+  `;
+};
+
+export const createFreeRequestStatusNotification = async (
+  tx: Prisma.TransactionClient,
+  params: {
+    freeRequestId: string;
+    recipientUserId: string;
+    listingTitleSnapshot: string;
+    status: FreeRequestNotificationStatus;
+    createdAt: Date;
+  },
+) => {
+  const content = buildFreeRequestStatusNotification(params);
+
+  await tx.notification.create({
+    data: {
+      recipientUserId: params.recipientUserId,
+      category: content.category,
+      entityType: "free_request",
+      entityId: params.freeRequestId,
+      dedupKey: content.dedupKey,
+      title: content.title,
+      body: content.body,
+      aggregatedCount: 1,
+      isRead: false,
+      createdAt: params.createdAt,
+      updatedAt: params.createdAt,
+    },
+  });
+};
+
 export const listNotificationsForRecipient = async (params: {
   recipientUserId: string;
   recipientRole?: AppUserRole;
@@ -133,7 +220,7 @@ export const listNotificationsForRecipient = async (params: {
       ? Promise.resolve([])
       : prisma.notification.findMany({
           where,
-          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
           skip,
           take: params.limit,
           select: {
@@ -143,6 +230,7 @@ export const listNotificationsForRecipient = async (params: {
             body: true,
             isRead: true,
             createdAt: true,
+            aggregatedCount: true,
           },
         });
   const [notifications, total, unreadCount] = await Promise.all([

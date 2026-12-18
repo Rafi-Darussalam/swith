@@ -9,6 +9,26 @@ export const NOTIFICATION_MAX_LIMIT = 30;
 export type OrderNotificationStatus =
   "paid" | "cancelled" | "disputed" | "completed" | "refunded";
 
+export type FreeRequestNotificationStatus =
+  "approved" | "rejected" | "expired" | "cancelled_by_supplier";
+
+export interface FreeRequestIncomingNotificationContent {
+  category: "free_request_incoming";
+  title: string;
+  body: string;
+}
+
+export interface FreeRequestStatusNotificationContent {
+  category:
+    | "free_request_approved"
+    | "free_request_rejected"
+    | "free_request_expired"
+    | "free_request_cancelled_by_supplier";
+  title: string;
+  body: string;
+  dedupKey: string;
+}
+
 export type NotificationEntityTypeValue = "order" | "free_request" | "listing";
 
 export interface NotificationCreateData {
@@ -44,6 +64,7 @@ export interface NotificationListItem {
   type: string;
   title: string;
   message: string;
+  aggregatedCount: number;
   targetPath: string;
   isRead: boolean;
   createdAt: string;
@@ -329,6 +350,74 @@ export const buildPayoutReversedNotification = (
     body: `Pencairan dana untuk pesanan ${params.orderCode} mengalami pengembalian (reversed) dan sedang diperiksa ulang.`,
   });
 
+export const buildFreeRequestStatusNotification = (params: {
+  freeRequestId: string;
+  listingTitleSnapshot: string;
+  status: FreeRequestNotificationStatus;
+}): FreeRequestStatusNotificationContent => {
+  const { freeRequestId, listingTitleSnapshot, status } = params;
+  const listingLabel = '"' + listingTitleSnapshot + '"';
+  let content: FreeRequestStatusNotificationContent;
+
+  switch (status) {
+    case "approved":
+      content = {
+        category: "free_request_approved",
+        title: "Permintaan Disetujui",
+        body:
+          "Permintaan Anda untuk barang " + listingLabel + " telah disetujui.",
+        dedupKey: "free_request:" + freeRequestId + ":approved",
+      };
+      break;
+    case "rejected":
+      content = {
+        category: "free_request_rejected",
+        title: "Permintaan Ditolak",
+        body:
+          "Permintaan Anda untuk barang " + listingLabel + " telah ditolak.",
+        dedupKey: "free_request:" + freeRequestId + ":rejected",
+      };
+      break;
+    case "expired":
+      content = {
+        category: "free_request_expired",
+        title: "Permintaan Kedaluwarsa",
+        body:
+          "Permintaan Anda untuk barang " +
+          listingLabel +
+          " telah kedaluwarsa.",
+        dedupKey: "free_request:" + freeRequestId + ":expired",
+      };
+      break;
+    case "cancelled_by_supplier":
+      content = {
+        category: "free_request_cancelled_by_supplier",
+        title: "Persetujuan Dibatalkan",
+        body:
+          "Persetujuan permintaan Anda untuk barang " +
+          listingLabel +
+          " telah dibatalkan oleh pemasok.",
+        dedupKey: "free_request:" + freeRequestId + ":cancelled_by_supplier",
+      };
+      break;
+    default:
+      throw new Error("Unsupported free-request notification status");
+  }
+
+  return { ...content, body: content.body.slice(0, 500) };
+};
+
+export const buildFreeRequestIncomingNotification = (
+  listingTitle: string,
+): FreeRequestIncomingNotificationContent => ({
+  category: "free_request_incoming" as const,
+  title: "Permintaan Baru",
+  body: ('Ada permintaan baru untuk barang "' + listingTitle + '".').slice(
+    0,
+    500,
+  ),
+});
+
 export const mapNotificationCategoryToType = (category: string) => category;
 
 export const getSafeNotificationTargetPath = (
@@ -374,6 +463,7 @@ export const toNotificationListItem = (
     body: string;
     isRead: boolean;
     createdAt: Date;
+    aggregatedCount?: number;
   },
   recipientRole?: AppUserRole,
 ): NotificationListItem => ({
@@ -387,4 +477,5 @@ export const toNotificationListItem = (
   ),
   isRead: notification.isRead,
   createdAt: notification.createdAt.toISOString(),
+  aggregatedCount: notification.aggregatedCount ?? 1,
 });

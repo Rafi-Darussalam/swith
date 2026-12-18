@@ -74,6 +74,22 @@ const parseErrorBody = async (
   };
 };
 
+export const toApiClientError = async (
+  response: Response,
+): Promise<ApiClientError> => {
+  const parsedError = await parseErrorBody(
+    response,
+    "Permintaan gagal diproses.",
+  );
+
+  return new ApiClientError({
+    status: response.status,
+    code: parsedError.code,
+    message: parsedError.message,
+    details: parsedError.details,
+  });
+};
+
 export interface FetchJsonOptions {
   signal?: AbortSignal;
   cache?: RequestCache;

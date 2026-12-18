@@ -77,6 +77,7 @@ describe("GET /api/v1/notifications (US-408, SR-402-01, SR-404-01)", () => {
           targetPath: "/orders",
           isRead: false,
           createdAt: "2026-12-17T08:00:00.000Z",
+          aggregatedCount: 3,
         },
       ],
       meta: {
@@ -133,6 +134,7 @@ describe("GET /api/v1/notifications (US-408, SR-402-01, SR-404-01)", () => {
           targetPath: "/orders",
           isRead: false,
           createdAt: "2026-12-17T08:00:00.000Z",
+          aggregatedCount: 3,
         },
       ],
       meta: {

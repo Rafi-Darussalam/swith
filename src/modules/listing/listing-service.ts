@@ -4,8 +4,9 @@ import type { Prisma } from "@/generated/prisma/client";
 
 import { DomainError } from "@/lib/errors";
 import { logSecurityEvent } from "@/lib/logger";
+import { createFreeRequestStatusNotification } from "@/modules/notification/notification-prisma-adapter";
+import { transitionFreeRequests } from "@/modules/free-request/free-request-transition";
 import type { SecurityLogEntry } from "@/lib/logger";
-import { createNotificationsTx } from "@/modules/notification";
 import type {
   AppUserRole,
   SupplierVerificationStatus,
@@ -601,6 +602,7 @@ export interface LockedFreeRequestListing {
   listingType: ListingType;
   status: ListingStatus;
   stockQuantity: number;
+  version: number;
   title: string;
   unit: string;
 }
@@ -611,14 +613,14 @@ interface LockedFreeRequestListingRow {
   listing_type: ListingType;
   status: ListingStatus;
   stock_quantity: number;
+  version: number;
   title: string;
   unit: string;
 }
 
 /**
- * Runs a callback in a listing-owned transaction after locking the listing row.
- * Free-request code may use the transaction for its own tables, but listing
- * reads and locks remain owned by this module.
+ * Locks and reads a listing row for a Free Request transaction.
+ * Callers must acquire this lock before locking the associated free-request row.
  */
 export const withLockedListingForFreeRequest = async <T>(
   listingId: string,
@@ -632,18 +634,19 @@ export const withLockedListingForFreeRequest = async <T>(
   return await prisma.$transaction(
     async (tx) => {
       const rows = await tx.$queryRaw<LockedFreeRequestListingRow[]>`
-      SELECT
-        "id",
-        "supplier_user_id",
-        "listing_type",
-        "status",
-        "stock_quantity",
-        "title",
-        "unit"
-      FROM "listings"
-      WHERE "id" = ${listingId}::uuid
-      FOR UPDATE
-    `;
+        SELECT
+          "id",
+          "supplier_user_id",
+          "listing_type",
+          "status",
+          "stock_quantity",
+          "version",
+          "title",
+          "unit"
+        FROM "listings"
+        WHERE "id" = ${listingId}::uuid
+        FOR UPDATE
+      `;
 
       const row = rows.at(0);
       const listing =
@@ -655,6 +658,7 @@ export const withLockedListingForFreeRequest = async <T>(
               listingType: row.listing_type,
               status: row.status,
               stockQuantity: row.stock_quantity,
+              version: row.version,
               title: row.title,
               unit: row.unit,
             };
@@ -662,12 +666,78 @@ export const withLockedListingForFreeRequest = async <T>(
       return await operation({ tx, listing });
     },
     {
-      // Quota locks serialize bursts; allow queued requests to acquire a connection
-      // and finish instead of expiring at Prisma's short interactive-transaction defaults.
+      // Quota and approval locks may queue under concurrency.
       maxWait: 30_000,
       timeout: 60_000,
     },
   );
+};
+
+/**
+ * Decrements stock only for the locked listing version. Listing status and
+ * version are mutated here so Free Request code cannot bypass listing rules.
+ */
+export const decrementFreeListingStockForRequest = async (
+  tx: Prisma.TransactionClient,
+  params: {
+    listingId: string;
+    supplierUserId: string;
+    expectedVersion: number;
+    quantity: number;
+    remainingStock: number;
+  },
+): Promise<boolean> => {
+  const updated = await tx.listing.updateMany({
+    where: {
+      id: params.listingId,
+      supplierUserId: params.supplierUserId,
+      listingType: "free",
+      status: "active",
+      version: params.expectedVersion,
+      stockQuantity: { gte: params.quantity },
+    },
+    data: {
+      stockQuantity: { decrement: params.quantity },
+      status: params.remainingStock === 0 ? "out_of_stock" : "active",
+      version: { increment: 1 },
+    },
+  });
+
+  return updated.count === 1;
+};
+
+/**
+ * Restores stock only after the owning Free Request transaction has
+ * successfully transitioned an approved request to cancelled_by_supplier.
+ * The caller must hold the listing row lock before invoking this helper.
+ */
+export const restoreFreeListingStockForRequest = async (
+  tx: Prisma.TransactionClient,
+  params: {
+    listingId: string;
+    supplierUserId: string;
+    expectedVersion: number;
+    quantity: number;
+    currentStatus: ListingStatus;
+  },
+): Promise<boolean> => {
+  const nextStatus = params.currentStatus === "closed" ? "closed" : "active";
+  const updated = await tx.listing.updateMany({
+    where: {
+      id: params.listingId,
+      supplierUserId: params.supplierUserId,
+      listingType: "free",
+      status: params.currentStatus,
+      version: params.expectedVersion,
+    },
+    data: {
+      stockQuantity: { increment: params.quantity },
+      status: nextStatus,
+      version: { increment: 1 },
+    },
+  });
+
+  return updated.count === 1;
 };
 
 export const listingService = createListingService({
@@ -1099,62 +1169,46 @@ export const listingService = createListingService({
         return null;
       }
 
-      const pendingRequests = await tx.freeRequest.findMany({
-        where: {
-          listingId,
-          status: "pending",
-        },
-        select: {
-          id: true,
-          requesterUserId: true,
+      const transitionedRequests = await transitionFreeRequests(tx, {
+        where: { listingId },
+        fromStatus: "pending",
+        toStatus: "rejected",
+        data: {
+          rejectionReason: SYSTEM_CLOSE_REJECTION_REASON,
+          decidedAt: now,
+          updatedAt: now,
         },
       });
 
-      if (pendingRequests.length > 0) {
-        const pendingIds = pendingRequests.map((req) => req.id);
-
-        await tx.freeRequest.updateMany({
-          where: {
-            id: { in: pendingIds },
-            status: "pending",
-          },
-          data: {
-            status: "rejected",
-            rejectionReason: SYSTEM_CLOSE_REJECTION_REASON,
-            decidedAt: now,
-          },
-        });
-
+      if (transitionedRequests.length > 0) {
         await tx.freeRequestStatusHistory.createMany({
-          data: pendingRequests.map((req) => ({
-            freeRequestId: req.id,
+          data: transitionedRequests.map((request) => ({
+            freeRequestId: request.id,
             actorType: "system",
             actorUserId: null,
             fromStatus: "pending",
             toStatus: "rejected",
             systemReason: "listing_closed",
+            createdAt: now,
           })),
         });
 
-        await createNotificationsTx(
-          tx,
-          pendingRequests.map((req) => ({
-            recipientUserId: req.requesterUserId,
-            category: "free_request_rejected",
-            entityType: "free_request" as const,
-            entityId: req.id,
-            dedupKey: `free_request:${req.id}:rejected_by_close`,
-            title: "Permintaan Ditolak",
-            body: `Permintaan Anda untuk "${listingTitle}" ditolak otomatis karena postingan ditutup oleh pemasok.`,
-          })),
-        );
+        for (const request of transitionedRequests) {
+          await createFreeRequestStatusNotification(tx, {
+            freeRequestId: request.id,
+            recipientUserId: request.requesterUserId,
+            listingTitleSnapshot: listingTitle,
+            status: "rejected",
+            createdAt: now,
+          });
+        }
       }
 
       return {
         id: listingId,
         status: "closed",
         closedAt: now.toISOString(),
-        rejectedFreeRequestCount: pendingRequests.length,
+        rejectedFreeRequestCount: transitionedRequests.length,
       } satisfies CloseListingOutput;
     });
   },

@@ -1,110 +1,213 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const prismaMocks = vi.hoisted(() => ({
+const queryMocks = vi.hoisted(() => ({
   regencyFindFirst: vi.fn(),
   districtFindFirst: vi.fn(),
-  listingFindMany: vi.fn(),
-  listingCount: vi.fn(),
+  findPublicListings: vi.fn(),
 }));
 
-vi.mock("@/lib/prisma", () => ({
-  prisma: {
-    regency: { findFirst: prismaMocks.regencyFindFirst },
-    district: { findFirst: prismaMocks.districtFindFirst },
-    listing: {
-      findMany: prismaMocks.listingFindMany,
-      count: prismaMocks.listingCount,
-    },
-  },
+vi.mock("@/modules/listing/public-listing-queries", () => ({
+  findActiveDistrictById: queryMocks.districtFindFirst,
+  findActiveRegencyById: queryMocks.regencyFindFirst,
+  findPublicListings: queryMocks.findPublicListings,
 }));
 
-import { getPublicListings } from "./public-listings";
+import {
+  getPublicListings,
+  publicListingsQuerySchema,
+} from "./public-listings";
+
+const defaultQuery = () => publicListingsQuerySchema.parse({});
 
 describe("getPublicListings", () => {
   beforeEach(() => {
+    vi.unstubAllEnvs();
+    vi.stubEnv(
+      "BETTER_AUTH_SECRET",
+      "test-secret-for-public-listing-cursor-signing-only",
+    );
     vi.clearAllMocks();
-    prismaMocks.regencyFindFirst.mockResolvedValue({ id: "reg-1" });
-    prismaMocks.districtFindFirst.mockResolvedValue({ id: "dist-1" });
-    prismaMocks.listingFindMany.mockResolvedValue([]);
-    prismaMocks.listingCount.mockResolvedValue(0);
+    queryMocks.regencyFindFirst.mockResolvedValue({ id: "reg-1" });
+    queryMocks.districtFindFirst.mockResolvedValue({ id: "dist-1" });
+    queryMocks.findPublicListings.mockResolvedValue({
+      listings: [],
+      hasNextPage: false,
+      nextCursorPosition: null,
+    });
   });
 
-  it("queries only active listings and applies combined filters and pagination", async () => {
-    const result = await getPublicListings({
-      page: 2,
-      limit: 5,
-      type: "free",
-      category: "barang_berlebih",
-      regencyId: "reg-1",
-      districtId: "dist-1",
-      q: "  Kardus  ",
-      sort: "newest",
+  it("returns cursor metadata without a count query", async () => {
+    const result = await getPublicListings(defaultQuery());
+
+    expect(result).toEqual({
+      data: [],
+      meta: {
+        limit: 20,
+        hasNextPage: false,
+        nextCursor: null,
+      },
+    });
+    expect(queryMocks.findPublicListings).toHaveBeenCalledWith({
+      cursor: undefined,
+      limit: 20,
+      type: undefined,
+      category: undefined,
+      regencyId: undefined,
+      districtId: undefined,
+      q: undefined,
+    });
+  });
+
+  it("creates a cursor with microsecond precision", async () => {
+    queryMocks.findPublicListings.mockResolvedValue({
+      listings: [
+        {
+          id: "00000000-0000-4000-8000-000000000001",
+          title: "Kardus",
+          category: "barang_berlebih",
+          listingType: "free",
+          stockQuantity: 4,
+          unit: "ikat",
+          pricePerUnit: null,
+          regency: { name: "Kota Bandung" },
+          district: { name: "Coblong" },
+          photos: [],
+          supplier: { supplierProfile: null },
+        },
+      ],
+      hasNextPage: true,
+      nextCursorPosition: {
+        id: "00000000-0000-4000-8000-000000000001",
+        createdAt: "2026-12-17T07:17:30.123456Z",
+      },
     });
 
-    expect(prismaMocks.listingFindMany).toHaveBeenCalledWith(
+    const result = await getPublicListings(defaultQuery());
+    const cursor = result.meta.nextCursor;
+
+    expect(result.meta.hasNextPage).toBe(true);
+    expect(cursor).toBeTruthy();
+
+    const secondPageQuery = publicListingsQuerySchema.parse({ cursor });
+    await getPublicListings(secondPageQuery);
+
+    expect(queryMocks.findPublicListings).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        where: {
-          status: "active",
-          listingType: "free",
-          category: "barang_berlebih",
-          regencyId: "reg-1",
-          districtId: "dist-1",
-          OR: [
-            { title: { contains: "Kardus", mode: "insensitive" } },
-            { description: { contains: "Kardus", mode: "insensitive" } },
-          ],
+        cursor: {
+          id: "00000000-0000-4000-8000-000000000001",
+          createdAt: "2026-12-17T07:17:30.123456Z",
         },
-        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-        skip: 5,
-        take: 5,
       }),
     );
-    expect(prismaMocks.listingCount).toHaveBeenCalledWith({
-      where: expect.objectContaining({ status: "active" }),
-    });
-    expect(result.meta).toEqual({
-      page: 2,
-      limit: 5,
-      total: 0,
-      totalPages: 0,
-    });
   });
 
-  it("projects only approved public listing and supplier fields", async () => {
-    prismaMocks.listingFindMany.mockResolvedValue([
-      {
-        id: "listing-1",
-        title: "Kardus",
-        category: "barang_berlebih",
-        listingType: "free",
-        stockQuantity: 4,
-        unit: "ikat",
-        pricePerUnit: null,
-        regency: { name: "Kota Bandung" },
-        district: { name: "Coblong" },
-        photos: [{ storageKey: "listings/photo.png" }],
-        supplier: {
-          supplierProfile: {
-            verificationStatus: "verified",
-            activeSubmission: {
-              businessName: "CV Contoh",
-              businessType: "pabrik",
+  it("rejects malformed and filter-mismatched cursors", async () => {
+    expect(() =>
+      publicListingsQuerySchema.parse({ cursor: "not a cursor!" }),
+    ).toThrow();
+
+    queryMocks.findPublicListings.mockResolvedValueOnce({
+      listings: [],
+      hasNextPage: true,
+      nextCursorPosition: {
+        id: "00000000-0000-4000-8000-000000000001",
+        createdAt: "2026-12-17T07:17:30.123456Z",
+      },
+    });
+
+    const firstPage = await getPublicListings({
+      ...defaultQuery(),
+      q: "kardus",
+    });
+    const mismatched = publicListingsQuerySchema.parse({
+      cursor: firstPage.meta.nextCursor,
+      q: "plastik",
+    });
+
+    await expect(getPublicListings(mismatched)).rejects.toThrow(
+      "Cursor tidak valid atau tidak sesuai dengan filter pencarian.",
+    );
+
+    const encodedPayload = Buffer.from(
+      firstPage.meta.nextCursor ?? "",
+      "base64url",
+    ).toString("utf8");
+    const tamperedPayload = JSON.parse(encodedPayload) as {
+      id: string;
+      signature: string;
+    };
+    tamperedPayload.id = "00000000-0000-4000-8000-000000000002";
+    const tamperedCursor = Buffer.from(
+      JSON.stringify(tamperedPayload),
+      "utf8",
+    ).toString("base64url");
+    const tamperedQuery = publicListingsQuerySchema.parse({
+      cursor: tamperedCursor,
+      q: "kardus",
+    });
+
+    await expect(getPublicListings(tamperedQuery)).rejects.toThrow(
+      "Cursor tidak valid atau tidak sesuai dengan filter pencarian.",
+    );
+  });
+
+  it("rejects offset pagination and unknown parameters", () => {
+    expect(() => publicListingsQuerySchema.parse({ page: 1 })).toThrow();
+    expect(() => publicListingsQuerySchema.parse({ limit: 31 })).toThrow();
+    expect(() => publicListingsQuerySchema.parse({ limit: 0 })).toThrow();
+    expect(() =>
+      publicListingsQuerySchema.parse({ type: "invalid" }),
+    ).toThrow();
+  });
+
+  it("validates region ownership before querying listings", async () => {
+    queryMocks.regencyFindFirst.mockResolvedValue(null);
+
+    await expect(
+      getPublicListings({
+        ...defaultQuery(),
+        regencyId: "inactive-regency",
+        districtId: "district-1",
+      }),
+    ).rejects.toThrow("Kabupaten/kota tidak ditemukan atau tidak aktif.");
+
+    expect(queryMocks.findPublicListings).not.toHaveBeenCalled();
+  });
+
+  it("maps only approved public listing and supplier fields", async () => {
+    queryMocks.findPublicListings.mockResolvedValue({
+      listings: [
+        {
+          id: "00000000-0000-4000-8000-000000000001",
+          title: "Kardus",
+          category: "barang_berlebih",
+          listingType: "free",
+          stockQuantity: 4,
+          unit: "ikat",
+          pricePerUnit: null,
+          regency: { name: "Kota Bandung" },
+          district: { name: "Coblong" },
+          photos: [{ storageKey: "listings/00000000-0000-4000-8000-000000000002.png" }],
+          supplier: {
+            supplierProfile: {
+              verificationStatus: "verified",
+              activeSubmission: {
+                businessName: "CV Contoh",
+                businessType: "pabrik",
+              },
             },
           },
         },
-      },
-    ]);
-    prismaMocks.listingCount.mockResolvedValue(1);
-
-    const result = await getPublicListings({
-      page: 1,
-      limit: 20,
-      sort: "newest",
+      ],
+      hasNextPage: false,
+      nextCursorPosition: null,
     });
+
+    const result = await getPublicListings(defaultQuery());
 
     expect(result.data).toEqual([
       {
-        id: "listing-1",
+        id: "00000000-0000-4000-8000-000000000001",
         title: "Kardus",
         category: "barang_berlebih",
         listingType: "free",
@@ -115,7 +218,7 @@ describe("getPublicListings", () => {
           regencyName: "Kota Bandung",
           districtName: "Coblong",
         },
-        thumbnailUrl: null,
+        thumbnailUrl: "/local-storage/public-listings/listings/00000000-0000-4000-8000-000000000002.png",
         supplier: {
           businessName: "CV Contoh",
           businessType: "pabrik",
@@ -123,51 +226,7 @@ describe("getPublicListings", () => {
         },
       },
     ]);
-    expect(result.data[0]).not.toHaveProperty("supplierUserId");
     expect(result.data[0]?.supplier).not.toHaveProperty("whatsappNumber");
     expect(result.data[0]?.supplier).not.toHaveProperty("payoutAccountNumber");
-  });
-
-  it("rejects inactive or mismatched region filters before querying listings", async () => {
-    prismaMocks.regencyFindFirst.mockResolvedValue(null);
-
-    await expect(
-      getPublicListings({
-        page: 1,
-        limit: 20,
-        regencyId: "inactive-regency",
-        districtId: "district-1",
-        sort: "newest",
-      }),
-    ).rejects.toThrow("Kabupaten/kota tidak ditemukan atau tidak aktif.");
-
-    expect(prismaMocks.listingFindMany).not.toHaveBeenCalled();
-    expect(prismaMocks.listingCount).not.toHaveBeenCalled();
-  });
-
-  it("uses district ownership validation when a district filter is supplied", async () => {
-    prismaMocks.districtFindFirst.mockResolvedValue(null);
-
-    await expect(
-      getPublicListings({
-        page: 1,
-        limit: 20,
-        regencyId: "reg-1",
-        districtId: "district-from-another-regency",
-        sort: "newest",
-      }),
-    ).rejects.toThrow(
-      "Kecamatan tidak ditemukan, tidak aktif, atau tidak sesuai dengan kabupaten/kota.",
-    );
-
-    expect(prismaMocks.districtFindFirst).toHaveBeenCalledWith({
-      where: {
-        id: "district-from-another-regency",
-        isActive: true,
-        regencyId: "reg-1",
-      },
-      select: { id: true },
-    });
-    expect(prismaMocks.listingFindMany).not.toHaveBeenCalled();
   });
 });

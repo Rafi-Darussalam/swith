@@ -1,5 +1,7 @@
 export {
   createDisputeDecidedNotificationsTx,
+  createFreeRequestIncomingNotification,
+  createFreeRequestStatusNotification,
   createLatePaymentReceivedNotificationTx,
   createLatePaymentRefundSucceededNotificationTx,
   createNotificationsTx,
@@ -20,6 +22,8 @@ export {
   NOTIFICATION_MAX_LIMIT,
   NOTIFICATION_TITLE_MAX_LENGTH,
   buildDisputeDecidedNotifications,
+  buildFreeRequestIncomingNotification,
+  buildFreeRequestStatusNotification,
   buildLatePaymentReceivedNotification,
   buildLatePaymentRefundSucceededNotification,
   buildOrderEventDedupKey,
@@ -37,6 +41,9 @@ export {
 } from "./notification-service";
 
 export type {
+  FreeRequestIncomingNotificationContent,
+  FreeRequestNotificationStatus,
+  FreeRequestStatusNotificationContent,
   NotificationCreateData,
   NotificationListItem,
   NotificationListResponse,
