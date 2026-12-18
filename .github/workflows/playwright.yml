@@ -30,6 +30,7 @@ jobs:
       PAYMENT_ADAPTER: sandbox
       XENDIT_WEBHOOK_TOKEN_PAYMENT: ci-only-webhook-secret-not-for-production
       CRON_SECRET: ci-only-cron-secret-not-for-production
+      SUPABASE_URL: https://ci-placeholder.supabase.co
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

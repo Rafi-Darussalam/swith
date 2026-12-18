@@ -36,7 +36,9 @@ describe("resolveListingPhotoUrl", () => {
   });
 
   it("preserves existing absolute public photo URLs", () => {
-    const url = "https://example.supabase.co/storage/v1/object/public/public-listings/" + STORAGE_KEY;
+    const url =
+      "https://example.supabase.co/storage/v1/object/public/public-listings/" +
+      STORAGE_KEY;
 
     expect(resolveListingPhotoUrl(url, {})).toBe(url);
   });

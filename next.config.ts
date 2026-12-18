@@ -16,7 +16,7 @@ const getStorageRemotePattern = (
 
     const basePath = usePublicBucketPath
       ? "/storage/v1/object/public/public-listings"
-      : url.pathname.replace(/\\/+$/u, "");
+      : url.pathname.replace(/\/+$/u, "");
 
     return {
       protocol: url.protocol.slice(0, -1) as "https" | "http",
