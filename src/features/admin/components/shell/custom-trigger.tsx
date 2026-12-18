@@ -18,7 +18,9 @@ export const CustomTrigger = ({ place }: { place: Place }) => {
         !sidebarOpen &&
           place === "navbar" &&
           "fill-mode-forwards delay-100 duration-300",
-        sidebarOpen && place === "navbar" && "pointer-events-none opacity-0",
+        sidebarOpen &&
+          place === "navbar" &&
+          "absolute left-0 top-1/2 -translate-y-1/2 pointer-events-none opacity-0",
         !sidebarOpen && place === "sidebar" && "pointer-events-none opacity-0",
       )}
     />
