@@ -27,21 +27,21 @@ const saveListingPhoto = async ({
 
   const uploadUrl = `${storageConfig.url}/storage/v1/object/${PUBLIC_LISTINGS_BUCKET}/${storageKey}`;
 
-    const response = await fetch(uploadUrl, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${storageConfig.serviceRoleKey}`,
-        apikey: storageConfig.serviceRoleKey,
-        "Content-Type": mimeType,
-        "x-upsert": "false",
-      },
-      body: Buffer.from(bytes),
-      cache: "no-store",
-    });
+  const response = await fetch(uploadUrl, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${storageConfig.serviceRoleKey}`,
+      apikey: storageConfig.serviceRoleKey,
+      "Content-Type": mimeType,
+      "x-upsert": "false",
+    },
+    body: Buffer.from(bytes),
+    cache: "no-store",
+  });
 
-    if (!response.ok) {
-      throw new Error(`Supabase Storage upload failed (${response.status})`);
-    }
+  if (!response.ok) {
+    throw new Error(`Supabase Storage upload failed (${response.status})`);
+  }
 };
 
 const handlers = createListingPhotoUploadHandler({
