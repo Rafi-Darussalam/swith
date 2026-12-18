@@ -33,7 +33,7 @@ export const resolveListingPhotoUrl = (
   const normalizedStorageKey = storageKey.replace(/^\/+/, "");
 
   if (baseUrl === null) {
-    return `/local-storage/${PUBLIC_LISTINGS_BUCKET}/${normalizedStorageKey}`;
+    throw new Error("Supabase Storage public URL is not configured");
   }
 
   return `${baseUrl}/${normalizedStorageKey}`;
