@@ -1,22 +1,16 @@
 "use client";
 
-import { Home, Package, ShoppingBag, User } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { Dock, DockItem } from "@/components/motion/dock";
+import { useMainNavigation } from "@/components/shared/main-navigation";
 
 const HIDDEN_PREFIXES = ["/admin", "/login", "/register"];
 
-const DOCK_ITEMS = [
-  { href: "/listings", label: "Jelajah", icon: Home },
-  { href: "/orders", label: "Pesanan", icon: ShoppingBag },
-  { href: "/free-requests", label: "Permintaan", icon: Package },
-  { href: "/profile", label: "Profil", icon: User },
-] as const;
-
 export const MobileDock = () => {
   const pathname = usePathname();
+  const { items } = useMainNavigation();
 
   const isHidden = HIDDEN_PREFIXES.some((prefix) =>
     pathname.startsWith(prefix),
@@ -44,13 +38,10 @@ export const MobileDock = () => {
 
       <div className="relative px-4 pb-4">
         <Dock className="pointer-events-auto w-full items-center justify-around px-3 shadow-none">
-          {DOCK_ITEMS.map((item) => {
+          {items.map((item) => {
             const Icon = item.icon;
-
             const isActive =
-              item.href === "/listings"
-                ? pathname === "/listings" || pathname.startsWith("/listings/")
-                : pathname.startsWith(item.href);
+              pathname === item.href || pathname.startsWith(`${item.href}/`);
 
             return (
               <DockItem key={item.href} active={isActive}>
@@ -58,6 +49,7 @@ export const MobileDock = () => {
                   href={item.href}
                   aria-label={item.label}
                   aria-current={isActive ? "page" : undefined}
+                  title={item.label}
                   className="flex size-full items-center justify-center rounded-full"
                 >
                   <Icon className="size-5" aria-hidden="true" />
