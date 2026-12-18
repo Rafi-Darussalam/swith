@@ -1,0 +1,70 @@
+name: Temporary Prettier artifact
+on:
+  pull_request:
+    branches: [master]
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Format CI-reported files
+        run: |
+          pnpm exec prettier --write \
+            'src/app/(main)/listings/[id]/page.tsx' \
+            'src/app/(main)/listings/page.tsx' \
+            'src/app/api/v1/files/listing-photos/route.ts' \
+            'src/app/api/v1/listings/[id]/my-request-status/route.ts' \
+            'src/app/api/v1/listings/[id]/my-request-status/route.unit.test.ts' \
+            'src/app/etalase/listings/detail/_components/listing-detail-demo.tsx' \
+            'src/components/shared/file-upload-field.tsx' \
+            'src/features/listing/components/public-listing-detail-client.tsx' \
+            'src/features/listing/components/public-listings-catalog.tsx' \
+            'src/features/listing/public-listings-client.ts' \
+            'src/features/listing/public-listings.ts' \
+            'src/features/listing/public-listings.unit.test.ts' \
+            'src/lib/storage/supabase-storage-config.ts' \
+            'src/modules/free-request/actions.ts' \
+            'src/modules/free-request/actions.unit.test.ts' \
+            'src/modules/free-request/free-request-prisma-adapter.ts' \
+            'src/modules/free-request/free-request-read-service.ts' \
+            'src/modules/free-request/free-request-requester-cancellation-service.unit.test.ts' \
+            'src/modules/free-request/free-request-service.ts' \
+            'src/modules/free-request/tests/free-request-requester.integration.test.ts' \
+            'src/shared/schemas/free-request.ts' \
+            'src/shared/schemas/free-request.unit.test.ts'
+      - name: Package formatted files
+        run: |
+          tar -czf prettier-output.tar.gz \
+            'src/app/(main)/listings/[id]/page.tsx' \
+            'src/app/(main)/listings/page.tsx' \
+            'src/app/api/v1/files/listing-photos/route.ts' \
+            'src/app/api/v1/listings/[id]/my-request-status/route.ts' \
+            'src/app/api/v1/listings/[id]/my-request-status/route.unit.test.ts' \
+            'src/app/etalase/listings/detail/_components/listing-detail-demo.tsx' \
+            'src/components/shared/file-upload-field.tsx' \
+            'src/features/listing/components/public-listing-detail-client.tsx' \
+            'src/features/listing/components/public-listings-catalog.tsx' \
+            'src/features/listing/public-listings-client.ts' \
+            'src/features/listing/public-listings.ts' \
+            'src/features/listing/public-listings.unit.test.ts' \
+            'src/lib/storage/supabase-storage-config.ts' \
+            'src/modules/free-request/actions.ts' \
+            'src/modules/free-request/actions.unit.test.ts' \
+            'src/modules/free-request/free-request-prisma-adapter.ts' \
+            'src/modules/free-request/free-request-read-service.ts' \
+            'src/modules/free-request/free-request-requester-cancellation-service.unit.test.ts' \
+            'src/modules/free-request/free-request-service.ts' \
+            'src/modules/free-request/tests/free-request-requester.integration.test.ts' \
+            'src/shared/schemas/free-request.ts' \
+            'src/shared/schemas/free-request.unit.test.ts'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prettier-output
+          path: prettier-output.tar.gz
