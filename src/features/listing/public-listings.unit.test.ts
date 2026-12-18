@@ -27,6 +27,10 @@ describe("getPublicListings", () => {
       "test-secret-for-public-listing-cursor-signing-only",
     );
     vi.clearAllMocks();
+    vi.stubEnv(
+      "PUBLIC_STORAGE_BASE_URL",
+      "https://cdn.example.test/public-listings",
+    );
     queryMocks.regencyFindFirst.mockResolvedValue({ id: "reg-1" });
     queryMocks.districtFindFirst.mockResolvedValue({ id: "dist-1" });
     queryMocks.findPublicListings.mockResolvedValue({
@@ -221,7 +225,7 @@ describe("getPublicListings", () => {
           districtName: "Coblong",
         },
         thumbnailUrl:
-          "/local-storage/public-listings/listings/00000000-0000-4000-8000-000000000002.png",
+          "https://cdn.example.test/public-listings/listings/00000000-0000-4000-8000-000000000002.png",
         supplier: {
           businessName: "CV Contoh",
           businessType: "pabrik",
