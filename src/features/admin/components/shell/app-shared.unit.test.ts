@@ -1,6 +1,20 @@
 import { describe, expect, it } from "vitest";
 
-import { buildBreadcrumbs, isNavItemActive } from "./app-shared";
+import { buildBreadcrumbs, isNavItemActive, navGroups } from "./app-shared";
+
+describe("navGroups", () => {
+  it("keeps the dashboard in Overview and admin operations in Management", () => {
+    expect(navGroups.map((group) => group.label)).toEqual([
+      "Overview",
+      "Management",
+    ]);
+    expect(navGroups[0].items.map((item) => item.title)).toEqual(["Dashboard"]);
+    expect(navGroups[1].items.map((item) => item.title)).toEqual([
+      "Antrean Verifikasi",
+      "Laporan Sengketa",
+    ]);
+  });
+});
 
 describe("isNavItemActive", () => {
   it("matches the dashboard only on the exact admin root", () => {

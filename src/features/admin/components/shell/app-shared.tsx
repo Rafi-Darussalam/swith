@@ -16,13 +16,18 @@ export const ADMIN_ROOT_PATH = "/admin";
 
 export const navGroups: SidebarNavGroup[] = [
   {
-    label: "Management",
+    label: "Overview",
     items: [
       {
         title: "Dashboard",
         path: ADMIN_ROOT_PATH,
         icon: <LayoutDashboardIcon />,
       },
+    ],
+  },
+  {
+    label: "Management",
+    items: [
       {
         title: "Antrean Verifikasi",
         path: "/admin/verifications",
