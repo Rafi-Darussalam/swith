@@ -3,13 +3,14 @@ import { cn } from "@/lib/utils";
 
 import { AppHeader } from "./app-header";
 import { AppSidebar } from "./app-sidebar";
+import type { AdminIdentity } from "./nav-user";
 
 export const AppShell = ({
   children,
-  pathname = "#/overview",
+  admin,
 }: {
   children: React.ReactNode;
-  pathname?: string;
+  admin: AdminIdentity;
 }) => (
   <SidebarProvider
     className={cn(
@@ -17,17 +18,17 @@ export const AppShell = ({
       "[--app-header-height:3rem]",
     )}
   >
-    <AppSidebar pathname={pathname} />
+    <AppSidebar />
     <SidebarInset className="bg-muted dark:bg-background">
-      <AppHeader pathname={pathname} />
-      <div
+      <AppHeader admin={admin} />
+      <main
         className={cn(
           "flex flex-1 flex-col p-4 md:p-6",
           "mx-auto w-full max-w-(--app-wrapper-max-width)",
         )}
       >
         {children}
-      </div>
+      </main>
     </SidebarInset>
   </SidebarProvider>
 );

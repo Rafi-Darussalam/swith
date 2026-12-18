@@ -1,25 +1,21 @@
 "use client";
 
-import { LogOut, User } from "lucide-react";
+import { LogOut, Plus, User } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
-import { Button } from "@/components/ui/button";
+import {
+  getHeaderNavItems,
+  isActiveNavPath,
+  isSupplierRole,
+} from "@/components/shared/navigation";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
-
-const NAV_ITEMS = [
-  { href: "/listings", label: "Jelajah" },
-  { href: "/orders", label: "Pesanan" },
-  { href: "/free-requests", label: "Permintaan" },
-] as const;
-
-const isActivePath = (pathname: string, href: string) =>
-  href === "/" ? pathname === "/" : pathname.startsWith(href);
 
 export const SiteHeader = () => {
   const pathname = usePathname();
@@ -28,6 +24,9 @@ export const SiteHeader = () => {
   const { data: session, isPending } = authClient.useSession();
   const [isScrolled, setIsScrolled] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
+  const userRole = session?.user?.role;
+  const isSupplier = isSupplierRole(userRole);
+  const navItems = getHeaderNavItems(userRole);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -101,8 +100,8 @@ export const SiteHeader = () => {
         </Link>
 
         <nav aria-label="Navigasi utama" className="flex items-center gap-1">
-          {NAV_ITEMS.map((item) => {
-            const isActive = isActivePath(pathname, item.href);
+          {navItems.map((item) => {
+            const isActive = isActiveNavPath(pathname, item.href);
 
             return (
               <Link
@@ -121,6 +120,24 @@ export const SiteHeader = () => {
             );
           })}
 
+          {isSupplier ? (
+            <Link
+              href="/supplier/listings/new"
+              aria-current={
+                isActiveNavPath(pathname, "/supplier/listings/new")
+                  ? "page"
+                  : undefined
+              }
+              className={cn(
+                buttonVariants({ size: "sm" }),
+                "ml-1 hidden rounded-full px-3.5 sm:inline-flex",
+              )}
+            >
+              <Plus className="size-4" aria-hidden />
+              <span>Buat Listing</span>
+            </Link>
+          ) : null}
+
           <span
             aria-hidden
             className="bg-border mx-1 hidden h-6 w-px self-center sm:block"
@@ -130,11 +147,11 @@ export const SiteHeader = () => {
             href="/profile"
             aria-label="Profil"
             aria-current={
-              isActivePath(pathname, "/profile") ? "page" : undefined
+              isActiveNavPath(pathname, "/profile") ? "page" : undefined
             }
             className={cn(
               "hidden size-9 items-center justify-center rounded-full border transition-colors sm:flex",
-              isActivePath(pathname, "/profile")
+              isActiveNavPath(pathname, "/profile")
                 ? "border-border bg-background/70 text-foreground"
                 : "text-muted-foreground hover:text-foreground border-transparent",
             )}

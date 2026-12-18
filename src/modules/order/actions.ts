@@ -4,8 +4,20 @@ import { revalidatePath } from "next/cache";
 
 import type { ActionResult } from "@/lib/errors";
 import { executeSafeAction } from "@/lib/safe-action";
+import {
+  decideOrderDisputeSchema,
+  retryDisputeSettlementSchema,
+} from "@/shared/schemas/dispute";
+import type {
+  DecideOrderDisputeInput as AdminDecideOrderDisputeInput,
+  RetryDisputeSettlementInput,
+} from "@/shared/schemas/dispute";
 
-import { createOrderDispute, decideOrderDispute } from "./dispute-service";
+import {
+  createOrderDispute,
+  decideOrderDispute,
+  disputeService,
+} from "./dispute-service";
 import {
   cancelOrder,
   confirmOrderReceipt,
@@ -34,6 +46,16 @@ import type {
   InitiateOrderPaymentOutput,
 } from "./order-schema";
 import { orderService } from "./order-service";
+
+const ADMIN_DECISION_RATE_LIMIT = {
+  limit: 30,
+  windowSeconds: 600,
+} as const;
+
+const ADMIN_RETRY_RATE_LIMIT = {
+  limit: 20,
+  windowSeconds: 600,
+} as const;
 
 export const createOrderAction = async (
   input: CreateOrderInput,
@@ -143,6 +165,7 @@ export const createOrderDisputeAction = async (
     revalidatePath("/orders");
     revalidatePath(`/orders/${input.orderId}`);
     revalidatePath("/supplier/orders");
+    revalidatePath("/admin");
     revalidatePath("/admin/disputes");
   }
 
@@ -150,12 +173,39 @@ export const createOrderDisputeAction = async (
 };
 
 export const decideOrderDisputeAction = async (
+  input: AdminDecideOrderDisputeInput,
+) => {
+  const result = await executeSafeAction(
+    {
+      actionName: "decideOrderDispute",
+      roles: ["admin"],
+      rateLimit: ADMIN_DECISION_RATE_LIMIT,
+      schema: decideOrderDisputeSchema,
+      handler: async ({ actor, input: validInput, requestId }) =>
+        await disputeService.decideOrderDispute(actor, validInput, requestId),
+    },
+    input,
+  );
+
+  if (result.ok) {
+    revalidatePath("/admin");
+    revalidatePath("/admin/disputes");
+    revalidatePath(`/admin/disputes/${result.data.disputeId}`);
+    revalidatePath("/orders");
+    revalidatePath("/supplier/orders");
+  }
+
+  return result;
+};
+
+export const decideOrderDisputeByOrderAction = async (
   input: DecideOrderDisputeInput,
 ): Promise<ActionResult<DecideOrderDisputeOutput>> => {
   const result = await executeSafeAction(
     {
       actionName: "decideOrderDispute",
       roles: ["admin"],
+      rateLimit: ADMIN_DECISION_RATE_LIMIT,
       schema: decideOrderDisputeInputSchema,
       handler: async ({ actor, input: validInput, requestId }) =>
         await decideOrderDispute(actor, validInput, { requestId }),
@@ -164,9 +214,40 @@ export const decideOrderDisputeAction = async (
   );
 
   if (result.ok) {
+    revalidatePath("/admin");
     revalidatePath("/admin/disputes");
     revalidatePath("/orders");
     revalidatePath(`/orders/${input.orderId}`);
+    revalidatePath("/supplier/orders");
+  }
+
+  return result;
+};
+
+export const retryDisputeSettlementAction = async (
+  input: RetryDisputeSettlementInput,
+) => {
+  const result = await executeSafeAction(
+    {
+      actionName: "retryDisputeSettlement",
+      roles: ["admin"],
+      rateLimit: ADMIN_RETRY_RATE_LIMIT,
+      schema: retryDisputeSettlementSchema,
+      handler: async ({ actor, input: validInput, requestId }) =>
+        await disputeService.retryDisputeSettlement(
+          actor,
+          validInput,
+          requestId,
+        ),
+    },
+    input,
+  );
+
+  if (result.ok) {
+    revalidatePath("/admin");
+    revalidatePath("/admin/disputes");
+    revalidatePath(`/admin/disputes/${result.data.disputeId}`);
+    revalidatePath("/orders");
     revalidatePath("/supplier/orders");
   }
 

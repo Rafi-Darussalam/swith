@@ -536,3 +536,25 @@ export const decideOrderDispute = async (
     settlementStatus: settlementResult?.settlementStatus ?? "pending",
   };
 };
+
+export {
+  buildDisputeIdempotencyKey,
+  canRetryDisputeSettlement,
+  createDisputeService,
+  createPrismaDisputeService,
+  disputeService,
+  isSettlementNeedingAction,
+  SETTLEMENT_IN_FLIGHT_LOCK_MS,
+  SETTLEMENT_STALE_MINUTES,
+  SETTLEMENT_STALE_THRESHOLD_MS,
+} from "./admin-dispute-service";
+export type {
+  DisputeServiceDependencies,
+  OrderDisputeDetail,
+  OrderDisputeListItem,
+  OrderStatusValue,
+  PaymentStatusValue,
+  SettlementActionMode,
+  SettlementStatusValue,
+  SettlementTypeValue,
+} from "./admin-dispute-service";

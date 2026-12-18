@@ -13,7 +13,7 @@ import type {
   OrderStatus,
   SettlementStatus,
 } from "@/generated/prisma/enums";
-import { decideOrderDisputeAction } from "@/modules/order/actions";
+import { decideOrderDisputeByOrderAction } from "@/modules/order/actions";
 
 import {
   formatRupiah,
@@ -59,7 +59,7 @@ export const AdminDisputesView = ({ disputes }: AdminDisputesViewProps) => {
     setSuccessMessage(null);
 
     const note = notesByOrderId[orderId]?.trim();
-    const result = await decideOrderDisputeAction({
+    const result = await decideOrderDisputeByOrderAction({
       orderId,
       decision,
       ...(note !== undefined && note.length > 0 ? { decisionNote: note } : {}),

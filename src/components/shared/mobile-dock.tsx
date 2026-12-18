@@ -1,22 +1,30 @@
 "use client";
 
-import { Home, Package, ShoppingBag, User } from "lucide-react";
+import { Home, Package, Plus, ShoppingBag, User } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { Dock, DockItem } from "@/components/motion/dock";
+import {
+  getMobileDockItems,
+  isActiveNavPath,
+  type MobileDockIcon,
+} from "@/components/shared/navigation";
+import { authClient } from "@/lib/auth-client";
 
 const HIDDEN_PREFIXES = ["/admin", "/login", "/register"];
 
-const DOCK_ITEMS = [
-  { href: "/listings", label: "Jelajah", icon: Home },
-  { href: "/orders", label: "Pesanan", icon: ShoppingBag },
-  { href: "/free-requests", label: "Permintaan", icon: Package },
-  { href: "/profile", label: "Profil", icon: User },
-] as const;
+const DOCK_ICON_MAP = {
+  home: Home,
+  package: Package,
+  plus: Plus,
+  "shopping-bag": ShoppingBag,
+  user: User,
+} as const satisfies Record<MobileDockIcon, typeof Home>;
 
 export const MobileDock = () => {
   const pathname = usePathname();
+  const { data: session } = authClient.useSession();
 
   const isHidden = HIDDEN_PREFIXES.some((prefix) =>
     pathname.startsWith(prefix),
@@ -25,6 +33,8 @@ export const MobileDock = () => {
   if (isHidden) {
     return null;
   }
+
+  const dockItems = getMobileDockItems(session?.user?.role);
 
   return (
     <nav
@@ -44,13 +54,9 @@ export const MobileDock = () => {
 
       <div className="relative px-4 pb-4">
         <Dock className="pointer-events-auto w-full items-center justify-around px-3 shadow-none">
-          {DOCK_ITEMS.map((item) => {
-            const Icon = item.icon;
-
-            const isActive =
-              item.href === "/listings"
-                ? pathname === "/listings" || pathname.startsWith("/listings/")
-                : pathname.startsWith(item.href);
+          {dockItems.map((item) => {
+            const Icon = DOCK_ICON_MAP[item.icon];
+            const isActive = isActiveNavPath(pathname, item.href);
 
             return (
               <DockItem key={item.href} active={isActive}>

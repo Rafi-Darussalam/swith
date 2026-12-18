@@ -1,13 +1,11 @@
 "use client";
 
-import {
-  UserIcon,
-  SettingsIcon,
-  CreditCardIcon,
-  LogOutIcon,
-} from "lucide-react";
+import { LogOutIcon } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,66 +15,97 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { toast } from "@/components/ui/toast";
+import { authClient } from "@/lib/auth-client";
 
-const user = {
-  name: "Shaban Haider",
-  email: "shaban@efferd.com",
-  avatar: "https://github.com/shabanwtf.png",
+export interface AdminIdentity {
+  name: string;
+  email: string;
+  image: string | null;
+}
+
+const getInitial = (name: string) => name.trim().charAt(0).toUpperCase() || "A";
+
+const notifyLogoutFailed = (description: string) => {
+  toast.add({ title: "Logout gagal", description, type: "error" });
 };
 
-const NavUser = () => (
-  <DropdownMenu>
-    <DropdownMenuTrigger aria-label={`Open user menu for ${user.name}`}>
-      <Avatar className="size-8">
-        <AvatarImage src={user.avatar} alt={user.name} />
-        <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
-      </Avatar>
-    </DropdownMenuTrigger>
-    <DropdownMenuContent align="end" className="w-60">
-      <DropdownMenuGroup>
-        <DropdownMenuLabel className="pointer-events-none">
-          <div className="flex items-center gap-2">
-            <Avatar className="isolate size-8">
-              <AvatarImage src={user.avatar} />
-              <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
-            </Avatar>
-            <div>
-              <span className="text-foreground font-medium">{user.name}</span>{" "}
-              <br />
-              <div className="text-muted-foreground max-w-full overflow-hidden text-xs text-ellipsis whitespace-nowrap">
-                {user.email}
+export const NavUser = ({ admin }: { admin: AdminIdentity }) => {
+  const router = useRouter();
+  const [isSigningOut, setIsSigningOut] = useState(false);
+
+  const handleSignOut = async () => {
+    if (isSigningOut) {
+      return;
+    }
+
+    setIsSigningOut(true);
+
+    try {
+      const result = await authClient.signOut();
+
+      if (result.error) {
+        notifyLogoutFailed("Sesi belum dapat diakhiri. Silakan coba lagi.");
+        setIsSigningOut(false);
+
+        return;
+      }
+
+      router.replace("/login");
+      router.refresh();
+    } catch {
+      notifyLogoutFailed(
+        "Tidak dapat terhubung ke layanan. Silakan coba lagi.",
+      );
+      setIsSigningOut(false);
+    }
+  };
+
+  const avatar = (
+    <Avatar className="isolate size-8">
+      {admin.image !== null && <AvatarImage alt="" src={admin.image} />}
+      <AvatarFallback>{getInitial(admin.name)}</AvatarFallback>
+    </Avatar>
+  );
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        aria-label={`Buka menu akun ${admin.name}`}
+        render={
+          <Button className="rounded-full" size="icon-sm" variant="ghost" />
+        }
+      >
+        {avatar}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-60">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="pointer-events-none">
+            <div className="flex items-center gap-2">
+              {avatar}
+              <div className="min-w-0">
+                <div className="text-foreground truncate font-medium">
+                  {admin.name}
+                </div>
+                <div className="text-muted-foreground truncate text-xs">
+                  {admin.email}
+                </div>
               </div>
             </div>
-          </div>
-        </DropdownMenuLabel>
-      </DropdownMenuGroup>
-      <DropdownMenuSeparator />
-      <DropdownMenuGroup>
-        <DropdownMenuItem>
-          <UserIcon />
-          Account
-        </DropdownMenuItem>
-        <DropdownMenuItem>
-          <SettingsIcon />
-          Settings
-        </DropdownMenuItem>
-      </DropdownMenuGroup>
-      <DropdownMenuSeparator />
-      <DropdownMenuGroup>
-        <DropdownMenuItem>
-          <CreditCardIcon />
-          Plan & Billing
-        </DropdownMenuItem>
-      </DropdownMenuGroup>
-      <DropdownMenuSeparator />
-      <DropdownMenuGroup>
-        <DropdownMenuItem variant="destructive">
-          <LogOutIcon />
-          Log out
-        </DropdownMenuItem>
-      </DropdownMenuGroup>
-    </DropdownMenuContent>
-  </DropdownMenu>
-);
-
-export { NavUser };
+          </DropdownMenuLabel>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownMenuItem
+            disabled={isSigningOut}
+            onClick={handleSignOut}
+            variant="destructive"
+          >
+            <LogOutIcon />
+            {isSigningOut ? "Keluar..." : "Keluar"}
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+};

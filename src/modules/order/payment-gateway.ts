@@ -22,6 +22,8 @@ import type { PaymentProviderName } from "./payment-config";
 
 export type { PaymentProviderName };
 
+export type SettlementExecutionModeValue = "provider" | "simulation";
+
 export interface CheckoutCustomerInfo {
   referenceId: string;
   name: string;

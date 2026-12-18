@@ -27,7 +27,8 @@ Vitest dikonfigurasi melalui `vitest.config.ts` dengan dua _workspace project_ t
   - `src/modules/free-request/whatsapp-link.unit.test.ts`
 - **Dedicated Integration Tests:** Diletakkan di `src/<module>/tests/` untuk integration test dengan implementation owner; `test/integration/` untuk test lintas-modul:
   - `src/lib/tests/rate-limit.integration.test.ts`
-  - `test/integration/profile-verification.integration.test.ts`
+  - `src/modules/profile/tests/profile-verification.integration.test.ts`
+  - `src/modules/order/tests/dispute-settlement.integration.test.ts`
   - `test/integration/listing-concurrency.integration.test.ts`
   - `test/integration/order-escrow-webhook.integration.test.ts`
   - `test/integration/free-request-quota-expiry.integration.test.ts`

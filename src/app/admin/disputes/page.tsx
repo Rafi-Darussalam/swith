@@ -1,46 +1,73 @@
-import { headers } from "next/headers";
-import { redirect } from "next/navigation";
+import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import { AdminDisputesView } from "@/features/order/components/admin-disputes-view";
-import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
-import { listAdminDisputes } from "@/modules/order/dispute-service";
+import { Card, CardContent } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import type { DisputeStatusFilter } from "@/features/admin/components/disputes/dispute-filters";
+import { DisputeTable } from "@/features/admin/components/disputes/dispute-table";
+import { requireAdminSession } from "@/modules/admin/admin-session";
+import { disputeService } from "@/modules/order/dispute-service";
 
-const AdminDisputesContent = async () => {
-  const session = await auth.api.getSession({ headers: await headers() });
+export const metadata: Metadata = { title: "Laporan Sengketa" };
 
-  if (session === null) {
-    redirect("/login?callbackUrl=%2Fadmin%2Fdisputes");
+const VALID_DISPUTE_FILTERS = new Set<DisputeStatusFilter>([
+  "all",
+  "open",
+  "decided",
+  "needs_action",
+]);
+
+const resolveInitialFilter = (
+  rawFilter: string | string[] | undefined,
+): DisputeStatusFilter => {
+  const value = Array.isArray(rawFilter) ? rawFilter.at(0) : rawFilter;
+
+  if (
+    value !== undefined &&
+    VALID_DISPUTE_FILTERS.has(value as DisputeStatusFilter)
+  ) {
+    return value as DisputeStatusFilter;
   }
 
-  const user = await prisma.user.findUnique({
-    where: { id: session.user.id },
-    select: { role: true },
-  });
-
-  if (user === null || user.role !== "admin") {
-    redirect("/profile");
-  }
-
-  const result = await listAdminDisputes(
-    { userId: session.user.id, role: user.role },
-    { page: 1, limit: 30, pendingOnly: false },
-  );
-
-  return <AdminDisputesView disputes={result.data} />;
+  return "open";
 };
 
-export default function AdminDisputesPage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="text-muted-foreground p-6 text-sm">
-          Memuat daftar sengketa pesanan...
-        </div>
-      }
-    >
-      <AdminDisputesContent />
-    </Suspense>
-  );
-}
+const DisputeQueue = async ({
+  searchParams,
+}: {
+  searchParams: Promise<{ filter?: string | string[] }>;
+}) => {
+  const [{ actor }, resolvedSearchParams] = await Promise.all([
+    requireAdminSession("/admin/disputes"),
+    searchParams,
+  ]);
+  const items = await disputeService.listOrderDisputes(actor);
+  const initialFilter = resolveInitialFilter(resolvedSearchParams.filter);
+
+  return <DisputeTable initialFilter={initialFilter} items={items} />;
+};
+
+const DisputesPage = ({
+  searchParams,
+}: {
+  searchParams: Promise<{ filter?: string | string[] }>;
+}) => (
+  <div className="flex flex-col gap-6">
+    <div>
+      <h1 className="text-xl font-semibold">Laporan Sengketa</h1>
+      <p className="text-muted-foreground text-sm">
+        Tinjau laporan masalah pesanan berbayar dan tetapkan pelepasan atau
+        pengembalian dana.
+      </p>
+    </div>
+    <Card>
+      <CardContent>
+        <Suspense fallback={<Skeleton aria-busy className="h-64" />}>
+          <DisputeQueue searchParams={searchParams} />
+        </Suspense>
+      </CardContent>
+    </Card>
+  </div>
+);
+
+export default DisputesPage;

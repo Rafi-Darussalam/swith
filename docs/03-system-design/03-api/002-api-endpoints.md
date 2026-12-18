@@ -35,7 +35,8 @@ Seluruh mutasi internal dari UI menggunakan Server Actions dengan guard wrapper 
 | `cancelOrderAction` | Peminta pemilik | `US-402`, `SR-402-01`, `SR-401-04` | Batalkan manual pesanan `pending_payment` + pulihkan stok atomik. Revalidate `/orders`, `/orders/[id]`, `/listings/[id]`; invalidate `['orders']`, `['listings']`. |
 | `confirmOrderReceiptAction` | Peminta pemilik | `US-403`, `SR-402-01`–`05` | Konfirmasi barang diterima (`paid`) + inisiasi payout idempoten. Revalidate `/orders/[id]`, `/supplier/orders`; invalidate `['orders']`, `['notifications']`. |
 | `createOrderDisputeAction` | Peminta pemilik | `US-405`, `SR-405-01`, `SR-401-04` | Ajukan laporan masalah (`paid`, belum ada payout) + hentikan auto-confirm. Revalidate `/orders/[id]`, `/admin/disputes`; invalidate `['orders']`, `['notifications']`. |
-| `decideOrderDisputeAction` | Admin | `US-405`, `SR-405-01`, `SR-405-02` | Keputusan final satu kali (`release_to_supplier` \| `refund_to_requester`). Revalidate `/admin/disputes`, `/orders/[id]`; invalidate `['orders']`, `['notifications']`. |
+| `decideOrderDisputeAction` | Admin | `US-405`, `SR-405-01`, `SR-405-02` | Keputusan final satu kali (`release_to_supplier` \| `refund_to_requester`), mencatat keputusan + settlement atomik lalu mengeksekusi settlement di luar transaksi DB. Rate limit `30/10m` per Admin. Revalidate `/admin`, `/admin/disputes`, `/admin/disputes/[id]`. |
+| `retryDisputeSettlementAction` | Admin | `US-405`, `SR-402-04`, `SR-405-02` | Jalankan ulang settlement `failed`/`pending` atau rekonsiliasi status settlement `processing` memakai `idempotency_key` asli tanpa membuat record settlement baru atau mengubah keputusan Admin. Rate limit `20/10m` per Admin. Revalidate `/admin`, `/admin/disputes`, `/admin/disputes/[id]`. |
 
 ### 1.4 Barang Gratis & Notifikasi (Epic E5 & In-App)
 
