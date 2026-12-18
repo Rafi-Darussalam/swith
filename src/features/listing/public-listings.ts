@@ -2,6 +2,8 @@ import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
 import { z } from "zod";
 
+import { resolveListingPhotoUrl } from "@/lib/storage/listing-photo-url";
+
 import type {
   BusinessType,
   ListingCategory,
@@ -111,15 +113,7 @@ const buildThumbnailUrl = (storageKey: string | undefined) => {
     return null;
   }
 
-  const baseUrl = process.env.PUBLIC_STORAGE_BASE_URL ?? "";
-
-  const normalizedStorageKey = storageKey.replace(/^\/+/, "");
-
-  if (baseUrl === "") {
-    return `/local-storage/public-listings/${normalizedStorageKey}`;
-  }
-
-  return `${baseUrl.replace(/\/$/u, "")}/${normalizedStorageKey}`;
+  return resolveListingPhotoUrl(storageKey);
 };
 
 const toSafePriceNumber = (value: bigint | null) => {
