@@ -16,28 +16,18 @@ export const ADMIN_ROOT_PATH = "/admin";
 
 export const navGroups: SidebarNavGroup[] = [
   {
-    label: "Ringkasan",
+    label: "Management",
     items: [
       {
         title: "Dashboard",
         path: ADMIN_ROOT_PATH,
         icon: <LayoutDashboardIcon />,
       },
-    ],
-  },
-  {
-    label: "Manajemen Verifikasi",
-    items: [
       {
         title: "Antrean Verifikasi",
         path: "/admin/verifications",
         icon: <ShieldCheckIcon />,
       },
-    ],
-  },
-  {
-    label: "Manajemen Transaksi",
-    items: [
       {
         title: "Laporan Sengketa",
         path: "/admin/disputes",

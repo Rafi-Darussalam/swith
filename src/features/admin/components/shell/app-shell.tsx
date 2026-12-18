@@ -16,10 +16,11 @@ export const AppShell = ({
     className={cn(
       "[--app-wrapper-max-width:80rem]",
       "[--app-header-height:3rem]",
+      "bg-white",
     )}
   >
     <AppSidebar />
-    <SidebarInset className="bg-muted dark:bg-background">
+    <SidebarInset className="bg-white">
       <AppHeader admin={admin} />
       <main
         className={cn(
