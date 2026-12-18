@@ -149,7 +149,7 @@ export const createVerificationUploadHandler = (
       return errorResponse(
         503,
         "STORAGE_UNAVAILABLE",
-        "Layanan unggah berkas belum dikonfigurasi.",
+        "Supabase Storage belum dikonfigurasi di server. Periksa SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY, lalu restart aplikasi.",
       );
     }
 

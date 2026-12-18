@@ -1,14 +1,20 @@
 import { auth } from "@/lib/auth";
 import { logger } from "@/lib/logger";
-import { buildIpRateLimitKey, checkRateLimit } from "@/lib/rate-limit";
 import { prisma } from "@/lib/prisma";
+import { buildIpRateLimitKey, checkRateLimit } from "@/lib/rate-limit";
+import { resolveTrustedOrigins } from "@/lib/safe-action";
+import {
+  getSupabaseProjectUrl,
+  getSupabaseServiceRoleKey,
+  getSupabaseStorageConfig,
+} from "@/lib/storage/supabase-storage-config";
 
 import { createVerificationUploadHandler } from "./handler";
 import { createVerificationStorageAdapter } from "./storage";
 
 const storage = createVerificationStorageAdapter({
-  storageUrl: process.env.STORAGE_URL,
-  serviceKey: process.env.STORAGE_SERVICE_KEY,
+  getStorageConfig: getSupabaseStorageConfig,
+  allowLocalFallback: true,
 });
 
 const handlers = createVerificationUploadHandler({
@@ -44,24 +50,7 @@ const handlers = createVerificationUploadHandler({
           latestSubmissionStatus: profile.submissions[0]?.status ?? null,
         };
   },
-  getAllowedOrigins: () => {
-    const origins = new Set<string>();
-
-    for (const value of [
-      process.env.APP_URL,
-      ...(process.env.TRUSTED_ORIGINS ?? "").split(","),
-    ]) {
-      if (value === undefined || value.trim().length === 0) continue;
-
-      try {
-        origins.add(new URL(value.trim()).origin);
-      } catch {
-        continue;
-      }
-    }
-
-    return [...origins];
-  },
+  getAllowedOrigins: resolveTrustedOrigins,
   isProduction: process.env.NODE_ENV === "production",
   buildIpRateLimitKey,
   checkRateLimit,
@@ -71,7 +60,27 @@ const handlers = createVerificationUploadHandler({
   createMetadata: async (data) => {
     await prisma.verificationFile.create({ data });
   },
-  logError: (payload, message) => logger.error(payload, message),
+  logError: (payload, message) => {
+    const storageEnvironment =
+      message === "Storage configuration is missing"
+        ? {
+            storageEnvironment: {
+              supabaseUrlPresent: Boolean(process.env.SUPABASE_URL?.trim()),
+              supabaseServiceRoleKeyPresent: Boolean(
+                process.env.SUPABASE_SERVICE_ROLE_KEY?.trim(),
+              ),
+              legacyStorageUrlPresent: Boolean(process.env.STORAGE_URL?.trim()),
+              legacyStorageServiceKeyPresent: Boolean(
+                process.env.STORAGE_SERVICE_KEY?.trim(),
+              ),
+              resolvedProjectUrl: getSupabaseProjectUrl() !== null,
+              resolvedServiceRoleKey: getSupabaseServiceRoleKey() !== null,
+            },
+          }
+        : {};
+
+    logger.error({ ...payload, ...storageEnvironment }, message);
+  },
 });
 
 export const { POST } = handlers;

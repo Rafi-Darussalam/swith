@@ -35,7 +35,8 @@ Seluruh mutasi internal dari UI menggunakan Server Actions dengan guard wrapper 
 | `cancelOrderAction` | Peminta pemilik | `US-402`, `SR-402-01`, `SR-401-04` | Batalkan manual pesanan `pending_payment` + pulihkan stok atomik. Revalidate `/orders`, `/orders/[id]`, `/listings/[id]`; invalidate `['orders']`, `['listings']`. |
 | `confirmOrderReceiptAction` | Peminta pemilik | `US-403`, `SR-402-01`–`05` | Konfirmasi barang diterima (`paid`) + inisiasi payout idempoten. Revalidate `/orders/[id]`, `/supplier/orders`; invalidate `['orders']`, `['notifications']`. |
 | `createOrderDisputeAction` | Peminta pemilik | `US-405`, `SR-405-01`, `SR-401-04` | Ajukan laporan masalah (`paid`, belum ada payout) + hentikan auto-confirm. Revalidate `/orders/[id]`, `/admin/disputes`; invalidate `['orders']`, `['notifications']`. |
-| `decideOrderDisputeAction` | Admin | `US-405`, `SR-405-01`, `SR-405-02` | Keputusan final satu kali (`release_to_supplier` \| `refund_to_requester`). Revalidate `/admin/disputes`, `/orders/[id]`; invalidate `['orders']`, `['notifications']`. |
+| `decideOrderDisputeAction` | Admin | `US-405`, `SR-405-01`, `SR-405-02` | Keputusan final satu kali (`release_to_supplier` \| `refund_to_requester`), mencatat keputusan + settlement atomik lalu mengeksekusi settlement di luar transaksi DB. Rate limit `30/10m` per Admin. Revalidate `/admin`, `/admin/disputes`, `/admin/disputes/[id]`. |
+| `retryDisputeSettlementAction` | Admin | `US-405`, `SR-402-04`, `SR-405-02` | Jalankan ulang settlement `failed`/`pending` atau rekonsiliasi status settlement `processing` memakai `idempotency_key` asli tanpa membuat record settlement baru atau mengubah keputusan Admin. Rate limit `20/10m` per Admin. Revalidate `/admin`, `/admin/disputes`, `/admin/disputes/[id]`. |
 
 ### 1.4 Barang Gratis & Notifikasi (Epic E5 & In-App)
 
@@ -65,7 +66,9 @@ Route Handlers hanya dipertahankan untuk kebutuhan autentikasi, integrasi ekster
 | `POST /api/v1/files/verification` | Pemasok | `US-103`, `US-105`, `SR-025`, `SR-031` | Unggah 1 berkas multipart JPG/PNG/PDF (maks 4 MB, `ADR-005`), cek _magic bytes_, header `429 Retry-After`. |
 | `GET /api/v1/files/verification/{fileId}` | Pemilik, Admin | `US-103`, `US-104`, `SR-025`, `SR-026` | Stream unduhan biner dari private bucket (`Content-Disposition: attachment`). |
 | `POST /api/v1/files/listing-photos` | Pemasok terverifikasi | `US-201`, `US-203`, `SR-059`, `SR-060` | Unggah foto barang multipart **JPG/PNG saja** (cek _magic bytes_, maks 5 foto). |
-| `POST /api/v1/webhooks/payment` | Payment Provider (Signature) | `US-402`, `SR-402-03`–`05` | Callback pembayaran/settlement (_fail-closed_ + idempoten via `webhook_events`). |
+| `POST /api/v1/webhooks/payment` | Payment Provider (`x-callback-token`) | `US-402`, `SR-402-03`–`05` | Callback Payment Sessions / Payment Request Xendit (_fail-closed_ + verifikasi API + idempoten via `webhook_events`). |
+| `POST /api/v1/webhooks/refund` | Payment Provider (`x-callback-token`) | `US-402`, `US-405`, `SR-402-03`–`05` | Callback asinkron Refund V3 (`refund.succeeded`, `refund.failed`). |
+| `POST /api/v1/webhooks/payout` | Payment Provider (`x-callback-token`) | `US-403`, `US-406`, `SR-402-03`–`05` | Callback asinkron Payout V3 (`v3_payout.succeeded`, `failed`, `rejected`, `reversed`, `pending_compliance`). |
 | `POST /api/internal/cron/tick` | Internal Cron (`X-Cron-Secret`) | `US-402`, `US-406`, `US-501`, `ADR-009` | Jalankan job expiry, auto-confirm, retry settlement, & cleanup berkala. |
 
 ### 2.2 Selective `GET` Route Handlers (Khusus TanStack Query Client Reads)

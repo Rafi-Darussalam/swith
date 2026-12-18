@@ -34,7 +34,7 @@ flowchart TB
 
     subgraph Infra["Infrastructure Adapters"]
         DB[("Prisma 7 / PostgreSQL<br/>Repository & Tx Manager")]
-        PGW["PaymentGateway Adapter<br/>(Live Sandbox / Mock Test — ADR-004)"]
+        PGW["PaymentGateway Adapter<br/>(Xendit / Sandbox Test — ADR-019)"]
         OBJ["Object Storage Adapter<br/>(Private & Public Buckets — ADR-005)"]
     end
 

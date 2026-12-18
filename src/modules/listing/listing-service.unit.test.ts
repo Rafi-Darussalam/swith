@@ -42,7 +42,7 @@ const SAMPLE_LISTING_ITEM: SupplierListingItem = {
   status: "active",
   version: 1,
   thumbnailUrl:
-    "/local-storage/public-listings/listings/0193d910-1234-7000-8000-abcdef123456.jpg",
+    "https://example.supabase.co/storage/v1/object/public/public-listings/listings/0193d910-1234-7000-8000-abcdef123456.jpg",
   closedAt: null,
   createdAt: "2026-12-13T00:00:00.000Z",
   updatedAt: "2026-12-13T00:00:00.000Z",
@@ -59,7 +59,7 @@ const SAMPLE_LISTING_DETAIL: SupplierListingDetail = {
       sizeBytes: 320_000,
       sortOrder: 1,
       publicUrl:
-        "/local-storage/public-listings/listings/0193d910-1234-7000-8000-abcdef123456.jpg",
+        "https://example.supabase.co/storage/v1/object/public/public-listings/listings/0193d910-1234-7000-8000-abcdef123456.jpg",
     },
   ],
 };

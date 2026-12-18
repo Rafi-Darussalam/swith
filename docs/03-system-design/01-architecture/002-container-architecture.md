@@ -28,7 +28,7 @@ flowchart TB
         obj_storage[("Object Storage<br/>(Proposed: Supabase Storage Private & Public — ADR-005)")]
     end
 
-    payment_gw["Payment Provider Sandbox<br/>(Proposed: iPaymu — ADR-004)"]
+    payment_gw["Payment Provider<br/>(Accepted: Xendit — ADR-019)"]
 
     users -- "HTTPS" --> web_app
     web_app -- "RSC Direct Call / Server Actions (Mutasi) / Selective GET & File RH" --> backend_layer

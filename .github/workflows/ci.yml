@@ -23,6 +23,11 @@ jobs:
         run: pnpm db:generate
       - name: Run lint and format check
         run: pnpm check
+      - name: Show exact Prettier diff for paid-order E2E
+        if: always()
+        run: |
+          pnpm exec prettier e2e/e4-paid-order-flow.e2e.test.ts > /tmp/e4-paid-order-formatted.ts
+          diff -u e2e/e4-paid-order-flow.e2e.test.ts /tmp/e4-paid-order-formatted.ts || true
 
   typecheck:
     name: TypeScript typecheck
@@ -77,6 +82,7 @@ jobs:
     env:
       DATABASE_URL: postgresql://swith_test:swith_test_ci_password@localhost:5432/swith_test
       TEST_DATABASE_URL: postgresql://swith_test:swith_test_ci_password@localhost:5432/swith_test
+      SUPABASE_URL: https://ci-placeholder.supabase.co
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -123,3 +129,4 @@ jobs:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/swith_build
           BETTER_AUTH_SECRET: ci-only-placeholder-secret-not-for-production
           BETTER_AUTH_URL: http://localhost:3000
+          SUPABASE_URL: https://ci-placeholder.supabase.co

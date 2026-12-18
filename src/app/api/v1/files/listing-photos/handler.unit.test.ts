@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
-import { LISTING_PHOTO_MAX_SIZE_BYTES } from "@/shared/schemas/listing";
+import {
+  LISTING_PHOTO_MAX_SIZE_BYTES,
+  listingPhotoInputSchema,
+} from "@/shared/schemas/listing";
 
 import {
   createListingPhotoUploadHandler,
@@ -16,12 +19,8 @@ const VALID_PNG_BYTES = new Uint8Array([
   0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00,
 ]);
 
-const uploadResponseSchema = z.object({
-  data: z.object({
-    mimeType: z.string(),
-    sizeBytes: z.number(),
-    storageKey: z.string(),
-  }),
+const uploadResponseSchema = z.strictObject({
+  data: listingPhotoInputSchema,
 });
 
 const createUploadRequest = (file?: File, origin = TRUSTED_ORIGIN) => {
@@ -52,7 +51,7 @@ const createDeps = (overrides: Partial<ListingPhotoUploadDependencies> = {}) =>
       unavailable: false,
       retryAfterSeconds: 0,
     }),
-    saveFile: ({ storageKey }) => `https://cdn.example/${storageKey}`,
+    saveFile: () => {},
     logSecurityEvent: () => {},
     ...overrides,
   }) satisfies ListingPhotoUploadDependencies;
@@ -95,10 +94,8 @@ describe("createListingPhotoUploadHandler", () => {
     let saveCalled = false;
 
     const deps = createDeps({
-      saveFile: ({ storageKey }) => {
+      saveFile: () => {
         saveCalled = true;
-
-        return `https://cdn.example/${storageKey}`;
       },
     });
 
@@ -118,10 +115,8 @@ describe("createListingPhotoUploadHandler", () => {
     let saveCalled = false;
 
     const deps = createDeps({
-      saveFile: ({ storageKey }) => {
+      saveFile: () => {
         saveCalled = true;
-
-        return `https://cdn.example/${storageKey}`;
       },
     });
 
@@ -177,5 +172,34 @@ describe("createListingPhotoUploadHandler", () => {
 
     expect(response.status).toBe(429);
     expect(response.headers.get("Retry-After")).toBe("120");
+  });
+
+  it("returns a storage-unavailable response when persistence fails", async () => {
+    const securityEvents: Parameters<
+      ListingPhotoUploadDependencies["logSecurityEvent"]
+    >[0][] = [];
+    const deps = createDeps({
+      saveFile: async () => {
+        throw new Error("storage credentials must not leak");
+      },
+      logSecurityEvent: (entry) => securityEvents.push(entry),
+    });
+
+    const { POST } = createListingPhotoUploadHandler(deps);
+    const file = new File([VALID_JPEG_BYTES], "item.jpg", {
+      type: "image/jpeg",
+    });
+    const response = await POST(createUploadRequest(file));
+    const body = await response.json();
+
+    expect(response.status).toBe(503);
+    expect(body.error.code).toBe("STORAGE_UNAVAILABLE");
+    expect(JSON.stringify(body)).not.toContain("credentials");
+    expect(securityEvents).toContainEqual(
+      expect.objectContaining({
+        event: "listing_photo.storage_upload_failed",
+        outcome: "error",
+      }),
+    );
   });
 });

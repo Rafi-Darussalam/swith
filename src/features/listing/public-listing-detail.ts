@@ -5,6 +5,7 @@ import type {
   ListingCategory,
   ListingType,
 } from "@/generated/prisma/enums";
+import { resolveListingPhotoUrl } from "@/lib/storage/listing-photo-url";
 import { findPublicListingDetailById } from "@/modules/listing/public-listing-queries";
 
 const MAX_SAFE_PRICE = BigInt(Number.MAX_SAFE_INTEGER);
@@ -34,15 +35,8 @@ export interface PublicListingDetail {
   };
 }
 
-const buildPhotoUrl = (storageKey: string) => {
-  const baseUrl = process.env.PUBLIC_STORAGE_BASE_URL ?? "";
-
-  if (baseUrl === "" || storageKey === "") {
-    return null;
-  }
-
-  return `${baseUrl.replace(/\/$/u, "")}/${storageKey.replace(/^\//u, "")}`;
-};
+const buildPhotoUrl = (storageKey: string) =>
+  storageKey === "" ? null : resolveListingPhotoUrl(storageKey);
 
 const toSafePriceNumber = (value: bigint | null) => {
   if (value === null) {

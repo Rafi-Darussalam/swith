@@ -1,22 +1,14 @@
-import { mkdir, writeFile } from "node:fs/promises";
-import path from "node:path";
-
 import { auth } from "@/lib/auth";
 import { logSecurityEvent } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { resolveTrustedOrigins } from "@/lib/safe-action";
+import { getSupabaseStorageConfig } from "@/lib/storage/supabase-storage-config";
 import type { ListingPhotoMimeType } from "@/shared/schemas/listing";
 
 import { createListingPhotoUploadHandler } from "./handler";
 
 const PUBLIC_LISTINGS_BUCKET = "public-listings";
-
-const LOCAL_STORAGE_ROOT = path.join(
-  process.cwd(),
-  ".local-storage",
-  PUBLIC_LISTINGS_BUCKET,
-);
 
 const saveListingPhoto = async ({
   storageKey,
@@ -27,41 +19,29 @@ const saveListingPhoto = async ({
   bytes: Uint8Array;
   mimeType: ListingPhotoMimeType;
 }) => {
-  const supabaseUrl = process.env.SUPABASE_URL?.trim();
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  const storageConfig = getSupabaseStorageConfig();
 
-  if (
-    supabaseUrl !== undefined &&
-    supabaseUrl.length > 0 &&
-    serviceRoleKey !== undefined &&
-    serviceRoleKey.length > 0
-  ) {
-    const baseUrl = supabaseUrl.replace(/\/+$/u, "");
-    const uploadUrl = `${baseUrl}/storage/v1/object/${PUBLIC_LISTINGS_BUCKET}/${storageKey}`;
-
-    const response = await fetch(uploadUrl, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${serviceRoleKey}`,
-        "Content-Type": mimeType,
-        "x-upsert": "false",
-      },
-      body: Buffer.from(bytes),
-    });
-
-    if (!response.ok) {
-      throw new Error(`Supabase Storage upload failed (${response.status})`);
-    }
-
-    return `${baseUrl}/storage/v1/object/public/${PUBLIC_LISTINGS_BUCKET}/${storageKey}`;
+  if (storageConfig === null) {
+    throw new Error("Supabase Storage is not configured");
   }
 
-  const targetPath = path.join(LOCAL_STORAGE_ROOT, storageKey);
+  const uploadUrl = `${storageConfig.url}/storage/v1/object/${PUBLIC_LISTINGS_BUCKET}/${storageKey}`;
 
-  await mkdir(path.dirname(targetPath), { recursive: true });
-  await writeFile(targetPath, bytes);
+  const response = await fetch(uploadUrl, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${storageConfig.serviceRoleKey}`,
+      apikey: storageConfig.serviceRoleKey,
+      "Content-Type": mimeType,
+      "x-upsert": "false",
+    },
+    body: Buffer.from(bytes),
+    cache: "no-store",
+  });
 
-  return `/local-storage/${PUBLIC_LISTINGS_BUCKET}/${storageKey}`;
+  if (!response.ok) {
+    throw new Error(`Supabase Storage upload failed (${response.status})`);
+  }
 };
 
 const handlers = createListingPhotoUploadHandler({

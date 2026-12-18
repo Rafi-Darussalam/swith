@@ -1,6 +1,6 @@
 # ADR-004: Integrasi iPaymu (Sandbox), Adapter Escrow, & Tujuan Pencairan Dana Pemasok
 
-- **Status:** `Accepted`
+- **Status:** `Superseded` (digantikan oleh [ADR-019](./ADR-019-xendit-payment-gateway-and-escrow.md))
 - **Tanggal diterima:** 10 Desember 2026
 - **Konteks:** `003-project-scope.md` mewajibkan pembayaran barang berbayar memakai konsep *escrow* lewat penyedia pembayaran berlisensi (sandbox) dan platform tidak memegang uang sendiri. Epic E4 membutuhkan checkout, webhook terverifikasi, *payout* ke Pemasok (`US-403`, `US-406`), dan *refund* ke Peminta (`US-402`, `US-405`).
 - **Pernyataan Masalah:** Penyedia pembayaran sandbox mana yang dipilih dan bagaimana menangani tujuan pencairan dana Pemasok yang belum didefinisikan di `US-103`/`US-105`?

@@ -103,17 +103,23 @@ export const FileUploadField = ({
   const [isUploading, setIsUploading] = useState(false);
 
   const uploadFiles = async (selected: File[]) => {
-    try {
-      const uploaded = await Promise.all(selected.map(uploadVerificationFile));
+    const results = await Promise.allSettled(
+      selected.map(uploadVerificationFile),
+    );
+    const uploaded = results.flatMap((result) =>
+      result.status === "fulfilled" ? [result.value] : [],
+    );
+    const failedUpload = results.find((result) => result.status === "rejected");
 
+    if (uploaded.length > 0) {
       onChange([...value, ...uploaded]);
-    } catch (error: unknown) {
-      const parsedError = z.instanceof(Error).safeParse(error);
+    }
 
+    if (failedUpload?.status === "rejected") {
       setLocalError(
-        parsedError.success
-          ? parsedError.data.message
-          : "Berkas gagal diunggah. Silakan coba lagi.",
+        failedUpload.reason instanceof Error
+          ? failedUpload.reason.message
+          : "Sebagian berkas gagal diunggah. Berkas yang berhasil tetap disimpan.",
       );
     }
   };
